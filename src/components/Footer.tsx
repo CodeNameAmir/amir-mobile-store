@@ -12,6 +12,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { storeApi } from '../lib/authApi';
 import { toEnglishDigits } from '../utils/storeLogic';
+import { TempBuildCommitSection } from './TempBuildCommitSection';
 
 export const Footer: React.FC = () => {
   const { buildHref, handleLinkClick, showToast, storeSettings } = useStore();
@@ -338,6 +339,9 @@ export const Footer: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Temporary GitHub Commit Section (removable in the future) */}
+      <TempBuildCommitSection />
 
       {/* Bottom Legal Bar */}
       <div className="border-t border-[#E4E8EE] bg-[#F7F8FA]">

@@ -4,6 +4,8 @@ import {
   buildCommitUrl,
   formatBuildInfo,
   formatIsoToFaDateTime,
+  getBuildCommitViewModel,
+  getBuildSourceLabel,
   getShortSha,
   parseGithubRepoFromRemote,
 } from './buildInfo';
@@ -71,3 +73,45 @@ test('formatIsoToFaDateTime formats valid dates and guards against invalid input
   assert.equal(formatIsoToFaDateTime('invalid-date'), 'نامشخص');
   assert.equal(formatIsoToFaDateTime(null), 'نامشخص');
 });
+
+test('getBuildSourceLabel and getBuildCommitViewModel map CI and fallback states cleanly', () => {
+  assert.equal(getBuildSourceLabel('github-actions'), 'گیت‌هاب اکشنز (CI)');
+  assert.equal(getBuildSourceLabel('git-local'), 'مخزن محلی Git');
+  assert.equal(getBuildSourceLabel('local-preview'), 'پیش‌نمایش بدون تاریخچه Git');
+
+  const ciInfo = formatBuildInfo({
+    commitSha: '1234567890abcdef1234567890abcdef12345678',
+    branch: 'main',
+    repository: 'codenameamir/amir-mobile-store',
+    commitMessage: 'chore: deploy storefront',
+    commitAuthor: 'Amir',
+    commitDate: '2026-11-28T08:00:00Z',
+    runNumber: '108',
+    builtAt: '2026-11-28T08:02:00Z',
+    source: 'github-actions',
+  });
+  const ciVm = getBuildCommitViewModel(ciInfo);
+  assert.equal(ciVm.isLiveCommit, true);
+  assert.equal(ciVm.shortShaText, '1234567');
+  assert.equal(ciVm.fullShaText, '1234567890abcdef1234567890abcdef12345678');
+  assert.equal(ciVm.branchText, 'main');
+  assert.equal(ciVm.repositoryText, 'codenameamir/amir-mobile-store');
+  assert.equal(ciVm.runNumberText, '#۱۰۸');
+  assert.equal(ciVm.commitMessageText, 'chore: deploy storefront');
+  assert.equal(ciVm.commitAuthorText, 'Amir');
+  assert.equal(
+    ciVm.commitUrl,
+    'https://github.com/codenameamir/amir-mobile-store/commit/1234567890abcdef1234567890abcdef12345678'
+  );
+
+  const previewInfo = formatBuildInfo({
+    builtAt: '2026-11-28T08:02:00Z',
+  });
+  const previewVm = getBuildCommitViewModel(previewInfo);
+  assert.equal(previewVm.isLiveCommit, false);
+  assert.equal(previewVm.shortShaText, 'نامشخص');
+  assert.equal(previewVm.fullShaText, null);
+  assert.equal(previewVm.commitUrl, null);
+  assert.equal(previewVm.runNumberText, null);
+});
+

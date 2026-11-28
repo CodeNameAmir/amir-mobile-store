@@ -156,3 +156,48 @@ export function getCurrentBuildInfo(): ResolvedBuildCommitInfo {
     source: injected?.source || null,
   });
 }
+
+export function getBuildSourceLabel(source: BuildSource): string {
+  switch (source) {
+    case 'github-actions':
+      return 'گیت‌هاب اکشنز (CI)';
+    case 'git-local':
+      return 'مخزن محلی Git';
+    case 'local-preview':
+    default:
+      return 'پیش‌نمایش بدون تاریخچه Git';
+  }
+}
+
+export interface BuildCommitViewModel {
+  sourceLabel: string;
+  isLiveCommit: boolean;
+  shortShaText: string;
+  fullShaText: string | null;
+  branchText: string;
+  repositoryText: string | null;
+  commitUrl: string | null;
+  runNumberText: string | null;
+  commitMessageText: string | null;
+  commitAuthorText: string | null;
+  commitDateText: string | null;
+  builtAtText: string;
+}
+
+export function getBuildCommitViewModel(info: ResolvedBuildCommitInfo): BuildCommitViewModel {
+  return {
+    sourceLabel: getBuildSourceLabel(info.source),
+    isLiveCommit: info.hasCommit,
+    shortShaText: info.shortSha ?? 'نامشخص',
+    fullShaText: info.commitSha,
+    branchText: info.branch ?? 'نامشخص',
+    repositoryText: info.repository,
+    commitUrl: info.commitUrl,
+    runNumberText: info.runNumber ? `#${toFaDigits(info.runNumber)}` : null,
+    commitMessageText: info.commitMessage,
+    commitAuthorText: info.commitAuthor,
+    commitDateText: info.commitDate ? formatIsoToFaDateTime(info.commitDate) : null,
+    builtAtText: formatIsoToFaDateTime(info.builtAt),
+  };
+}
+
