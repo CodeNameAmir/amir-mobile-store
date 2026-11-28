@@ -7,6 +7,7 @@ import compression from 'compression';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
+import { createClient } from '@supabase/supabase-js';
 import { createAdminRouter } from './server/adminRoutes.ts';
 import {
   AuthService,
@@ -32,6 +33,7 @@ import {
   RATE_LIMIT_RULES,
   resolveCorsConfig,
   resolveSessionSecret,
+  resolveSupabaseAdminConfig,
   validateAvatarUrlServer,
 } from './server/config.ts';
 import {
@@ -57,6 +59,11 @@ import {
   toSummaryOrderDTO,
   validateUsernameServer,
 } from './server/storeData.ts';
+
+import {
+  createAdminPhaseRouter,
+  apiNotFoundJsonHandler,
+} from './server/express-admin-phase-routes.ts';
 
 const SESSION_COOKIE_NAME = 'amir_session';
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -2834,12 +2841,21 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // ============================================================================
   // Admin Panel Protected APIs (/api/admin/*) — RBAC: requireAuth + requireAdmin
   // ============================================================================
-  app.use(
-    '/api/admin',
-    requireAuth,
-    requireAdmin,
-    createAdminRouter(storage, { onStockRestocked: triggerBackInStockAlerts })
-  );
+  const adminRouter = createAdminRouter(storage, { onStockRestocked: triggerBackInStockAlerts });
+  const supaCfg = resolveSupabaseAdminConfig(configEnv);
+  if (storage.mode === 'supabase' && supaCfg.configured && supaCfg.url && supaCfg.serviceRoleKey) {
+    const supabase = createClient(supaCfg.url, supaCfg.serviceRoleKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+    adminRouter.use(createAdminPhaseRouter({ supabase }));
+  }
+  app.use('/api/admin', requireAuth, requireAdmin, adminRouter);
+
+  // Return JSON 404 for unknown /api/* routes before SPA / Vite fallback
+  app.use('/api', apiNotFoundJsonHandler);
 
   const distDir = path.resolve(process.cwd(), 'dist');
   const publicDir = path.resolve(process.cwd(), 'public');
