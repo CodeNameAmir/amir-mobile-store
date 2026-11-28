@@ -589,39 +589,6 @@ export interface OrderStageDisplay {
   summaryText: string;
 }
 
-export interface OrderCountdownDisplay {
-  remainingMs: number;
-  isPastDue: boolean;
-  formattedTime: string;
-}
-
-export function formatOrderExpirationCountdown(
-  expiresAt?: string | null,
-  nowMs: number = Date.now()
-): OrderCountdownDisplay | null {
-  if (!expiresAt) return null;
-  const parsed = Date.parse(expiresAt);
-  if (!Number.isFinite(parsed)) return null;
-  const diff = parsed - nowMs;
-  if (diff <= 0) {
-    return {
-      remainingMs: 0,
-      isPastDue: true,
-      formattedTime: `${toPersianDigits('00')}:${toPersianDigits('00')}`,
-    };
-  }
-  const totalSeconds = Math.ceil(diff / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  const mm = String(minutes).padStart(2, '0');
-  const ss = String(seconds).padStart(2, '0');
-  return {
-    remainingMs: diff,
-    isPastDue: false,
-    formattedTime: `${toPersianDigits(mm)}:${toPersianDigits(ss)}`,
-  };
-}
-
 export function getPaymentStatusLabel(status?: PaymentStatus): string {
   switch (status) {
     case 'paid':
@@ -647,7 +614,7 @@ export function getOrderFlowStage(status: OrderStatus): OrderStageDisplay {
         badgeLabel: 'ثبت‌شده · در انتظار پرداخت',
         headlineText: 'سفارش شما ثبت شد و در وضعیت «در انتظار پرداخت» قرار دارد',
         summaryText:
-          'درگاه پرداخت آنلاین در حال حاضر غیرفعال است؛ موجودی کالاهای این سفارش به مدت ۳۰ دقیقه رزرو می‌شود و در صورت عدم تکمیل پرداخت، سفارش به‌صورت خودکار منقضی می‌گردد.',
+          'درگاه پرداخت آنلاین در حال حاضر غیرفعال است؛ سفارش شما با وضعیت «در انتظار پرداخت» ثبت شده و موجودی کالاهای آن از انبار کسر گردیده است.',
       };
     case 'paid':
       return {
@@ -705,10 +672,10 @@ export function getOrderFlowStage(status: OrderStatus): OrderStageDisplay {
         isCancelled: false,
         isExpired: true,
         isDelivered: false,
-        badgeLabel: 'منقضی‌شده (پایان مهلت ۳۰ دقیقه)',
-        headlineText: 'مهلت ۳۰ دقیقه‌ای پرداخت این سفارش به پایان رسیده است',
+        badgeLabel: 'منقضی‌شده',
+        headlineText: 'این سفارش منقضی شده است',
         summaryText:
-          'به دلیل عدم تکمیل پرداخت در بازه ۳۰ دقیقه‌ای، سفارش به‌صورت خودکار منقضی شده و موجودی کالاها و ظرفیت کد تخفیف به فروشگاه بازگردانده شده است.',
+          'این سفارش در وضعیت منقضی قرار دارد و موجودی کالاها و ظرفیت کد تخفیف به فروشگاه بازگردانده شده است.',
       };
     default:
       return {

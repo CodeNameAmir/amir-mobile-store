@@ -14,8 +14,6 @@ import {
 import {
   parseCorsOrigins,
   resolveCorsConfig,
-  resolveInternalJobSecret,
-  verifyInternalJobSecret,
 } from './config.ts';
 import {
   applyStockMovementDelta,
@@ -23,7 +21,6 @@ import {
   DEFAULT_DEV_PRODUCTS,
   DEFAULT_DEV_VARIANTS,
   formatAttributeDisplayValue,
-  ORDER_RESERVATION_TTL_MS,
   sanitizeAuditDetails,
   stripPrivateVariantFields,
 } from './storeData.ts';
@@ -2746,7 +2743,7 @@ test('production storage & RPC safety: no silent dev-memory or non-atomic fallba
     totalAmount: 2_000_000,
     status: 'pending_payment' as const,
     paymentStatus: 'unpaid' as const,
-    expiresAt: new Date(Date.now() + ORDER_RESERVATION_TTL_MS).toISOString(),
+    expiresAt: null,
     expiredAt: null,
     deliveryPin: '1234',
     imeiSample: '',
@@ -2767,11 +2764,6 @@ test('production storage & RPC safety: no silent dev-memory or non-atomic fallba
 
   await assert.rejects(
     () => missingRpcStorage.cancelOrderAtomic('AMIR-99001'),
-    (err: unknown) => err instanceof StoreOperationError && err.statusCode === 503
-  );
-
-  await assert.rejects(
-    () => missingRpcStorage.expirePendingOrdersAtomic({ limit: 50 }),
     (err: unknown) => err instanceof StoreOperationError && err.statusCode === 503
   );
 
@@ -2850,7 +2842,7 @@ test('production storage & RPC safety: no silent dev-memory or non-atomic fallba
   }
 });
 
-test('30-minute order expiration, atomic stock/coupon restoration, concurrency races, and protected cron job endpoint', async () => {
+test('unpaid order placement (no expiration cron), atomic stock/coupon restoration on cancel, and removed cron endpoint returns 404', async () => {
   const storage = createMemoryAuthStorage({
     seedCoupons: [
       {
@@ -2863,32 +2855,15 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
       },
     ],
   });
-  let simulatedNow: Date | undefined;
-  const testStorage = {
-    ...storage,
-    expirePendingOrdersAtomic(params: { limit?: number; now?: Date } = {}) {
-      return storage.expirePendingOrdersAtomic({
-        ...params,
-        ...(simulatedNow ? { now: simulatedNow } : {}),
-      });
-    },
-  };
-  const jobSecret = 'cron-secret-0123456789abcdef0123456789abcdef';
-  assert.equal(resolveInternalJobSecret({ INTERNAL_JOB_SECRET: jobSecret }), jobSecret);
-  assert.equal(resolveInternalJobSecret({ INTERNAL_JOB_SECRET: 'too-short' }), null);
-  assert.equal(verifyInternalJobSecret(jobSecret, jobSecret), true);
-  assert.equal(verifyInternalJobSecret('wrong-secret', jobSecret), false);
 
   const sentEmails: Array<{ to: string; subject: string; idempotencyKey: string }> = [];
-  let failEmails = false;
 
   const app = await createServerApp({
-    storage: testStorage,
+    storage,
     disableVite: true,
     env: {
       NODE_ENV: 'test',
       AUTH_SESSION_SECRET: TEST_SECRET,
-      INTERNAL_JOB_SECRET: jobSecret,
       CORS_ORIGIN: `${STOREFRONT_ORIGIN},${ADMIN_ORIGIN}`,
     },
     sendEmail: async (input) => {
@@ -2897,13 +2872,6 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
         subject: input.subject,
         idempotencyKey: input.idempotencyKey,
       });
-      if (failEmails) {
-        return {
-          sent: false,
-          provider: 'resend',
-          errorMessage: 'Simulated Resend outage',
-        };
-      }
       return { sent: true, provider: 'resend', emailId: `em-${sentEmails.length}` };
     },
   });
@@ -2937,11 +2905,22 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
   };
 
   try {
-    // Bootstrap admin and customer
+    // 1. Removed internal cron endpoint returns 404 and /api/health omits internalJobConfigured
+    const removedCronRes = await fetch(`${baseUrl}/internal/jobs/expire-pending-orders`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer any-secret' },
+    });
+    assert.equal(removedCronRes.status, 404);
+
+    const healthRes = await request(null, '/api/health', { method: 'GET' });
+    assert.equal(healthRes.res.status, 200);
+    assert.equal('internalJobConfigured' in healthRes.body, false);
+
+    // 2. Bootstrap admin & customer accounts
     const adminUser = await storage.createUser({
-      email: 'cron-admin@amirmobile.ir',
-      username: 'cronadmin',
-      fullName: 'مدیر کرون',
+      email: 'orders-admin@amirmobile.ir',
+      username: 'ordersadmin',
+      fullName: 'مدیر سفارش‌ها',
       phone: '09120000010',
       passwordHash: hashPassword('StrongAdmin!123'),
       role: 'admin',
@@ -2953,7 +2932,7 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
       {
         method: 'POST',
         body: JSON.stringify({
-          email: 'cron-admin@amirmobile.ir',
+          email: 'orders-admin@amirmobile.ir',
           password: 'StrongAdmin!123',
         }),
       },
@@ -2962,9 +2941,9 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
     assert.equal(adminLogin.res.status, 200);
 
     const customerUser = await storage.createUser({
-      email: 'expire-buyer@example.com',
-      username: 'expirebuyer',
-      fullName: 'خریدار منقضی',
+      email: 'atomic-buyer@example.com',
+      username: 'atomicbuyer',
+      fullName: 'خریدار تست',
       phone: '09123334400',
       passwordHash: hashPassword('StrongBuyer!123'),
       role: 'customer',
@@ -2972,7 +2951,7 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
     const custLogin = await request(customerJar, '/api/auth/login-password', {
       method: 'POST',
       body: JSON.stringify({
-        email: 'expire-buyer@example.com',
+        email: 'atomic-buyer@example.com',
         password: 'StrongBuyer!123',
       }),
     });
@@ -2985,10 +2964,10 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
       {
         method: 'POST',
         body: JSON.stringify({
-          id: 'exp-phone-1',
-          slug: 'exp-phone-1',
-          nameFa: 'گوشی تست انقضای ۳۰ دقیقه‌ای',
-          nameEn: 'Expire Test Phone 1',
+          id: 'atomic-phone-1',
+          slug: 'atomic-phone-1',
+          nameFa: 'گوشی تست ثبت و لغو اتمیک',
+          nameEn: 'Atomic Test Phone 1',
           brand: 'Apple',
           category: 'smartphones',
           price: 10_000_000,
@@ -3001,11 +2980,11 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
 
     const createVar = await request(
       adminJar,
-      '/api/admin/products/exp-phone-1/variants',
+      '/api/admin/products/atomic-phone-1/variants',
       {
         method: 'POST',
         body: JSON.stringify({
-          sku: 'EXP-PH-1-BLK-256',
+          sku: 'ATM-PH-1-BLK-256',
           colorNameFa: 'مشکی',
           colorHex: '#111111',
           storage: '256GB',
@@ -3018,48 +2997,96 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
     assert.equal(createVar.res.status, 201);
     const variantId = createVar.body.variant.id as string;
 
-    // 1. Place order with ONCE-PER-USER coupon -> verify expiresAt ~30 minutes and stock/coupon decremented
+    // 3. Place unpaid order with ONCE-PER-USER coupon -> status pending_payment, paymentStatus unpaid, expiresAt null
     const placeRes = await request(customerJar, '/api/orders', {
       method: 'POST',
       body: JSON.stringify({
-        customerName: 'خریدار منقضی',
+        customerName: 'خریدار تست',
         customerPhone: '09123334400',
         city: 'تهران',
         shippingAddress: 'خیابان شریعتی، پلاک ۱۰۰، واحد ۳',
         postalCode: '1555511111',
         couponCode: 'ONCE-PER-USER',
-        items: [{ productId: 'exp-phone-1', variantId, qty: 2 }],
+        items: [{ productId: 'atomic-phone-1', variantId, qty: 2 }],
       }),
     });
     assert.equal(placeRes.res.status, 201);
     const order1 = placeRes.body.order;
     assert.equal(order1.status, 'pending_payment');
     assert.equal(order1.paymentStatus, 'unpaid');
-    assert.ok(order1.expiresAt);
-    const ttlDelta = Date.parse(order1.expiresAt) - Date.now();
-    assert.ok(ttlDelta > 28 * 60 * 1000 && ttlDelta <= 31 * 60 * 1000);
+    assert.equal(order1.expiresAt ?? null, null);
+    assert.equal(order1.expiredAt ?? null, null);
 
     // Variant stock dropped 5 -> 3; coupon usedCount incremented 0 -> 1
-    const pAfterOrder = await request(null, '/api/products/exp-phone-1', { method: 'GET' });
+    const pAfterOrder = await request(null, '/api/products/atomic-phone-1', { method: 'GET' });
     assert.equal(pAfterOrder.body.product.stockCount, 3);
     const couponAfterOrder = (await storage.listActiveCoupons()).find((c) => c.code === 'ONCE-PER-USER');
     assert.equal(couponAfterOrder?.usedCount, 1);
 
-    // 2. Before 30 minutes (<30m), expiration must NOT expire the order
-    const earlyRun = await storage.expirePendingOrdersAtomic({
-      now: new Date(Date.now() + 10 * 60 * 1000),
+    // Per-user coupon limit prevents second simultaneous use while order1 is active
+    const secondCouponAttempt = await request(customerJar, '/api/orders', {
+      method: 'POST',
+      body: JSON.stringify({
+        customerName: 'خریدار تست',
+        customerPhone: '09123334400',
+        city: 'تهران',
+        shippingAddress: 'خیابان شریعتی، پلاک ۱۰۰، واحد ۳',
+        postalCode: '1555511111',
+        couponCode: 'ONCE-PER-USER',
+        items: [{ productId: 'atomic-phone-1', variantId, qty: 1 }],
+      }),
     });
-    assert.equal(earlyRun.expired, 0);
+    assert.equal(secondCouponAttempt.res.status, 400);
 
-    // 3. Historical null-expiresAt order and paid/cancelled orders must NEVER expire
+    // 4. Customer cancels order1 -> stock restored 3 -> 5, coupon released 1 -> 0, repeat cancel returns 409
+    const cancelRes = await request(customerJar, `/api/orders/${order1.orderCode}/cancel`, {
+      method: 'POST',
+    });
+    assert.equal(cancelRes.res.status, 200);
+    assert.equal(cancelRes.body.order.status, 'cancelled');
+    assert.equal(cancelRes.body.order.stockRestored, true);
+
+    const pAfterCancel = await request(null, '/api/products/atomic-phone-1', { method: 'GET' });
+    assert.equal(pAfterCancel.body.product.stockCount, 5);
+    const couponAfterCancel = (await storage.listActiveCoupons()).find((c) => c.code === 'ONCE-PER-USER');
+    assert.equal(couponAfterCancel?.usedCount, 0);
+
+    // Repeat cancel must fail safely with 409 and never double-restore stock
+    const repeatCancelRes = await request(customerJar, `/api/orders/${order1.orderCode}/cancel`, {
+      method: 'POST',
+    });
+    assert.equal(repeatCancelRes.res.status, 409);
+    const pAfterRepeatCancel = await request(null, '/api/products/atomic-phone-1', { method: 'GET' });
+    assert.equal(pAfterRepeatCancel.body.product.stockCount, 5);
+
+    // 5. Released coupon can be reused cleanly on a new order
+    const reuseRes = await request(customerJar, '/api/orders', {
+      method: 'POST',
+      body: JSON.stringify({
+        customerName: 'خریدار تست',
+        customerPhone: '09123334400',
+        city: 'تهران',
+        shippingAddress: 'خیابان شریعتی، پلاک ۱۰۰، واحد ۳',
+        postalCode: '1555511111',
+        couponCode: 'ONCE-PER-USER',
+        items: [{ productId: 'atomic-phone-1', variantId, qty: 1 }],
+      }),
+    });
+    assert.equal(reuseRes.res.status, 201);
+    const order2 = reuseRes.body.order;
+    assert.equal(order2.status, 'pending_payment');
+    assert.equal(order2.paymentStatus, 'unpaid');
+    assert.equal(order2.expiresAt ?? null, null);
+
+    // 6. Legacy 'expired' orders in DB remain non-cancellable (409) & non-revivable (409), excluded from revenue
     await storage.createOrder(customerUser.id, {
-      orderCode: 'AMIR-HIST1',
+      orderCode: 'AMIR-LEGACY-EXP',
       userId: customerUser.id,
       shaparakRef: '',
-      customerName: 'خریدار قدیمی',
+      customerName: 'سفارش منقضی قدیمی',
       customerPhone: '09123334400',
       city: 'تهران',
-      shippingAddress: 'نشانی قدیمی آزمایشی شماره ۱',
+      shippingAddress: 'نشانی قدیمی آزمایشی',
       postalCode: '1555511112',
       deliverySlot: 'express',
       couponCode: null,
@@ -3068,119 +3095,24 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
       couponDiscount: 0,
       shippingCost: 0,
       totalAmount: 1_000_000,
-      status: 'pending_payment',
+      status: 'expired',
       paymentStatus: 'unpaid',
       expiresAt: null,
-      expiredAt: null,
+      expiredAt: new Date().toISOString(),
       deliveryPin: '1111',
       imeiSample: '',
       items: [],
       createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
     });
 
-    await storage.createOrder(customerUser.id, {
-      orderCode: 'AMIR-PAID1',
-      userId: customerUser.id,
-      shaparakRef: 'SHP-991',
-      customerName: 'خریدار پرداخت‌شده',
-      customerPhone: '09123334400',
-      city: 'تهران',
-      shippingAddress: 'نشانی سفارش پرداخت شده شماره ۱',
-      postalCode: '1555511113',
-      deliverySlot: 'express',
-      couponCode: null,
-      subtotal: 1_000_000,
-      productDiscount: 0,
-      couponDiscount: 0,
-      shippingCost: 0,
-      totalAmount: 1_000_000,
-      status: 'paid',
-      paymentStatus: 'paid',
-      expiresAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-      expiredAt: null,
-      deliveryPin: '2222',
-      imeiSample: '',
-      items: [],
-      createdAt: new Date(Date.now() - 90 * 60 * 1000).toISOString(),
-    });
-
-    // 4. Auth protection checks on /internal/jobs/expire-pending-orders
-    const unauthNoHeader = await fetch(`${baseUrl}/internal/jobs/expire-pending-orders`, {
-      method: 'POST',
-    });
-    assert.equal(unauthNoHeader.status, 401);
-
-    const unauthWrongSecret = await fetch(`${baseUrl}/internal/jobs/expire-pending-orders`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer invalid-cron-secret-value' },
-    });
-    assert.equal(unauthWrongSecret.status, 401);
-
-    // 5. Advance clock +31 minutes & run TWO concurrent cron invocations + check idempotency
-    simulatedNow = new Date(Date.now() + 31 * 60 * 1000);
-
-    sentEmails.length = 0;
-    const [cronA, cronB] = await Promise.all([
-      fetch(`${baseUrl}/internal/jobs/expire-pending-orders`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${jobSecret}` },
-      }).then(async (r) => ({ status: r.status, body: (await r.json()) as Record<string, any> })),
-      fetch(`${baseUrl}/internal/jobs/expire-pending-orders`, {
-        method: 'POST',
-        headers: { 'X-Internal-Job-Secret': jobSecret },
-      }).then(async (r) => ({ status: r.status, body: (await r.json()) as Record<string, any> })),
-    ]);
-    assert.equal(cronA.status, 200);
-    assert.equal(cronB.status, 200);
-    // In single-threaded event loop or concurrent locks, total expired across both runs === 1
-    assert.equal(cronA.body.expired + cronB.body.expired, 1);
-
-    // Check order1 is expired, historical & paid untouched
-    const order1After = await storage.findOrderByCode(order1.orderCode);
-    assert.equal(order1After?.status, 'expired');
-    assert.equal(order1After?.stockRestored, true);
-    assert.ok(order1After?.expiredAt);
-    assert.equal((await storage.findOrderByCode('AMIR-HIST1'))?.status, 'pending_payment');
-    assert.equal((await storage.findOrderByCode('AMIR-PAID1'))?.status, 'paid');
-
-    // Variant stock restored exact-once 3 -> 5; coupon usedCount released exact-once 1 -> 0
-    const pAfterExpire = await request(null, '/api/products/exp-phone-1', { method: 'GET' });
-    assert.equal(pAfterExpire.body.product.stockCount, 5);
-    const couponAfterExpire = (await storage.listActiveCoupons()).find((c) => c.code === 'ONCE-PER-USER');
-    assert.equal(couponAfterExpire?.usedCount, 0);
-
-    // Notification & idempotent expiration email dispatched once
-    assert.equal(sentEmails.length, 1);
-    assert.equal(sentEmails[0].to, 'expire-buyer@example.com');
-    assert.equal(sentEmails[0].idempotencyKey, `order-expired-${order1.orderCode}`);
-    const notifications = await storage.listUserNotifications(customerUser.id);
-    assert.ok(notifications.some((n) => n.link === `/tracking/${order1.orderCode}`));
-
-    // ONCE-PER-USER coupon capacity released -> customer can use it again!
-    const reuseOrder = await request(customerJar, '/api/orders', {
-      method: 'POST',
-      body: JSON.stringify({
-        customerName: 'خریدار منقضی',
-        customerPhone: '09123334400',
-        city: 'تهران',
-        shippingAddress: 'خیابان شریعتی، پلاک ۱۰۰، واحد ۳',
-        postalCode: '1555511111',
-        couponCode: 'ONCE-PER-USER',
-        items: [{ productId: 'exp-phone-1', variantId, qty: 1 }],
-      }),
-    });
-    assert.equal(reuseOrder.res.status, 201);
-    const order2 = reuseOrder.body.order;
-
-    // Customer cannot cancel an expired order (409) & Admin cannot revive an expired order (409)
-    const custCancelExp = await request(customerJar, `/api/orders/${order1.orderCode}/cancel`, {
+    const custCancelExp = await request(customerJar, '/api/orders/AMIR-LEGACY-EXP/cancel', {
       method: 'POST',
     });
     assert.equal(custCancelExp.res.status, 409);
 
     const adminReviveExp = await request(
       adminJar,
-      `/api/admin/orders/${order1.orderCode}/status`,
+      '/api/admin/orders/AMIR-LEGACY-EXP/status',
       {
         method: 'PATCH',
         body: JSON.stringify({ status: 'preparing' }),
@@ -3189,59 +3121,11 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
     );
     assert.equal(adminReviveExp.res.status, 409);
 
-    // 6. Race: Cancel vs Expire on order2 -> stock restored strictly ONCE (4 -> 5, never 6)
-    simulatedNow = new Date(Date.now() + 31 * 60 * 1000);
-
-    const [cancelRace, expireRace] = await Promise.all([
-      testStorage.cancelOrderAtomic(order2.orderCode, 'رقابت لغو و انقضا').catch((e) => e),
-      testStorage.expirePendingOrdersAtomic({ limit: 50 }),
-    ]);
-    const pAfterRace = await request(null, '/api/products/exp-phone-1', { method: 'GET' });
-    assert.equal(pAfterRace.body.product.stockCount, 5);
-    // Either cancel won (expired === 0) or expire won (cancel threw 409)
-    const cancelWon = !(cancelRace instanceof Error);
-    if (cancelWon) {
-      assert.equal(expireRace.expired, 0);
-      assert.equal((await storage.findOrderByCode(order2.orderCode))?.status, 'cancelled');
-    } else {
-      assert.equal(expireRace.expired, 1);
-      assert.equal((await storage.findOrderByCode(order2.orderCode))?.status, 'expired');
-    }
-
-    // 7. Email failure does NOT roll back DB expiration and reports truthful emailSummary.failed
-    const order3Res = await request(customerJar, '/api/orders', {
-      method: 'POST',
-      body: JSON.stringify({
-        customerName: 'خریدار خطای ایمیل',
-        customerPhone: '09123334400',
-        city: 'تهران',
-        shippingAddress: 'خیابان شریعتی، پلاک ۱۰۰، واحد ۳',
-        postalCode: '1555511111',
-        items: [{ productId: 'exp-phone-1', variantId, qty: 1 }],
-      }),
-    });
-    assert.equal(order3Res.res.status, 201);
-    const order3 = order3Res.body.order;
-    simulatedNow = new Date(Date.now() + 31 * 60 * 1000);
-
-    failEmails = true;
-    const cronEmailFail = await fetch(`${baseUrl}/internal/jobs/expire-pending-orders`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${jobSecret}` },
-    });
-    assert.equal(cronEmailFail.status, 200);
-    const emailFailBody = (await cronEmailFail.json()) as Record<string, any>;
-    assert.equal(emailFailBody.expired, 1);
-    assert.equal(emailFailBody.emailSummary.attempted, 1);
-    assert.equal(emailFailBody.emailSummary.sent, 0);
-    assert.equal(emailFailBody.emailSummary.failed, 1);
-    assert.equal((await storage.findOrderByCode(order3.orderCode))?.status, 'expired');
-
-    // Stats exclude cancelled & expired orders from revenue; expiredOrders reflects exact count
+    // Stats revenue excludes cancelled (order1) & legacy expired (AMIR-LEGACY-EXP), counts only active order2
     const statsRes = await request(adminJar, '/api/admin/stats', { method: 'GET' }, ADMIN_ORIGIN);
     assert.equal(statsRes.res.status, 200);
-    assert.equal(statsRes.body.stats.totalRevenue, 2_000_000); // AMIR-HIST1 + AMIR-PAID1 only
-    assert.ok(statsRes.body.stats.expiredOrders >= 2);
+    assert.equal(statsRes.body.stats.totalRevenue, order2.totalAmount);
+    assert.ok(statsRes.body.stats.expiredOrders >= 1);
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close((err?: Error) => (err ? reject(err) : resolve()))
@@ -3249,66 +3133,6 @@ test('30-minute order expiration, atomic stock/coupon restoration, concurrency r
   }
 });
 
-test('internal job endpoint fails cleanly with 503 when secret is unconfigured or backend RPC fails', async () => {
-  // Case A: Unconfigured INTERNAL_JOB_SECRET -> 503
-  const storageA = createMemoryAuthStorage();
-  const appNoSecret = await createServerApp({
-    storage: storageA,
-    disableVite: true,
-    env: {
-      NODE_ENV: 'test',
-      AUTH_SESSION_SECRET: TEST_SECRET,
-      CORS_ORIGIN: STOREFRONT_ORIGIN,
-    },
-  });
-  const srvA = http.createServer(appNoSecret);
-  await new Promise<void>((resolve) => srvA.listen(0, '127.0.0.1', resolve));
-  const addrA = srvA.address();
-  assert.ok(addrA && typeof addrA !== 'string');
-  try {
-    const res = await fetch(`http://127.0.0.1:${addrA.port}/internal/jobs/expire-pending-orders`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer anything' },
-    });
-    assert.equal(res.status, 503);
-  } finally {
-    await new Promise<void>((resolve, reject) => srvA.close((e?: Error) => (e ? reject(e) : resolve())));
-  }
-
-  // Case B: RPC failure -> 503 without leaking secret
-  const jobSecret = 'cron-secret-abcdef0123456789abcdef0123456789';
-  const brokenStorage = {
-    ...createMemoryAuthStorage(),
-    async expirePendingOrdersAtomic() {
-      throw new StoreOperationError('تابع تراکنشی انقضای سفارش‌ها در پایگاه داده در دسترس نیست.', 503);
-    },
-  };
-  const appRpcErr = await createServerApp({
-    storage: brokenStorage,
-    disableVite: true,
-    env: {
-      NODE_ENV: 'test',
-      AUTH_SESSION_SECRET: TEST_SECRET,
-      INTERNAL_JOB_SECRET: jobSecret,
-      CORS_ORIGIN: STOREFRONT_ORIGIN,
-    },
-  });
-  const srvB = http.createServer(appRpcErr);
-  await new Promise<void>((resolve) => srvB.listen(0, '127.0.0.1', resolve));
-  const addrB = srvB.address();
-  assert.ok(addrB && typeof addrB !== 'string');
-  try {
-    const res = await fetch(`http://127.0.0.1:${addrB.port}/internal/jobs/expire-pending-orders`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${jobSecret}` },
-    });
-    assert.equal(res.status, 503);
-    const text = await res.text();
-    assert.equal(text.includes(jobSecret), false);
-  } finally {
-    await new Promise<void>((resolve, reject) => srvB.close((e?: Error) => (e ? reject(e) : resolve())));
-  }
-});
 
 
 

@@ -8,7 +8,6 @@ import {
   MessageSquareText,
   Navigation,
   Package,
-  RefreshCw,
   Search,
   ShieldCheck,
   Truck,
@@ -18,7 +17,6 @@ import { TrackingPageSkeleton } from '../components/Skeleton';
 import { useStore } from '../context/StoreContext';
 import type { OrderLookupResult, OrderRecord, OrderStatus } from '../types/store';
 import {
-  formatOrderExpirationCountdown,
   formatToman,
   getPaymentStatusLabel,
   toPersianDigits,
@@ -45,7 +43,7 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   shipped: 'تحویل به پیک / پست',
   delivered: 'تحویل‌شده به خریدار',
   cancelled: 'لغو شده',
-  expired: 'منقضی‌شده (پایان مهلت ۳۰ دقیقه)',
+  expired: 'منقضی‌شده',
 };
 
 export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCode }) => {
@@ -69,9 +67,6 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [cancellingOrder, setCancellingOrder] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [refreshingStatus, setRefreshingStatus] = useState(false);
-  const [autoCheckedExpiry, setAutoCheckedExpiry] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -87,7 +82,6 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
     }
 
     setLoading(true);
-    setAutoCheckedExpiry(false);
     lookupOrder(target)
       .then((res) => {
         if (!active) return;
@@ -113,45 +107,15 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
     };
   }, [initialCode, orders, lookupOrder]);
 
-  useEffect(() => {
-    if (!order || order.status !== 'pending_payment' || !order.expiresAt) return;
-    setNowMs(Date.now());
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [order?.orderCode, order?.status, order?.expiresAt]);
-
   const refreshOrderFromServer = async (codeToRefresh?: string) => {
     const code = (codeToRefresh || order?.orderCode || searchCode).trim().toUpperCase();
     if (!code) return;
-    setRefreshingStatus(true);
-    try {
-      const res = await lookupOrder(code);
-      setLookup(res);
-      if (res.order) {
-        setOrder(res.order);
-      }
-    } finally {
-      setRefreshingStatus(false);
+    const res = await lookupOrder(code);
+    setLookup(res);
+    if (res.order) {
+      setOrder(res.order);
     }
   };
-
-  useEffect(() => {
-    if (!order || order.status !== 'pending_payment' || !order.expiresAt || autoCheckedExpiry) {
-      return;
-    }
-    const check = formatOrderExpirationCountdown(order.expiresAt, nowMs);
-    if (check?.isPastDue) {
-      setAutoCheckedExpiry(true);
-      void lookupOrder(order.orderCode).then((res) => {
-        setLookup(res);
-        if (res.order) {
-          setOrder(res.order);
-        }
-      });
-    }
-  }, [order, nowMs, autoCheckedExpiry, lookupOrder]);
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,10 +163,6 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
   };
 
   const currentStage = order ? STATUS_INDEX[order.status] ?? 0 : 0;
-  const countdown =
-    order && order.status === 'pending_payment' && (order.paymentStatus ?? 'unpaid') === 'unpaid'
-      ? formatOrderExpirationCountdown(order.expiresAt, nowMs)
-      : null;
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-6">
@@ -354,7 +314,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                     className="px-4 py-2 rounded-lg bg-[#FFFAEB] border border-[#FEDF89] text-[#B54708] text-xs font-semibold inline-flex items-center gap-2"
                   >
                     <Clock className="w-4 h-4" strokeWidth={1.5} />
-                    <span>مهلت ۳۰ دقیقه‌ای منقضی شد</span>
+                    <span>سفارش منقضی‌شده</span>
                   </div>
                 ) : (
                   <div className="px-4 py-2 rounded-lg bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] text-xs font-semibold inline-flex items-center gap-2 tabular-nums-fa">
@@ -415,40 +375,6 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
               </div>
             </div>
 
-            {countdown && (
-              <div
-                data-testid="tracking-reservation-countdown"
-                className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
-                  countdown.isPastDue
-                    ? 'bg-[#FFFAEB] border-[#FEDF89] text-[#B54708]'
-                    : 'bg-[#EEF3FC] border-[#D4E2FC] text-[#1453D6]'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                  {countdown.isPastDue ? (
-                    <span>
-                      مهلت ۳۰ دقیقه‌ای رزرو سفارش به پایان رسیده است. برای مشاهده آخرین وضعیت از سرور استعلام بگیرید.
-                    </span>
-                  ) : (
-                    <span className="tabular-nums-fa">
-                      مهلت رزرو موجودی کالاهای این سفارش (نمایشی):{' '}
-                      <strong className="font-mono font-semibold">{countdown.formattedTime}</strong>
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  disabled={refreshingStatus}
-                  onClick={() => refreshOrderFromServer(order.orderCode)}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-current/20 text-[11px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
-                  <span>به‌روزرسانی وضعیت</span>
-                </button>
-              </div>
-            )}
-
             {order.adminNote && (
               <div className="p-3.5 rounded-xl bg-[#EEF3FC] border border-[#D4E2FC] text-xs font-medium text-[#11161E] flex items-center gap-2">
                 <MessageSquareText className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
@@ -465,7 +391,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                   <Clock className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} />
                   <div className="space-y-1">
                     <p className="text-sm font-semibold">
-                      سفارش به دلیل عدم تکمیل پرداخت در بازه ۳۰ دقیقه‌ای منقضی شد
+                      این سفارش منقضی شده است
                     </p>
                     <p className="text-xs leading-6">
                       موجودی کالاها و کد تخفیف استفاده‌شده به انبار بازگردانده شده است. امکان لغو یا ارسال این سفارش وجود ندارد.
@@ -659,7 +585,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                       {order.status === 'cancelled'
                         ? 'لغو شده'
                         : order.status === 'expired'
-                        ? 'منقضی شده (مهلت ۳۰ دقیقه پایان یافت)'
+                        ? 'منقضی‌شده'
                         : order.status === 'pending_payment'
                         ? 'در انتظار تکمیل پرداخت'
                         : STATUS_LABELS[order.status]}

@@ -11,8 +11,6 @@ export type OrderStatus =
   | 'cancelled'
   | 'expired';
 
-export const ORDER_RESERVATION_TTL_MS = 30 * 60 * 1000;
-
 export type PaymentStatus = 'unpaid' | 'pending_gateway' | 'paid' | 'not_required';
 
 export type CategoryId = 'all' | 'offers' | (string & {});

@@ -10,7 +10,6 @@ import {
   PackageCheck,
   Phone,
   Printer,
-  RefreshCw,
   Send,
   ShieldCheck,
   Truck,
@@ -22,7 +21,6 @@ import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import type { OrderLookupResult, OrderRecord } from '../types/store';
 import {
-  formatOrderExpirationCountdown,
   formatToman,
   getOrderFlowStage,
   getPaymentStatusLabel,
@@ -50,15 +48,11 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [refreshingStatus, setRefreshingStatus] = useState(false);
-  const [autoCheckedExpiry, setAutoCheckedExpiry] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setVerifyError(null);
-    setAutoCheckedExpiry(false);
     lookupOrder(orderCode)
       .then((res) => {
         if (!active) return;
@@ -77,43 +71,13 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
     };
   }, [orderCode, lookupOrder]);
 
-  useEffect(() => {
-    if (!order || order.status !== 'pending_payment' || !order.expiresAt) return;
-    setNowMs(Date.now());
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [order?.orderCode, order?.status, order?.expiresAt]);
-
   const refreshOrderFromServer = async () => {
-    setRefreshingStatus(true);
-    try {
-      const res = await lookupOrder(orderCode);
-      setLookup(res);
-      if (res.order) {
-        setOrder(res.order);
-      }
-    } finally {
-      setRefreshingStatus(false);
+    const res = await lookupOrder(orderCode);
+    setLookup(res);
+    if (res.order) {
+      setOrder(res.order);
     }
   };
-
-  useEffect(() => {
-    if (!order || order.status !== 'pending_payment' || !order.expiresAt || autoCheckedExpiry) {
-      return;
-    }
-    const countdownCheck = formatOrderExpirationCountdown(order.expiresAt, nowMs);
-    if (countdownCheck?.isPastDue) {
-      setAutoCheckedExpiry(true);
-      void lookupOrder(orderCode).then((res) => {
-        setLookup(res);
-        if (res.order) {
-          setOrder(res.order);
-        }
-      });
-    }
-  }, [order, nowMs, autoCheckedExpiry, orderCode, lookupOrder]);
 
   const handleVerifyGuest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,10 +201,6 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   const flow = getOrderFlowStage(order.status);
   const paymentStatusLabel = getPaymentStatusLabel(order.paymentStatus);
   const hasShaparakRef = Boolean(order.shaparakRef && order.shaparakRef.trim());
-  const countdown =
-    order.status === 'pending_payment' && (order.paymentStatus ?? 'unpaid') === 'unpaid'
-      ? formatOrderExpirationCountdown(order.expiresAt, nowMs)
-      : null;
 
   const stages = [
     {
@@ -323,40 +283,6 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         <p className="text-xs sm:text-sm text-[#4A5464] max-w-2xl mx-auto leading-7">
           {flow.summaryText}
         </p>
-
-        {countdown && (
-          <div
-            data-testid="order-reservation-countdown"
-            className={`max-w-2xl mx-auto p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
-              countdown.isPastDue
-                ? 'bg-[#FFFAEB] border-[#FEDF89] text-[#B54708]'
-                : 'bg-[#EEF3FC] border-[#D4E2FC] text-[#1453D6]'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-              {countdown.isPastDue ? (
-                <span>
-                  مهلت ۳۰ دقیقه‌ای رزرو این سفارش به پایان رسیده است. وضعیت نهایی از سامانه استعلام می‌شود.
-                </span>
-              ) : (
-                <span className="tabular-nums-fa">
-                  زمان باقی‌مانده رزرو موجودی (نمایشی):{' '}
-                  <strong className="font-mono font-semibold">{countdown.formattedTime}</strong>
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              disabled={refreshingStatus}
-              onClick={refreshOrderFromServer}
-              className="px-3 py-1.5 rounded-lg bg-white border border-current/20 text-[11px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshingStatus ? 'animate-spin' : ''}`} />
-              <span>بررسی وضعیت از سرور</span>
-            </button>
-          </div>
-        )}
 
         {/* Order Code + Payment Ref */}
         <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -457,7 +383,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <div className="flex items-start gap-3">
               <Clock className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} />
               <div className="space-y-1">
-                <p className="text-sm font-semibold">این سفارش به دلیل پایان مهلت ۳۰ دقیقه‌ای منقضی شده است</p>
+                <p className="text-sm font-semibold">این سفارش منقضی شده است</p>
                 <p className="text-xs leading-6">
                   موجودی کالاها و کد تخفیف استفاده‌شده به سامانه بازگردانده شده است. برای خرید مجدد می‌توانید سفارش جدیدی ثبت کنید.
                 </p>

@@ -24,7 +24,6 @@ import {
   normalizePhone,
   normalizeRole,
   normalizeUsernameServer,
-  ORDER_RESERVATION_TTL_MS,
   sanitizeAuditDetails,
   type AdminAuditLogDTO,
   type AdminCustomerDTO,
@@ -159,22 +158,6 @@ export interface StoredOrderRecord {
   createdAt: string;
 }
 
-export interface ExpiredOrderNotificationInfo {
-  orderCode: string;
-  userId: string | null;
-  customerName: string;
-  customerEmail?: string;
-  totalAmount: number;
-  expiredAt: string;
-}
-
-export interface ExpirePendingOrdersResult {
-  processed: number;
-  expired: number;
-  expiredOrderCodes: string[];
-  expiredOrders: ExpiredOrderNotificationInfo[];
-}
-
 export interface AtomicOrderPlacementInput {
   userId: string | null;
   idempotencyKey?: string | null;
@@ -278,10 +261,6 @@ export interface AuthStorageAdapter {
     input: AtomicOrderPlacementInput
   ): Promise<{ order: StoredOrderRecord; deduplicated: boolean }>;
   cancelOrderAtomic(orderCode: string, adminNote?: string): Promise<StoredOrderRecord | null>;
-  expirePendingOrdersAtomic(params?: {
-    limit?: number;
-    now?: Date;
-  }): Promise<ExpirePendingOrdersResult>;
   findOrderByCode(orderCode: string): Promise<StoredOrderRecord | null>;
   listAllOrders(params?: {
     status?: string;
@@ -1657,7 +1636,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         }
         if (/ORDER_NOT_CANCELLABLE:EXPIRED/i.test(msg)) {
           throw new StoreOperationError(
-            'مهلت ۳۰ دقیقه‌ای این سفارش به پایان رسیده و منقضی شده است؛ موجودی پیش‌تر بازگردانده شده است.',
+            'این سفارش منقضی شده و قابل لغو نیست؛ موجودی پیش‌تر بازگردانده شده است.',
             409
           );
         }
@@ -1682,85 +1661,6 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
 
       const payload = data as { order: Record<string, unknown> };
       return mapSupabaseOrderRow(payload.order);
-    },
-
-    async expirePendingOrdersAtomic(params = {}) {
-      const safeLimit = Math.min(500, Math.max(1, Math.floor(Number(params.limit || 100))));
-      const rpcCandidate = (supabase as unknown as {
-        rpc?: (
-          fn: string,
-          args: Record<string, unknown>
-        ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
-      }).rpc;
-
-      if (typeof rpcCandidate !== 'function') {
-        console.error('[Supabase RPC Unavailable] expire_pending_orders_atomic: rpc client method missing');
-        throw new StoreOperationError(
-          'سرویس تراکنشی انقضای سفارش‌ها در پایگاه داده در دسترس نیست.',
-          503
-        );
-      }
-
-      const { data, error } = await rpcCandidate('expire_pending_orders_atomic', {
-        p_limit: safeLimit,
-      });
-
-      if (error) {
-        const msg = String(error.message || '');
-        const isMissingRpc =
-          error.code === '42883' ||
-          error.code === 'PGRST202' ||
-          /could not find the function|function .*expire_pending_orders_atomic.* does not exist/i.test(msg);
-        if (isMissingRpc) {
-          console.error('[Supabase RPC Missing] expire_pending_orders_atomic', {
-            code: error.code,
-          });
-          throw new StoreOperationError(
-            'تابع تراکنشی انقضای سفارش‌ها در پایگاه داده در دسترس نیست.',
-            503
-          );
-        }
-        console.error('[Supabase RPC Error] expire_pending_orders_atomic', {
-          code: error.code,
-          message: msg,
-        });
-        throw new StoreOperationError('اجرای تراکنشی انقضای سفارش‌ها با خطا مواجه شد.', 500);
-      }
-
-      if (!data || typeof data !== 'object') {
-        console.error('[Supabase RPC Invalid Response] expire_pending_orders_atomic');
-        throw new StoreOperationError('پاسخ نامعتبر از سرویس انقضای سفارش‌ها دریافت شد.', 500);
-      }
-
-      const payload = data as {
-        processed?: unknown;
-        expired?: unknown;
-        expiredOrderCodes?: unknown;
-        expiredOrders?: unknown;
-      };
-      const rawOrders = Array.isArray(payload.expiredOrders) ? payload.expiredOrders : [];
-      const expiredOrders: ExpiredOrderNotificationInfo[] = rawOrders
-        .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-        .map((item) => ({
-          orderCode: String(item.orderCode || ''),
-          userId: item.userId ? String(item.userId) : null,
-          customerName: String(item.customerName || ''),
-          customerEmail: item.customerEmail ? String(item.customerEmail) : undefined,
-          totalAmount: Number(item.totalAmount || 0),
-          expiredAt: item.expiredAt ? String(item.expiredAt) : new Date().toISOString(),
-        }))
-        .filter((item) => Boolean(item.orderCode));
-
-      const expiredOrderCodes = Array.isArray(payload.expiredOrderCodes)
-        ? payload.expiredOrderCodes.map((c) => String(c)).filter(Boolean)
-        : expiredOrders.map((o) => o.orderCode);
-
-      return {
-        processed: Number(payload.processed || 0),
-        expired: Number(payload.expired ?? expiredOrderCodes.length),
-        expiredOrderCodes,
-        expiredOrders,
-      };
     },
 
     async findOrderByCode(orderCode: string) {
@@ -4778,10 +4678,7 @@ export function createMemoryAuthStorage(options?: {
       }
 
       const resolvedPaymentStatus = input.order.paymentStatus ?? 'unpaid';
-      const resolvedExpiresAt =
-        input.order.status === 'pending_payment' && resolvedPaymentStatus === 'unpaid'
-          ? input.order.expiresAt ?? new Date(Date.now() + ORDER_RESERVATION_TTL_MS).toISOString()
-          : input.order.expiresAt ?? null;
+      const resolvedExpiresAt = input.order.expiresAt ?? null;
 
       const savedOrder: StoredOrderRecord = {
         ...input.order,
@@ -4808,7 +4705,7 @@ export function createMemoryAuthStorage(options?: {
       if (!['pending_payment', 'paid', 'preparing'].includes(match.order.status)) {
         throw new StoreOperationError(
           match.order.status === 'expired'
-            ? 'مهلت ۳۰ دقیقه‌ای این سفارش به پایان رسیده و منقضی شده است؛ موجودی پیش‌تر بازگردانده شده است.'
+            ? 'این سفارش منقضی شده و قابل لغو نیست؛ موجودی پیش‌تر بازگردانده شده است.'
             : match.order.status === 'cancelled'
             ? 'این سفارش قبلاً لغو شده است.'
             : 'سفارش پس از ارسال یا تحویل قابل لغو نیست.',
@@ -4919,161 +4816,6 @@ export function createMemoryAuthStorage(options?: {
         adminNote: adminNote !== undefined ? adminNote : match.order.adminNote,
       };
       return { ...match.order, userId: match.userId };
-    },
-
-    async expirePendingOrdersAtomic(params = {}) {
-      const limit = Math.min(500, Math.max(1, Math.floor(Number(params.limit || 100))));
-      const now = params.now ?? new Date();
-      const nowMs = now.getTime();
-      const nowIso = now.toISOString();
-
-      const eligible = orders
-        .filter((entry) => {
-          const o = entry.order;
-          if (o.status !== 'pending_payment') return false;
-          if ((o.paymentStatus ?? 'unpaid') !== 'unpaid') return false;
-          if (!o.expiresAt) return false;
-          const expMs = Date.parse(o.expiresAt);
-          return Number.isFinite(expMs) && expMs <= nowMs;
-        })
-        .sort((a, b) => Date.parse(a.order.expiresAt!) - Date.parse(b.order.expiresAt!))
-        .slice(0, limit);
-
-      let processed = 0;
-      let expired = 0;
-      const expiredOrderCodes: string[] = [];
-      const expiredOrders: ExpiredOrderNotificationInfo[] = [];
-
-      for (const match of eligible) {
-        processed += 1;
-        if (
-          match.order.status !== 'pending_payment' ||
-          (match.order.paymentStatus ?? 'unpaid') !== 'unpaid' ||
-          !match.order.expiresAt ||
-          Date.parse(match.order.expiresAt) > nowMs
-        ) {
-          continue;
-        }
-
-        if (!match.order.stockRestored) {
-          for (const item of match.order.items) {
-            if (item.variantId) {
-              const saleMov = stockMovements.find(
-                (m) =>
-                  m.referenceType === 'order' &&
-                  m.referenceId === match.order.orderCode &&
-                  m.variantId === item.variantId &&
-                  m.movementType === 'order_sale'
-              );
-              const returnIdempKey = `order-expire:${match.order.orderCode}:${item.variantId}:${item.key}`;
-              const alreadyReturned = stockMovements.some(
-                (m) => m.idempotencyKey === returnIdempKey
-              );
-              if (saleMov) {
-                const sIdx = warehouseStocks.findIndex(
-                  (s) => s.warehouseId === saleMov.warehouseId && s.variantId === item.variantId
-                );
-                if (sIdx >= 0) {
-                  if (!alreadyReturned) {
-                    const cur = warehouseStocks[sIdx];
-                    const balanceAfter = cur.quantityOnHand + item.qty;
-                    const availableQty = Math.max(0, balanceAfter - cur.reservedQty);
-                    warehouseStocks[sIdx] = {
-                      ...cur,
-                      quantityOnHand: balanceAfter,
-                      availableQty,
-                      isLowStock: availableQty <= cur.minStockAlert,
-                      updatedAt: nowIso,
-                    };
-                    stockMovements.unshift({
-                      id: crypto.randomUUID(),
-                      warehouseId: cur.warehouseId,
-                      variantId: item.variantId,
-                      movementType: 'customer_return',
-                      quantityChange: item.qty,
-                      balanceAfter,
-                      referenceType: 'order',
-                      referenceId: match.order.orderCode,
-                      idempotencyKey: returnIdempKey,
-                      noteFa: `بازگشت خودکار موجودی بابت انقضای مهلت پرداخت سفارش ${match.order.orderCode}`,
-                      createdAt: nowIso,
-                    });
-                  }
-                  const prodVariants = variants.filter((v) => v.productId === item.productId);
-                  const prodVarIds = new Set(prodVariants.map((v) => v.id));
-                  const totalProdAvail = warehouseStocks
-                    .filter((s) => prodVarIds.has(s.variantId))
-                    .reduce((acc, s) => acc + Math.max(0, s.quantityOnHand - s.reservedQty), 0);
-                  const pIdx = products.findIndex((p) => p.id === item.productId);
-                  if (pIdx >= 0) {
-                    products[pIdx] = {
-                      ...products[pIdx],
-                      stockCount: totalProdAvail,
-                      inStock: totalProdAvail > 0,
-                      updatedAt: nowIso,
-                    };
-                  }
-                  continue;
-                }
-              }
-            }
-            const pIdx = products.findIndex((p) => p.id === item.productId || p.slug === item.productId);
-            if (pIdx >= 0) {
-              const nextStock = products[pIdx].stockCount + item.qty;
-              products[pIdx] = {
-                ...products[pIdx],
-                stockCount: nextStock,
-                inStock: nextStock > 0,
-                updatedAt: nowIso,
-              };
-            }
-          }
-
-          if (match.order.couponCode) {
-            const red = couponRedemptions.find(
-              (r) =>
-                r.orderCode.toUpperCase() === match.order.orderCode.toUpperCase() &&
-                r.status === 'applied'
-            );
-            if (red) {
-              red.status = 'cancelled';
-              const cIdx = coupons.findIndex(
-                (c) => c.code.toUpperCase() === match.order.couponCode!.toUpperCase()
-              );
-              if (cIdx >= 0) {
-                coupons[cIdx] = {
-                  ...coupons[cIdx],
-                  usedCount: Math.max(0, (coupons[cIdx].usedCount ?? 0) - 1),
-                };
-              }
-            }
-          }
-        }
-
-        match.order = {
-          ...match.order,
-          status: 'expired',
-          stockRestored: true,
-          expiredAt: match.order.expiredAt ?? nowIso,
-        };
-        expired += 1;
-        expiredOrderCodes.push(match.order.orderCode);
-        expiredOrders.push({
-          orderCode: match.order.orderCode,
-          userId: match.userId,
-          customerName: match.order.customerName,
-          customerEmail: match.order.customerEmail,
-          totalAmount: match.order.totalAmount,
-          expiredAt: match.order.expiredAt!,
-        });
-      }
-
-      return {
-        processed,
-        expired,
-        expiredOrderCodes,
-        expiredOrders,
-      };
     },
 
     async findOrderByCode(orderCode: string) {

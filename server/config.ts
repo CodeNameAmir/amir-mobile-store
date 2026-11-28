@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type { HelmetOptions } from 'helmet';
 
 export interface CookieOptionsShape {
@@ -182,26 +181,6 @@ export function resolveSupabaseAdminConfig(env: NodeJS.ProcessEnv = process.env)
   }
 
   return { url, serviceRoleKey, configured };
-}
-
-export function resolveInternalJobSecret(env: NodeJS.ProcessEnv = process.env): string | null {
-  const raw = (env.INTERNAL_JOB_SECRET || env.CRON_SECRET || '').trim();
-  if (raw.length < 32) {
-    return null;
-  }
-  return raw;
-}
-
-export function verifyInternalJobSecret(
-  provided: string | undefined,
-  expected: string | null
-): boolean {
-  if (!provided || !expected) return false;
-  const trimmed = provided.trim();
-  if (!trimmed) return false;
-  const providedDigest = crypto.createHash('sha256').update(trimmed).digest();
-  const expectedDigest = crypto.createHash('sha256').update(expected).digest();
-  return crypto.timingSafeEqual(providedDigest, expectedDigest);
 }
 
 export function resolveCorsConfig(env: NodeJS.ProcessEnv = process.env): {

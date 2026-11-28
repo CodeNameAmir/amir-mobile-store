@@ -967,7 +967,7 @@ create unique index if not exists idx_newsletter_unsubscribe_token
   where unsubscribe_token is not null;
 
 -- ============================================================================
--- 16. 30-Minute Order Expiration (Additive & Non-Destructive)
+-- 16. Order Status Backward-Compatibility & Cron Removal (Additive & Safe)
 -- ============================================================================
 alter table public.orders
   add column if not exists expires_at timestamptz,
@@ -990,11 +990,8 @@ alter table public.orders
     )
   );
 
-create index if not exists idx_orders_pending_expiration
-  on public.orders (expires_at asc)
-  where status = 'pending_payment'
-    and payment_status = 'unpaid'
-    and expires_at is not null;
+drop function if exists public.expire_pending_orders_atomic(integer);
+drop index if exists public.idx_orders_pending_expiration;
 
 do $$
 declare
@@ -1017,4 +1014,5 @@ end $$;
 alter table public.coupon_redemptions
   add constraint coupon_redemptions_status_check
   check (status in ('applied', 'cancelled', 'expired'));
+
 
