@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Bell,
   Calculator,
-  CheckCheck,
   Clock,
   Layers,
   Menu,
@@ -13,7 +11,6 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Smartphone,
   Tag,
   Trash2,
   Truck,
@@ -27,7 +24,6 @@ import type { CategoryId, Product } from '../types/store';
 import { UI_EASE } from '../utils/motionHelpers';
 import {
   buildSearchSuggestions,
-  formatPersianDate,
   formatToman,
   toPersianDigits,
 } from '../utils/storeLogic';
@@ -62,19 +58,12 @@ export const Navbar: React.FC = () => {
     storeSettings,
     user,
     filters,
-    notifications,
-    unreadNotificationCount,
-    notificationsLoading,
-    refreshNotifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    deleteNotification,
   } = useStore();
   const [searchValue, setSearchValue] = useState(filters.searchQuery || '');
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [cartPulsing, setCartPulsing] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [remoteSearchState, setRemoteSearchState] = useState<{
     query: string;
     items: Product[];
@@ -82,7 +71,7 @@ export const Navbar: React.FC = () => {
     failed: boolean;
   }>({ query: '', items: [], loading: false, failed: false });
   const blurTimerRef = useRef<number | null>(null);
-  const notifWrapRef = useRef<HTMLDivElement | null>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setSearchValue(filters.searchQuery || '');
@@ -95,31 +84,28 @@ export const Navbar: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [cartPulseTick]);
 
-  // Close notifications dropdown on outside click or Escape
+  // Focus mobile search input when opened and close on Escape
   useEffect(() => {
-    if (!notifOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (notifWrapRef.current && !notifWrapRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
-    };
+    if (!mobileSearchOpen) return;
+    const focusTimer = window.setTimeout(() => {
+      mobileSearchInputRef.current?.focus();
+    }, 60);
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setNotifOpen(false);
+        setMobileSearchOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
+      window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [notifOpen]);
+  }, [mobileSearchOpen]);
 
   // Debounced server-side quick search query
   useEffect(() => {
     const trimmed = searchValue.trim();
-    if (!searchFocused || trimmed.length < 2) {
+    if ((!searchFocused && !mobileSearchOpen) || trimmed.length < 2) {
       return;
     }
     let active = true;
@@ -156,7 +142,7 @@ export const Navbar: React.FC = () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [searchFocused, searchValue]);
+  }, [searchFocused, mobileSearchOpen, searchValue]);
 
   const navLinks = useMemo<NavEntry[]>(() => {
     return [
@@ -217,6 +203,7 @@ export const Navbar: React.FC = () => {
       addRecentSearch(trimmed);
     }
     setSearchFocused(false);
+    setMobileSearchOpen(false);
     navigateToCatalog({ category: 'all', searchQuery: trimmed });
     setMobileMenuOpen(false);
   };
@@ -234,6 +221,7 @@ export const Navbar: React.FC = () => {
     }
     e.preventDefault();
     setMobileMenuOpen(false);
+    setMobileSearchOpen(false);
     if (item.category) {
       navigateToCatalog({
         category: item.category,
@@ -289,13 +277,16 @@ export const Navbar: React.FC = () => {
 
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E4E8EE] no-print">
-        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-16 md:h-[72px] flex items-center justify-between gap-3 md:gap-6">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-16 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
           {/* Right side: Mobile menu toggle + Brand */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden p-2 rounded-lg bg-[#F1F3F6] text-[#11161E] hover:bg-[#EAECEF] transition-colors"
+              onClick={() => {
+                setMobileSearchOpen(false);
+                setMobileMenuOpen((v) => !v);
+              }}
+              className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#F1F3F6] text-[#11161E] hover:bg-[#EAECEF] flex items-center justify-center transition-colors shrink-0"
               aria-label="باز کردن منو"
             >
               {mobileMenuOpen ? (
@@ -307,14 +298,18 @@ export const Navbar: React.FC = () => {
 
             <a
               href={buildHref('/')}
-              onClick={(e) => handleLinkClick(e, '/')}
-              className="flex items-center gap-2.5 shrink-0"
+              onClick={(e) => handleLinkClick(e, '/', () => setMobileSearchOpen(false))}
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0"
             >
-              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-[#13171F] text-white flex items-center justify-center shrink-0">
-                <Smartphone className="w-[18px] h-[18px]" strokeWidth={1.5} />
-              </div>
-              <div className="flex flex-col leading-tight">
-                <span className="text-sm md:text-base font-semibold text-[#11161E] whitespace-nowrap">
+              <img
+                src="/assets/aistudio/logo-nobg_6f58df73.png"
+                alt="لوگوی فروشگاه موبایل امیر"
+                width={44}
+                height={44}
+                className="w-9 h-9 md:w-11 md:h-11 object-contain shrink-0"
+              />
+              <div className="flex flex-col leading-tight min-w-0">
+                <span className="text-[13px] sm:text-sm md:text-base font-semibold text-[#11161E] whitespace-nowrap truncate">
                   فروشگاه موبایل امیر
                 </span>
                 <span className="text-[11px] font-normal text-[#576071] hidden sm:block">
@@ -599,8 +594,8 @@ export const Navbar: React.FC = () => {
             </AnimatePresence>
           </div>
 
-          {/* Left side: Admin Link, Tracking, Account & Cart CTA */}
-          <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
+          {/* Left side: Admin Link, Tracking, Mobile Search, Account & Cart CTA */}
+          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-2.5 shrink-0">
             {user?.role === 'admin' && (
               <a
                 href="https://admin-panel-ams.codenameamir.ir/#/"
@@ -623,144 +618,35 @@ export const Navbar: React.FC = () => {
               پیگیری مرسوله
             </a>
 
-            {user && (
-              <div ref={notifWrapRef} className="relative shrink-0">
-                <button
-                  type="button"
-                  data-testid="navbar-notifications-btn"
-                  aria-label="اعلان‌ها و پیام‌ها"
-                  aria-expanded={notifOpen}
-                  onClick={() => {
-                    const next = !notifOpen;
-                    setNotifOpen(next);
-                    if (next) {
-                      void refreshNotifications();
-                    }
-                  }}
-                  className="relative inline-flex items-center justify-center w-10 h-10 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] transition-colors"
-                >
-                  <Bell className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
-                  {unreadNotificationCount > 0 && (
-                    <span
-                      data-testid="notifications-unread-badge"
-                      className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B42318] text-white text-[10px] font-semibold inline-flex items-center justify-center tabular-nums-fa"
-                    >
-                      {toPersianDigits(unreadNotificationCount)}
-                    </span>
-                  )}
-                </button>
-
-                <AnimatePresence>
-                  {notifOpen && (
-                    <motion.div
-                      data-testid="navbar-notifications-dropdown"
-                      initial={{ opacity: 0, y: -6, scale: 0.985 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -4, scale: 0.985 }}
-                      transition={{ duration: 0.16, ease: UI_EASE }}
-                      className="absolute left-0 top-12 w-80 sm:w-96 bg-white rounded-xl border border-[#E4E8EE] shadow-lg z-50 overflow-hidden"
-                    >
-                      <div className="px-4 py-3 bg-[#F7F8FA] border-b border-[#E4E8EE] flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#11161E]">
-                          اعلان‌ها و پیام‌ها
-                        </span>
-                        {unreadNotificationCount > 0 && (
-                          <button
-                            type="button"
-                            data-testid="notifications-mark-all-btn"
-                            onClick={() => void markAllNotificationsRead()}
-                            className="text-[11px] font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1"
-                          >
-                            <CheckCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            <span>خواندن همه</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="max-h-80 overflow-y-auto divide-y divide-[#E4E8EE]">
-                        {notificationsLoading && notifications.length === 0 ? (
-                          <p className="p-4 text-xs text-[#4A5464] text-center">
-                            در حال دریافت اعلان‌ها...
-                          </p>
-                        ) : notifications.length === 0 ? (
-                          <p className="p-6 text-xs text-[#576071] text-center">
-                            هنوز اعلانی برای حساب شما ثبت نشده است.
-                          </p>
-                        ) : (
-                          notifications.slice(0, 8).map((notif) => {
-                            const safeInternalLink =
-                              typeof notif.link === 'string' && notif.link.startsWith('/')
-                                ? notif.link
-                                : null;
-                            return (
-                              <div
-                                key={notif.id}
-                                className={`p-3.5 flex items-start gap-2.5 transition-colors ${
-                                  notif.isRead ? 'bg-white' : 'bg-[#EEF3FC]/45'
-                                }`}
-                              >
-                                <span
-                                  className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                                    notif.isRead ? 'bg-[#DCE1E8]' : 'bg-[#1453D6]'
-                                  }`}
-                                />
-                                <div className="flex-1 min-w-0 space-y-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (!notif.isRead) {
-                                        void markNotificationRead(notif.id);
-                                      }
-                                      if (safeInternalLink) {
-                                        setNotifOpen(false);
-                                        navigate(safeInternalLink);
-                                      }
-                                    }}
-                                    className="text-right w-full block space-y-0.5"
-                                  >
-                                    <p className="text-xs font-semibold text-[#11161E] leading-5">
-                                      {notif.title}
-                                    </p>
-                                    <p className="text-[11px] text-[#4A5464] leading-5">
-                                      {notif.message}
-                                    </p>
-                                  </button>
-                                  <p className="text-[10px] text-[#576071] tabular-nums-fa">
-                                    {formatPersianDate(notif.createdAt)}
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  aria-label={`حذف اعلان ${notif.title}`}
-                                  onClick={() => void deleteNotification(notif.id)}
-                                  className="w-7 h-7 flex items-center justify-center rounded-md text-[#576071] hover:text-[#B42318] hover:bg-[#FEF3F2] shrink-0 transition-colors"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                                </button>
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
-
-                      <a
-                        href={buildHref('/account')}
-                        onClick={(e) => handleLinkClick(e, '/account', () => setNotifOpen(false))}
-                        className="block py-2.5 px-4 bg-[#F7F8FA] hover:bg-[#F1F3F6] border-t border-[#E4E8EE] text-center text-[11px] font-semibold text-[#1453D6] transition-colors"
-                      >
-                        مدیریت اعلان‌ها در حساب کاربری
-                      </a>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
+            {/* Mobile Search Button (replaces header notifications/messages) */}
+            <button
+              type="button"
+              data-testid="mobile-header-search-btn"
+              aria-label={mobileSearchOpen ? 'بستن جستجو' : 'جستجوی محصولات'}
+              aria-expanded={mobileSearchOpen}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setMobileSearchOpen((v) => !v);
+              }}
+              className={`md:hidden inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg transition-colors shrink-0 ${
+                mobileSearchOpen
+                  ? 'bg-[#EEF3FC] text-[#1453D6] border border-[#D4E2FC]'
+                  : 'bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E]'
+              }`}
+            >
+              {mobileSearchOpen ? (
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              ) : (
+                <Search className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+              )}
+            </button>
 
             <a
               href={buildHref('/account')}
-              onClick={(e) => handleLinkClick(e, '/account')}
+              onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchOpen(false))}
               data-testid="navbar-account-link"
-              className="inline-flex items-center gap-2 h-10 px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              aria-label={user ? user.fullName : 'حساب کاربری'}
+              className="inline-flex items-center gap-2 h-9 sm:h-10 px-2.5 sm:px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {user?.avatarUrl ? (
                 <img
@@ -785,7 +671,7 @@ export const Navbar: React.FC = () => {
 
             <motion.a
               href={buildHref('/cart')}
-              onClick={(e) => handleLinkClick(e, '/cart')}
+              onClick={(e) => handleLinkClick(e, '/cart', () => setMobileSearchOpen(false))}
               data-testid="nav-cart-btn"
               animate={
                 cartPulsing
@@ -794,7 +680,7 @@ export const Navbar: React.FC = () => {
               }
               whileTap={{ scale: 0.96 }}
               transition={{ duration: 0.36, ease: UI_EASE }}
-              className={`relative inline-flex items-center gap-2 h-10 px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`relative inline-flex items-center gap-1.5 sm:gap-2 h-9 sm:h-10 px-2.5 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 cartPulsing ? 'ring-4 ring-[#1453D6]/25' : ''
               }`}
             >
@@ -826,6 +712,230 @@ export const Navbar: React.FC = () => {
             </motion.a>
           </div>
         </div>
+
+        {/* Mobile Expandable Header Search Panel */}
+        <AnimatePresence>
+          {mobileSearchOpen && (
+            <motion.div
+              data-testid="mobile-header-search-panel"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: UI_EASE }}
+              className="md:hidden border-t border-[#E4E8EE] bg-white px-3 sm:px-4 py-3 space-y-3 shadow-md max-h-[75vh] overflow-y-auto"
+            >
+              <form onSubmit={handleSearchSubmit} role="search" className="relative">
+                <input
+                  ref={mobileSearchInputRef}
+                  type="search"
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder="جستجوی مدل، برند یا دسته‌بندی"
+                  aria-label="جستجوی محصولات در موبایل"
+                  data-testid="mobile-navbar-search-input"
+                  className="w-full h-10 pr-10 pl-10 rounded-lg bg-[#F1F3F6] text-sm text-[#11161E] placeholder:text-[#576071] border border-transparent focus:border-[#1453D6] focus:bg-white focus:outline-none transition-colors"
+                />
+                <button
+                  type="submit"
+                  aria-label="اجرای جستجو"
+                  className="w-9 h-9 rounded-md flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#1453D6] transition-colors"
+                >
+                  <Search className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+                {searchValue.trim().length > 0 && (
+                  <button
+                    type="button"
+                    aria-label="پاک کردن متن جستجو"
+                    onClick={() => {
+                      setSearchValue('');
+                      mobileSearchInputRef.current?.focus();
+                    }}
+                    className="w-8 h-8 rounded-md flex items-center justify-center absolute left-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#B42318] transition-colors"
+                  >
+                    <X className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                )}
+              </form>
+
+              {trimmedQuery.length < 2 ? (
+                <div className="space-y-3">
+                  {recentSearches.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-xs font-medium text-[#4A5464]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                          جستجوهای اخیر
+                        </span>
+                        <button
+                          type="button"
+                          onClick={clearRecentSearches}
+                          className="text-[11px] font-medium text-[#B42318] hover:underline inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          پاک کردن
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {recentSearches.map((q) => (
+                          <div
+                            key={`mob-recent-${q}`}
+                            className="inline-flex items-center rounded-lg bg-[#F1F3F6] border border-[#E4E8EE] overflow-hidden"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchValue(q);
+                                setMobileSearchOpen(false);
+                                navigateToCatalog({ category: 'all', searchQuery: q });
+                              }}
+                              className="px-2.5 py-1 text-xs font-medium text-[#11161E]"
+                            >
+                              {q}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`حذف ${q} از تاریخچه`}
+                              onClick={() => removeRecentSearch(q)}
+                              className="w-6 h-6 flex items-center justify-center text-[#576071] hover:text-[#B42318]"
+                            >
+                              <X className="w-3 h-3" strokeWidth={1.5} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-medium text-[#4A5464]">جستجوهای پرکاربرد</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {POPULAR_SEARCHES.map((term) => (
+                        <button
+                          key={`mob-pop-${term}`}
+                          type="button"
+                          onClick={() => {
+                            addRecentSearch(term);
+                            setSearchValue(term);
+                            setMobileSearchOpen(false);
+                            navigateToCatalog({ category: 'all', searchQuery: term });
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6]"
+                        >
+                          {term}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#E4E8EE] overflow-hidden bg-white">
+                  {(suggestions.brands.length > 0 || suggestions.categories.length > 0) && (
+                    <div className="p-2.5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex flex-wrap gap-1.5">
+                      {suggestions.brands.map((brand) => (
+                        <a
+                          key={`mob-brand-${brand.id}`}
+                          href={buildHref(`/catalog?brand=${encodeURIComponent(brand.name)}`)}
+                          onClick={(e) => {
+                            addRecentSearch(searchValue.trim() || brand.labelFa || brand.name);
+                            if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                              e.preventDefault();
+                              setMobileSearchOpen(false);
+                              navigateToCatalog({ brand: brand.name });
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6] inline-flex items-center gap-1"
+                        >
+                          <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          برند {brand.labelFa || brand.name}
+                        </a>
+                      ))}
+                      {suggestions.categories.map((cat) => (
+                        <a
+                          key={`mob-cat-${cat.id}`}
+                          href={buildHref(`/catalog?cat=${encodeURIComponent(cat.slug)}`)}
+                          onClick={(e) => {
+                            addRecentSearch(searchValue.trim() || cat.label);
+                            if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                              e.preventDefault();
+                              setMobileSearchOpen(false);
+                              navigateToCatalog({ category: cat.slug as CategoryId });
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#11161E] inline-flex items-center gap-1"
+                        >
+                          <Layers className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                          دسته {cat.label}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchDropdownLoading && searchDropdownProducts.length === 0 ? (
+                    <p className="p-3 text-xs text-[#4A5464]">در حال جستجو در کاتالوگ فروشگاه...</p>
+                  ) : hasSuggestionResults ? (
+                    searchDropdownProducts.length > 0 && (
+                      <div className="divide-y divide-[#E4E8EE]">
+                        {searchDropdownProducts.map((item) => (
+                          <a
+                            key={`mob-prod-${item.id}`}
+                            href={buildHref(`/product/${item.slug}`)}
+                            onClick={(e) => {
+                              addRecentSearch(searchValue.trim() || item.nameFa);
+                              handleLinkClick(e, `/product/${item.slug}`, () =>
+                                setMobileSearchOpen(false)
+                              );
+                            }}
+                            className="w-full p-2.5 flex items-center gap-2.5 hover:bg-[#F7F8FA] text-right transition-colors"
+                          >
+                            <div className="w-10 h-10 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
+                              <SmartImage
+                                src={item.image}
+                                alt={item.nameFa}
+                                optimizeWidth={160}
+                                sizes="40px"
+                                width={40}
+                                height={40}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-semibold text-[#11161E] truncate">
+                                {item.nameFa}
+                              </p>
+                              <p className="text-[11px] text-[#4A5464] mt-0.5">
+                                {item.brand} · {item.specs.storageDefault}
+                              </p>
+                            </div>
+                            <span className="text-[11px] font-semibold text-[#1453D6] tabular-nums-fa shrink-0">
+                              {item.inStock ? `${formatToman(item.price)} تومان` : 'ناموجود'}
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    )
+                  ) : (
+                    <p className="p-3 text-xs text-[#4A5464]">
+                      پیشنهاد مستقیمی یافت نشد؛ برای جستجوی کامل روی دکمه زیر کلیک کنید.
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const trimmed = searchValue.trim();
+                      if (trimmed.length >= 2) addRecentSearch(trimmed);
+                      setMobileSearchOpen(false);
+                      navigateToCatalog({ category: 'all', searchQuery: trimmed });
+                    }}
+                    className="w-full py-2.5 bg-[#F1F3F6] hover:bg-[#EAECEF] text-xs font-semibold text-[#1453D6] transition-colors"
+                  >
+                    مشاهده همه نتایج برای «{searchValue}»
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Desktop Category Strip */}
         <nav
@@ -914,35 +1024,6 @@ export const Navbar: React.FC = () => {
               transition={{ duration: 0.18, ease: UI_EASE }}
               className="lg:hidden border-t border-[#E4E8EE] bg-white px-4 py-4 space-y-4 shadow-md"
             >
-              <form onSubmit={handleSearchSubmit} className="relative">
-                <input
-                  type="search"
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  placeholder="جستجوی موبایل، برند یا لوازم جانبی"
-                  className="w-full h-10 pr-10 pl-3 rounded-lg bg-[#F1F3F6] text-sm text-[#11161E] placeholder:text-[#576071] focus:outline-none focus:ring-2 focus:ring-[#1453D6]"
-                />
-                <Search className="w-4 h-4 text-[#576071] absolute right-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
-              </form>
-
-              {recentSearches.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-[#4A5464]">اخیر</span>
-                  {recentSearches.slice(0, 4).map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        navigateToCatalog({ category: 'all', searchQuery: q });
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-[#F1F3F6] text-[11px] font-medium text-[#11161E]"
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              )}
 
               <div className="grid grid-cols-2 gap-2">
                 {navLinks.map((item, idx) => {

@@ -10,7 +10,6 @@ import {
   Mail,
   RefreshCw,
   ShieldCheck,
-  Smartphone,
   UserPlus,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
@@ -474,8 +473,14 @@ export const AuthPanel: React.FC = () => {
       <div className="bg-white rounded-2xl border border-[#E4E8EE] overflow-hidden">
         {/* Clean Branded Header Strip */}
         <div className="px-6 sm:px-8 pt-6 pb-5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-[#13171F] text-white flex items-center justify-center shrink-0">
-            <Smartphone className="w-5 h-5" strokeWidth={1.5} />
+          <div className="w-12 h-12 rounded-xl bg-white border border-[#E4E8EE] p-1 flex items-center justify-center shrink-0">
+            <img
+              src="/assets/aistudio/logo-nobg_6f58df73.png"
+              alt="لوگوی فروشگاه موبایل امیر"
+              width={40}
+              height={40}
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <h1 className="text-lg sm:text-xl font-semibold text-[#11161E]">

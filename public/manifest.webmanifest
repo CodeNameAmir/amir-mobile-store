@@ -14,22 +14,16 @@
   "categories": ["shopping"],
   "icons": [
     {
-      "src": "/icons/icon-192.png",
-      "sizes": "192x192",
+      "src": "/assets/aistudio/logo_9d83163d.png",
+      "sizes": "1000x1000",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
+      "src": "/assets/aistudio/logo-nobg_6f58df73.png",
+      "sizes": "1000x1000",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }

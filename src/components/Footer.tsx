@@ -6,7 +6,6 @@ import {
   PhoneCall,
   RefreshCw,
   ShieldCheck,
-  Smartphone,
   Truck,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -114,10 +113,14 @@ export const Footer: React.FC = () => {
       <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
         {/* Brand Description */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-lg bg-[#13171F] text-white flex items-center justify-center">
-              <Smartphone className="w-5 h-5" strokeWidth={1.5} />
-            </div>
+          <div className="flex items-center gap-3">
+            <img
+              src="/assets/aistudio/logo-nobg_6f58df73.png"
+              alt="لوگوی فروشگاه موبایل امیر"
+              width={48}
+              height={48}
+              className="w-12 h-12 object-contain shrink-0"
+            />
             <div>
               <h2 className="text-base font-semibold text-[#11161E]">فروشگاه موبایل امیر</h2>
               <p className="text-xs font-normal text-[#576071]">فروشگاه تخصصی پرچمداران و تجهیزات شارژ</p>
