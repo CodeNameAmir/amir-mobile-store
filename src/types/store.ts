@@ -506,10 +506,30 @@ export interface InstallmentPlan {
   totalPayableWithPlan: number;
 }
 
+export interface HomeSlideItem {
+  id: string;
+  productId?: string | null;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+  image: string;
+  discountBadge?: string;
+  captionTitle: string;
+  captionSub: string;
+  sortOrder: number;
+  isActive: boolean;
+  updatedAt?: string;
+}
+
 export interface StoreSettings {
   announcementText: string;
   freeShippingThreshold: number;
   supportPhone: string;
+  homeSlides?: HomeSlideItem[];
 }
 
 export interface BlogPostItem {

@@ -73,7 +73,8 @@ Admin Panel Origin: `https://admin-panel-ams.codenameamir.ir`
 | `GET` | `/api/brands` | Public | Active brand directory (`id`, `name`, `labelFa`, `slug`, `logoUrl`, `websiteUrl`, `isFeatured`, `isActive`) |
 | `GET` | `/api/warranties` | Public | Active warranty providers (`id`, `providerName`, `durationMonths`, `coverageFa`, `termsUrl`) |
 | `GET` | `/api/attributes` | Public | Technical attribute definitions (`?category=<slug>` filters by category mappings) |
-| `GET` | `/api/store/config` | Public | Active coupon rules (`coupons`) and `store_settings` (`settings`) |
+| `GET` | `/api/store/config` | Public | Active coupon rules (`coupons`) and `store_settings` (`settings`, including active `homeSlides`) |
+| `GET` | `/api/home-slides` | Public | Active homepage hero slider items (`slides: HomeHeroSlideDTO[]`) sorted by `sortOrder` |
 | `GET` | `/api/products` | Public | Catalog with query filters: `category`, `q`, `brand`, `inStock`, `discounted`, `express`, `minPrice`, `maxPrice`, `sort` |
 | `GET` | `/api/products/:slug` | Public | Product detail (including `images[]`, `customSpecs[]`, `variants[]` without `costPriceToman`, `attributeValues[]`, `priceUpdatedAt`) + approved reviews `{ product, reviews }` |
 | `POST` | `/api/coupons/validate` | Public | Body `{ code, subtotal }` -> `{ valid, code, discountAmount, message }` |
@@ -159,6 +160,16 @@ All routes require authenticated admin (`amir_session`, `role = 'admin'`). Sensi
     - Applies atomic delta to `warehouse_stock`, recalculates parent product stock, and appends an immutable ledger row (`201 { movement, stock, deduplicated: false }`).
     - Duplicate `idempotencyKey` safely returns `200 { movement, stock, deduplicated: true }` without double-applying.
     - Negative resulting quantity or quantity below `reservedQty` fails with `409 Conflict`.
+
+### 4.8 Homepage Hero Slider Management (`/api/admin/home-slides*`)
+All routes require authenticated admin (`amir_session`, `role = 'admin'`). Slides are persisted in `public.store_settings` under `key = 'home_hero_slides'`.
+
+- **`GET /api/admin/home-slides`** -> `{ slides: HomeHeroSlideDTO[] }` (includes inactive slides, sorted by `sortOrder`)
+- **`PUT /api/admin/home-slides`** — Replaces/reorders full slide list (`{ slides: HomeHeroSlideDTO[] }`) -> `{ slides }`. Logs audit `home_slides.update`.
+- **`POST /api/admin/home-slides`** — Creates & appends one slide -> `201 { slide, slides }`. Logs audit `home_slides.create`.
+- **`PATCH /api/admin/home-slides/:id`** — Partially updates one slide (e.g. `productId`, `title`, `image`, `isActive`, `sortOrder`) -> `{ slide, slides }`. Logs audit `home_slides.update`.
+- **`DELETE /api/admin/home-slides/:id`** — Removes a slide and re-indexes `sortOrder` -> `{ ok: true, id, slides }`. Logs audit `home_slides.delete`.
+- **`POST /api/admin/home-slides/reset`** — Restores the 4 default flagship slides (`iphone-18-pro-max-zaa-256`, `galaxy-s26-ultra-256-vietnam`, `apple-airpods-pro-3`, `apple-watch-ultra-2`) -> `{ slides }`. Logs audit `home_slides.reset`.
 
 ---
 

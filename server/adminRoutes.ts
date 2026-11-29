@@ -6,6 +6,8 @@ import {
   type StoredUserRecord,
 } from './authStore.ts';
 import {
+  DEFAULT_DEV_HOME_SLIDES,
+  normalizeHomeSlideInput,
   normalizeOrderStatus,
   sanitizeAuditDetails,
   VALID_STOCK_MOVEMENT_TYPES,
@@ -14,6 +16,7 @@ import {
   type BrandDTO,
   type CategoryDTO,
   type CustomSpecItemDTO,
+  type HomeHeroSlideDTO,
   type ProductCategory,
   type ProductDTO,
   type ProductVariantDTO,
@@ -1360,6 +1363,197 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         }),
       });
       res.json({ question: updated });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Homepage Hero Slider Management
+  router.get('/home-slides', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const slides = await storage.listHomeSlides();
+      res.json({ slides });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/home-slides', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const rawSlides = req.body?.slides;
+      if (!Array.isArray(rawSlides)) {
+        res.status(400).json({ error: 'فهرست اسلایدها (slides) باید به‌صورت آرایه ارسال شود.' });
+        return;
+      }
+
+      const normalized: HomeHeroSlideDTO[] = [];
+      for (let i = 0; i < rawSlides.length; i++) {
+        const item = normalizeHomeSlideInput(rawSlides[i], i);
+        if (!item) {
+          res.status(400).json({
+            error: `اطلاعات اسلاید شماره ${i + 1} معتبر نیست (عنوان حداقل ۲ کاراکتر الزامی است).`,
+          });
+          return;
+        }
+        normalized.push(item);
+      }
+
+      const saved = await storage.saveHomeSlides(normalized);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'home_slides.update',
+        entityType: 'store_settings',
+        entityId: 'home_hero_slides',
+        details: sanitizeAuditDetails({ count: saved.length }),
+      });
+
+      res.json({ slides: saved });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/home-slides', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const existing = await storage.listHomeSlides();
+      const draft = normalizeHomeSlideInput(
+        req.body,
+        existing.length,
+        `slide-${Date.now()}`
+      );
+      if (!draft) {
+        res.status(400).json({ error: 'عنوان اسلاید (حداقل ۲ کاراکتر) الزامی است.' });
+        return;
+      }
+
+      const usedIds = new Set(existing.map((s) => s.id));
+      let uniqueId = draft.id;
+      let counter = 2;
+      while (usedIds.has(uniqueId)) {
+        uniqueId = `${draft.id}-${counter++}`;
+      }
+      const created: HomeHeroSlideDTO = {
+        ...draft,
+        id: uniqueId,
+        sortOrder:
+          req.body?.sortOrder !== undefined || req.body?.sort_order !== undefined
+            ? draft.sortOrder
+            : existing.reduce((max, s) => Math.max(max, s.sortOrder), 0) + 1,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const saved = await storage.saveHomeSlides([...existing, created]);
+      const createdSaved = saved.find((s) => s.id === created.id) || created;
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'home_slides.create',
+        entityType: 'home_slide',
+        entityId: createdSaved.id,
+        details: sanitizeAuditDetails({
+          productId: createdSaved.productId,
+          title: createdSaved.title,
+        }),
+      });
+
+      res.status(201).json({ slide: createdSaved, slides: saved });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/home-slides/reset', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const saved = await storage.saveHomeSlides(DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s })));
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'home_slides.reset',
+        entityType: 'store_settings',
+        entityId: 'home_hero_slides',
+        details: sanitizeAuditDetails({ count: saved.length }),
+      });
+      res.json({ slides: saved });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch('/home-slides/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const existing = await storage.listHomeSlides();
+      const index = existing.findIndex((s) => s.id === targetId);
+      if (index === -1) {
+        res.status(404).json({ error: 'اسلاید مورد نظر یافت نشد.' });
+        return;
+      }
+
+      const prev = existing[index];
+      const mergedInput = {
+        ...prev,
+        ...(req.body || {}),
+        id: prev.id,
+      };
+      const updated = normalizeHomeSlideInput(mergedInput, index, prev.id);
+      if (!updated) {
+        res.status(400).json({ error: 'عنوان اسلاید نمی‌تواند خالی باشد.' });
+        return;
+      }
+      updated.updatedAt = new Date().toISOString();
+
+      const nextList = existing.map((s, idx) => (idx === index ? updated : s));
+      const saved = await storage.saveHomeSlides(nextList);
+      const savedSlide = saved.find((s) => s.id === updated.id) || updated;
+
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'home_slides.update',
+        entityType: 'home_slide',
+        entityId: savedSlide.id,
+        details: sanitizeAuditDetails({
+          productId: savedSlide.productId,
+          isActive: savedSlide.isActive,
+          sortOrder: savedSlide.sortOrder,
+        }),
+      });
+
+      res.json({ slide: savedSlide, slides: saved });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/home-slides/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const existing = await storage.listHomeSlides();
+      if (!existing.some((s) => s.id === targetId)) {
+        res.status(404).json({ error: 'اسلاید مورد نظر یافت نشد.' });
+        return;
+      }
+
+      const remaining = existing
+        .filter((s) => s.id !== targetId)
+        .map((s, idx) => ({ ...s, sortOrder: idx + 1 }));
+      const saved = await storage.saveHomeSlides(remaining);
+
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'home_slides.delete',
+        entityType: 'home_slide',
+        entityId: targetId,
+      });
+
+      res.json({ ok: true, id: targetId, slides: saved });
     } catch (err) {
       next(err);
     }

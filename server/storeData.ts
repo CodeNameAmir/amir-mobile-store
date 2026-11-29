@@ -280,10 +280,30 @@ export interface CouponRuleDTO {
   descriptionFa?: string;
 }
 
+export interface HomeHeroSlideDTO {
+  id: string;
+  productId?: string | null;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+  image: string;
+  discountBadge?: string;
+  captionTitle: string;
+  captionSub: string;
+  sortOrder: number;
+  isActive: boolean;
+  updatedAt?: string;
+}
+
 export interface StoreSettingsDTO {
   announcementText: string;
   freeShippingThreshold: number;
   supportPhone: string;
+  homeSlides?: HomeHeroSlideDTO[];
 }
 
 export interface ProductReviewDTO {
@@ -616,10 +636,89 @@ export const DEFAULT_DEV_COUPONS: CouponRuleDTO[] = [
   },
 ];
 
+export const DEFAULT_DEV_HOME_SLIDES: HomeHeroSlideDTO[] = [
+  {
+    id: 'slide-iphone-18-pro-max',
+    productId: 'iphone-18-pro-max-zaa-256',
+    badge: 'پرچمدار جدید اپل · نسخه ZAA',
+    title: 'آیفون ۱۸ پرو مکس ZAA با تراشه A20 Pro و نمایشگر ۶.۹ اینچی',
+    subtitle:
+      'حافظه ۲۵۶ گیگابایت و رم ۱۲ گیگابایت، دوربین ۴۸ مگاپیکسلی با دیافراگم متغیر و ۱۸ ماه گارانتی امیر سرویس (نات اکتیو بدون کد رجیستری).',
+    ctaLabel: 'خرید iPhone 18 Pro Max',
+    ctaHref: '/product/iphone-18-pro-max-zaa-256',
+    secondaryLabel: 'مشاهده تمام گوشی‌ها',
+    secondaryHref: '/catalog?cat=phones',
+    image:
+      'https://dkstatics-public.digikala.com/digikala-products/ebc7743211c9981e056c1ee468895d226d5179fd_1795349921.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90',
+    discountBadge: '۲۵٪ تخفیف',
+    captionTitle: 'iPhone 18 Pro Max ZAA · ۲۵۶ گیگ',
+    captionSub: '',
+    sortOrder: 1,
+    isActive: true,
+  },
+  {
+    id: 'slide-galaxy-s26-ultra',
+    productId: 'galaxy-s26-ultra-256-vietnam',
+    badge: 'پرچمدار سامسونگ · ساخت ویتنام',
+    title: 'گلکسی S26 اولترا با دوربین ۲۰۰ مگاپیکسلی و قلم S-Pen',
+    subtitle:
+      'نسخه ۲۵۶ گیگابایت و رم ۱۲ گیگابایت با پردازنده Snapdragon 8 Elite Gen 5، نمایشگر ۶.۹ اینچی AMOLED 120Hz و گارانتی ۱۸ ماهه صدرتل + کد همتا.',
+    ctaLabel: 'خرید Galaxy S26 Ultra',
+    ctaHref: '/product/galaxy-s26-ultra-256-vietnam',
+    secondaryLabel: 'مشاهده گوشی‌های سامسونگ',
+    secondaryHref: '/catalog?brand=Samsung',
+    image:
+      'https://dkstatics-public.digikala.com/digikala-products/f763c68074bc2007562135176a588d2324593b63_1779812739.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90',
+    discountBadge: '۸٪ تخفیف',
+    captionTitle: 'Galaxy S26 Ultra · ویتنام',
+    captionSub: '',
+    sortOrder: 2,
+    isActive: true,
+  },
+  {
+    id: 'slide-apple-airpods-pro-3',
+    productId: 'apple-airpods-pro-3',
+    badge: 'نسل سوم ایرپاد پرو · ۱۰ ساعت باتری',
+    title: 'هدفون بی‌سیم AirPods Pro 3 با حذف نویز فعال پیشرفته',
+    subtitle:
+      'پخش صدای محیطی Transparency، ۵ سایز سری سیلیکونی، کیس شارژ USB-C مقاوم در برابر رطوبت و عرق همراه با ۱۸ ماه گارانتی شرکتی.',
+    ctaLabel: 'خرید AirPods Pro 3',
+    ctaHref: '/product/apple-airpods-pro-3',
+    secondaryLabel: 'مشاهده هدفون و ایرپاد',
+    secondaryHref: '/catalog?cat=audio',
+    image:
+      'https://dkstatics-public.digikala.com/digikala-products/c260af43bb31e5ca486bcd92f80df4c7b3e7cef4_1786571908.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90',
+    discountBadge: '۲٪ تخفیف',
+    captionTitle: 'Apple AirPods Pro 3 · USB-C',
+    captionSub: '',
+    sortOrder: 3,
+    isActive: true,
+  },
+  {
+    id: 'slide-apple-watch-ultra-2',
+    productId: 'apple-watch-ultra-2',
+    badge: 'ساعت هوشمند تیتانیوم · ۴۹ میلی‌متر',
+    title: 'اپل واچ اولترا ۲ با بدنه تیتانیوم و ۷۲ ساعت شارژدهی',
+    subtitle:
+      'نمایشگر Retina OLED با روشنایی ۳۰۰۰ نیت، GPS دوفرکانسه دقیق، سنسور ECG و مقاومت تا عمق ۱۰۰ متر همراه با گارانتی ۱۸ ماهه امیر سرویس.',
+    ctaLabel: 'خرید Apple Watch Ultra 2',
+    ctaHref: '/product/apple-watch-ultra-2',
+    secondaryLabel: 'مشاهده ساعت‌های هوشمند',
+    secondaryHref: '/catalog?cat=smartwatches',
+    image: '',
+    discountBadge: '۱۰٪ تخفیف',
+    captionTitle: 'Apple Watch Ultra 2 · تیتانیوم',
+    captionSub: '',
+    sortOrder: 4,
+    isActive: true,
+  },
+];
+
 export const DEFAULT_DEV_SETTINGS: StoreSettingsDTO = {
   announcementText: 'ارسال رایگان برای خریدهای بالای ۱ میلیون تومان به سراسر ایران',
   freeShippingThreshold: FREE_SHIPPING_THRESHOLD_DEFAULT,
   supportPhone: '۰۲۱-۸۸۸۸۹۹۹۹',
+  homeSlides: DEFAULT_DEV_HOME_SLIDES,
 };
 
 export const DEFAULT_DEV_REVIEWS: ProductReviewDTO[] = [
@@ -2933,5 +3032,103 @@ export const DEFAULT_DEV_BLOG_POSTS: BlogPostDTO[] = [
     updatedAt: blogDaysAgo(10),
   },
 ];
+
+export function sanitizeSlideHref(raw: unknown, fallback = '/catalog'): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return fallback;
+  if (value.startsWith('/')) return value.slice(0, 300);
+  if (/^https?:\/\//i.test(value)) return value.slice(0, 500);
+  return fallback;
+}
+
+export function sanitizeSlideImageUrl(raw: unknown): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return '';
+  if (value.startsWith('/') || /^https?:\/\//i.test(value) || value.startsWith('data:image/')) {
+    return value.slice(0, 1000);
+  }
+  return '';
+}
+
+export function normalizeHomeSlideInput(
+  raw: unknown,
+  index: number,
+  fallbackId?: string
+): HomeHeroSlideDTO | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const title = String(obj.title ?? '').trim().slice(0, 220);
+  if (title.length < 2) return null;
+
+  const rawId = String(obj.id ?? fallbackId ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+  const id = rawId || `slide-${index + 1}-${Date.now()}`;
+
+  const rawProductId = obj.productId ?? obj.product_id;
+  const productId =
+    typeof rawProductId === 'string' && rawProductId.trim()
+      ? rawProductId.trim().slice(0, 120)
+      : null;
+
+  const badge = String(obj.badge ?? '').trim().slice(0, 120);
+  const subtitle = String(obj.subtitle ?? '').trim().slice(0, 500);
+  const ctaLabel = String(obj.ctaLabel ?? obj.cta_label ?? '').trim().slice(0, 80) || 'مشاهده محصول';
+  const defaultProductHref = productId ? `/product/${encodeURIComponent(productId)}` : '/catalog';
+  const ctaHref = sanitizeSlideHref(obj.ctaHref ?? obj.cta_href, defaultProductHref);
+  const secondaryLabel =
+    String(obj.secondaryLabel ?? obj.secondary_label ?? '').trim().slice(0, 80) || 'مشاهده کاتالوگ';
+  const secondaryHref = sanitizeSlideHref(obj.secondaryHref ?? obj.secondary_href, '/catalog');
+  const image = sanitizeSlideImageUrl(obj.image ?? obj.imageUrl ?? obj.image_url);
+  const discountRaw = String(obj.discountBadge ?? obj.discount_badge ?? '').trim().slice(0, 60);
+  const captionTitle =
+    String(obj.captionTitle ?? obj.caption_title ?? '').trim().slice(0, 120) || title.slice(0, 80);
+  const captionSub = String(obj.captionSub ?? obj.caption_sub ?? '').trim().slice(0, 140);
+  const sortOrderRaw = Number(obj.sortOrder ?? obj.sort_order ?? index + 1);
+  const sortOrder = Number.isFinite(sortOrderRaw) ? Math.max(0, Math.round(sortOrderRaw)) : index + 1;
+  const isActive = obj.isActive !== undefined ? Boolean(obj.isActive) : obj.is_active !== undefined ? Boolean(obj.is_active) : true;
+
+  return {
+    id,
+    productId,
+    badge,
+    title,
+    subtitle,
+    ctaLabel,
+    ctaHref,
+    secondaryLabel,
+    secondaryHref,
+    image,
+    ...(discountRaw ? { discountBadge: discountRaw } : {}),
+    captionTitle,
+    captionSub,
+    sortOrder,
+    isActive,
+    updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : new Date().toISOString(),
+  };
+}
+
+export function normalizeHomeSlidesList(raw: unknown): HomeHeroSlideDTO[] {
+  if (!Array.isArray(raw)) return DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
+  const normalized: HomeHeroSlideDTO[] = [];
+  const seenIds = new Set<string>();
+  raw.slice(0, 20).forEach((item, idx) => {
+    const slide = normalizeHomeSlideInput(item, idx);
+    if (!slide) return;
+    let uniqueId = slide.id;
+    let suffix = 2;
+    while (seenIds.has(uniqueId)) {
+      uniqueId = `${slide.id}-${suffix++}`;
+    }
+    seenIds.add(uniqueId);
+    normalized.push({ ...slide, id: uniqueId });
+  });
+  return normalized.sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
 
 

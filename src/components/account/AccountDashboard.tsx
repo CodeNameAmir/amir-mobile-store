@@ -20,9 +20,11 @@ import {
   Plus,
   Settings2,
   Shield,
+  SlidersHorizontal,
   Trash2,
   UserCheck,
 } from 'lucide-react';
+import { AdminHomeSliderManager } from './AdminHomeSliderManager';
 import { useStore } from '../../context/StoreContext';
 import { authApi } from '../../lib/authApi';
 import type { DemoUser, OrderRecord, SupportTicket, UserAddress } from '../../types/store';
@@ -55,7 +57,8 @@ type DashboardTab =
   | 'wishlist'
   | 'notifications'
   | 'tickets'
-  | 'security';
+  | 'security'
+  | 'home-slider';
 
 const STATUS_LABELS: Record<OrderRecord['status'], string> = {
   pending_payment: 'در انتظار پرداخت',
@@ -664,6 +667,15 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
     },
     { id: 'tickets', label: 'تیکت‌های پشتیبانی', icon: <MessageSquare className="w-4 h-4" strokeWidth={1.5} /> },
     { id: 'security', label: 'امنیت و رمز عبور', icon: <Shield className="w-4 h-4" strokeWidth={1.5} /> },
+    ...(user.role === 'admin'
+      ? [
+          {
+            id: 'home-slider' as DashboardTab,
+            label: 'مدیریت اسلایدر اصلی',
+            icon: <SlidersHorizontal className="w-4 h-4" strokeWidth={1.5} />,
+          },
+        ]
+      : []),
   ];
 
   const pwStrength = getPasswordStrength(newPassword);
@@ -2329,6 +2341,8 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             </section>
           </div>
         )}
+
+        {activeTab === 'home-slider' && user.role === 'admin' && <AdminHomeSliderManager />}
       </div>
     </div>
   );

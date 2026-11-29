@@ -23,9 +23,15 @@ import { ProductCardSkeleton } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
 import { DEFAULT_FILTERS, useStore } from '../context/StoreContext';
 import { STORE_ASSETS } from '../data/assets';
-import { CUSTOMER_TESTIMONIALS, resolveBlogCoverImage, TECH_ARTICLES } from '../data/catalog';
+import {
+  CUSTOMER_TESTIMONIALS,
+  resolveBlogCoverImage,
+  resolveProductImage,
+  TECH_ARTICLES,
+} from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { BlogPostItem, BrandId, CategoryId } from '../types/store';
+import { resolveHomeSlidesForStorefront } from '../utils/homeSlider';
 import { UI_EASE } from '../utils/motionHelpers';
 import {
   extractAvailableBrands,
@@ -45,27 +51,13 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   gaming: <Gamepad2 className="w-5 h-5" strokeWidth={1.5} />,
 };
 
-interface PromoSlide {
-  id: string;
-  badge: string;
-  title: string;
-  subtitle: string;
-  ctaLabel: string;
-  ctaHref: string;
-  secondaryLabel: string;
-  secondaryHref: string;
-  image: string;
-  discountBadge?: string;
-  captionTitle: string;
-  captionSub: string;
-}
-
 export const HomePage: React.FC = () => {
   const {
     products,
     productsLoading,
     categories,
     brands,
+    homeSlides,
     buildHref,
     handleLinkClick,
     navigateToCatalog,
@@ -90,67 +82,30 @@ export const HomePage: React.FC = () => {
     };
   }, []);
 
-  const flagshipIphone = useMemo(
-    () => products.find((p) => p.slug === 'iphone-16-pro-max') || products[0],
-    [products]
+  const promoSlides = useMemo(
+    () =>
+      resolveHomeSlidesForStorefront(homeSlides, products, (linked, slide) =>
+        resolveProductImage(
+          linked?.image,
+          linked?.id || slide?.productId || '',
+          linked?.brand,
+          linked?.category
+        )
+      ),
+    [homeSlides, products]
   );
 
-  const promoSlides = useMemo<PromoSlide[]>(
-    () => [
-      {
-        id: 'iphone-16-hero',
-        badge: 'پرچمدار جدید اپل · رجیستری رسمی همتا',
-        title: 'آیفون ۱۶ پرو مکس تیتانیوم با رجیستری رسمی همتا',
-        subtitle:
-          'تراشه ۳ نانومتری A18 Pro، دکمه اختصاصی Camera Control و نمایشگر ۶.۹ اینچی با ۱۸ ماه گارانتی طلایی امیر سرویس.',
-        ctaLabel: 'خرید iPhone 16 Pro Max',
-        ctaHref: flagshipIphone ? `/product/${flagshipIphone.slug}` : '/product/iphone-16-pro-max',
-        secondaryLabel: 'مشاهده تمام گوشی‌ها',
-        secondaryHref: '/catalog?cat=phones',
-        image: STORE_ASSETS.heroIphone,
-        discountBadge: '۴٪ تخفیف',
-        captionTitle: 'تضمین پلمپ و کد همتا',
-        captionSub: flagshipIphone ? `شروع از ${formatToman(flagshipIphone.price)} تومان` : '',
-      },
-      {
-        id: 'flagship-camera-promo',
-        badge: 'عکاسی موبایل · هواوی، سامسونگ و شیائومی',
-        title: 'پرچمداران عکاسی با سنسورهای لایکا و XMAGE',
-        subtitle:
-          'گوشی‌های Huawei Pura 70 Ultra و سری اولترا با زوم اپتیکال حرفه‌ای، رجیستری قطعی و ارسال اکسپرس.',
-        ctaLabel: 'مشاهده Huawei Pura 70 Ultra',
-        ctaHref: '/product/huawei-pura-70-ultra',
-        secondaryLabel: 'فیلتر برند هواوی',
-        secondaryHref: '/catalog?brand=Huawei',
-        image: STORE_ASSETS.promoShowcase,
-        discountBadge: 'موجودی جدید',
-        captionTitle: 'پوشش کامل برندهای روز',
-        captionSub: 'اپل، سامسونگ، شیائومی و هواوی',
-      },
-      {
-        id: 'anker-power-promo',
-        badge: 'تجهیزات انرژی اورجینال · گارانتی تعویض ۱۸ ماهه',
-        title: 'آداپتورهای فست GaN و پاوربانک‌های انکر',
-        subtitle:
-          'محافظت هوشمند از سلامت باتری گوشی و لپ‌تاپ با فناوری ActiveShield و پشتیبانی از شارژ ۱۴۰ واتی.',
-        ctaLabel: 'مشاهده پاوربانک‌های انکر',
-        ctaHref: '/catalog?cat=chargers',
-        secondaryLabel: 'تخفیف‌های ویژه',
-        secondaryHref: '/catalog?cat=offers',
-        image: STORE_ASSETS.ankerCharger,
-        discountBadge: 'تا ۱۸٪ تخفیف',
-        captionTitle: 'ضمانت اصالت انکر',
-        captionSub: 'ارسال رایگان بالای ۱ میلیون تومان',
-      },
-    ],
-    [flagshipIphone]
-  );
+  useEffect(() => {
+    if (promoSlides.length > 0 && activeSlide >= promoSlides.length) {
+      setActiveSlide(0);
+    }
+  }, [activeSlide, promoSlides.length]);
 
   useEffect(() => {
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || sliderPaused) return;
+    if (reduced || sliderPaused || promoSlides.length <= 1) return;
     const timer = window.setInterval(() => {
       setHasInteractedWithSlider(true);
       setActiveSlide((prev) => (prev + 1) % promoSlides.length);
@@ -159,17 +114,20 @@ export const HomePage: React.FC = () => {
   }, [promoSlides.length, sliderPaused]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || promoSlides.length <= 1) return;
     const timer = window.setTimeout(() => {
       for (const slide of promoSlides.slice(1)) {
-        const img = new Image();
-        img.src = slide.image;
+        if (slide.image) {
+          const img = new Image();
+          img.src = slide.image;
+        }
       }
     }, 1800);
     return () => window.clearTimeout(timer);
   }, [promoSlides]);
 
-  const currentSlide = promoSlides[activeSlide % promoSlides.length];
+  const safeSlideIndex = promoSlides.length > 0 ? activeSlide % promoSlides.length : 0;
+  const currentSlide = promoSlides[safeSlideIndex] || null;
 
   const activeCategories = useMemo(
     () =>
@@ -214,167 +172,194 @@ export const HomePage: React.FC = () => {
   return (
     <div className="space-y-12 md:space-y-16 pb-4">
       {/* Promotional Banner Slider */}
-      <section
-        className="max-w-[1440px] mx-auto px-4 lg:px-8 pt-6 md:pt-8"
-        onMouseEnter={() => setSliderPaused(true)}
-        onMouseLeave={() => setSliderPaused(false)}
-      >
-        <div
-          data-testid="home-promo-slider"
-          className="relative rounded-2xl overflow-hidden bg-[#13171F] border border-[#232936] text-white"
+      {currentSlide && (
+        <section
+          className="max-w-[1440px] mx-auto px-4 lg:px-8 pt-6 md:pt-8"
+          onMouseEnter={() => setSliderPaused(true)}
+          onMouseLeave={() => setSliderPaused(false)}
         >
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 p-6 sm:p-10 lg:p-12">
-            <div className="lg:col-span-7 space-y-5 z-10">
-              <motion.div
-                key={currentSlide.id}
-                initial={hasInteractedWithSlider ? { opacity: 0.01, y: 8 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28, ease: UI_EASE }}
-                className="space-y-5"
-              >
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-medium text-[#CBD5E1]">
-                  <span>{currentSlide.badge}</span>
-                </div>
+          <div
+            data-testid="home-promo-slider"
+            className="relative rounded-2xl overflow-hidden bg-[#13171F] border border-[#232936] text-white"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 p-6 sm:p-10 lg:p-12">
+              <div className="lg:col-span-7 space-y-5 z-10">
+                <motion.div
+                  key={currentSlide.id}
+                  initial={hasInteractedWithSlider ? { opacity: 0.01, y: 8 } : false}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, ease: UI_EASE }}
+                  className="space-y-5"
+                >
+                  {currentSlide.badge && (
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs font-medium text-[#CBD5E1]">
+                      <span>{currentSlide.badge}</span>
+                    </div>
+                  )}
 
-                <h1 className="text-2xl sm:text-3xl lg:text-[38px] font-semibold leading-[1.4]">
-                  {currentSlide.title}
-                </h1>
+                  <h1 className="text-2xl sm:text-3xl lg:text-[38px] font-semibold leading-[1.4]">
+                    {currentSlide.title}
+                  </h1>
 
-                <p className="text-sm sm:text-base text-[#A3B0C2] max-w-xl leading-7 font-normal">
-                  {currentSlide.subtitle}
-                </p>
+                  {currentSlide.subtitle && (
+                    <p className="text-sm sm:text-base text-[#A3B0C2] max-w-xl leading-7 font-normal">
+                      {currentSlide.subtitle}
+                    </p>
+                  )}
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <a
+                      href={buildHref(currentSlide.ctaHref)}
+                      onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
+                      data-testid="promo-slider-cta"
+                      className="w-full sm:w-auto justify-center h-11 px-6 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] font-semibold text-sm inline-flex items-center gap-2 transition-colors"
+                    >
+                      <span>{currentSlide.ctaLabel}</span>
+                      <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                    </a>
+                    <a
+                      href={buildHref(currentSlide.secondaryHref)}
+                      onClick={(e) => handleLinkClick(e, currentSlide.secondaryHref)}
+                      className="w-full sm:w-auto justify-center h-11 px-5 rounded-lg bg-white/5 hover:bg-white/10 text-white font-medium text-sm border border-white/15 inline-flex items-center transition-colors"
+                    >
+                      {currentSlide.secondaryLabel}
+                    </a>
+                  </div>
+                </motion.div>
+
+                {/* Slider Navigation Controls */}
+                {promoSlides.length > 1 && (
+                  <div className="flex items-center justify-between pt-4 max-w-lg border-t border-white/10">
+                    <div className="flex items-center gap-2">
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.92 }}
+                        data-testid="promo-slider-prev"
+                        onClick={() => {
+                          setHasInteractedWithSlider(true);
+                          setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
+                        }}
+                        aria-label="اسلاید قبلی"
+                        className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white flex items-center justify-center transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+                      </motion.button>
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.92 }}
+                        data-testid="promo-slider-next"
+                        onClick={() => {
+                          setHasInteractedWithSlider(true);
+                          setActiveSlide((prev) => (prev + 1) % promoSlides.length);
+                        }}
+                        aria-label="اسلاید بعدی"
+                        className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white flex items-center justify-center transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+                      </motion.button>
+                      <span
+                        dir="ltr"
+                        data-testid="promo-slider-counter"
+                        className="text-xs font-medium text-[#94A3B8] mr-2 tabular-nums-fa inline-block"
+                      >
+                        {toPersianDigits(safeSlideIndex + 1)} / {toPersianDigits(promoSlides.length)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-0.5">
+                      {promoSlides.map((slide, idx) => (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          onClick={() => {
+                            setHasInteractedWithSlider(true);
+                            setActiveSlide(idx);
+                          }}
+                          aria-label={`نمایش بنر ${toPersianDigits(idx + 1)}`}
+                          className="group h-7 min-w-[24px] px-1.5 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                        >
+                          <span
+                            className={`h-1.5 rounded-full transition-opacity duration-200 ${
+                              idx === safeSlideIndex
+                                ? 'w-6 bg-white opacity-100'
+                                : 'w-2 bg-white opacity-35 group-hover:opacity-65'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-5 flex flex-col items-center">
+                <motion.div
+                  key={`${currentSlide.id}-card`}
+                  initial={hasInteractedWithSlider ? { opacity: 0.01, scale: 0.97 } : false}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.28, ease: UI_EASE }}
+                  className="relative w-full max-w-[440px] rounded-xl overflow-hidden bg-[#1B212C] border border-white/10"
+                >
                   <a
                     href={buildHref(currentSlide.ctaHref)}
                     onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
-                    className="w-full sm:w-auto justify-center h-11 px-6 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] font-semibold text-sm inline-flex items-center gap-2 transition-colors"
+                    aria-label={currentSlide.captionTitle}
+                    className="block aspect-[4/3] w-full overflow-hidden"
                   >
-                    <span>{currentSlide.ctaLabel}</span>
-                    <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                    <SmartImage
+                      src={currentSlide.image}
+                      alt={currentSlide.title}
+                      loading="eager"
+                      fetchPriority="high"
+                      optimizeWidth={880}
+                      sizes="(max-width: 1024px) 92vw, 440px"
+                      width={880}
+                      height={660}
+                      containerClassName={
+                        currentSlide.image.includes('dkstatics-public.digikala.com')
+                          ? 'w-full h-full bg-white'
+                          : 'w-full h-full bg-[#1B212C]'
+                      }
+                      className={
+                        currentSlide.image.includes('dkstatics-public.digikala.com')
+                          ? 'w-full h-full object-contain p-3'
+                          : 'w-full h-full object-cover'
+                      }
+                    />
                   </a>
-                  <a
-                    href={buildHref(currentSlide.secondaryHref)}
-                    onClick={(e) => handleLinkClick(e, currentSlide.secondaryHref)}
-                    className="w-full sm:w-auto justify-center h-11 px-5 rounded-lg bg-white/5 hover:bg-white/10 text-white font-medium text-sm border border-white/15 inline-flex items-center transition-colors"
-                  >
-                    {currentSlide.secondaryLabel}
-                  </a>
-                </div>
-              </motion.div>
-
-              {/* Slider Navigation Controls */}
-              <div className="flex items-center justify-between pt-4 max-w-lg border-t border-white/10">
-                <div className="flex items-center gap-2">
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    data-testid="promo-slider-prev"
-                    onClick={() => {
-                      setHasInteractedWithSlider(true);
-                      setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
-                    }}
-                    aria-label="اسلاید قبلی"
-                    className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white flex items-center justify-center transition-colors"
-                  >
-                    <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    data-testid="promo-slider-next"
-                    onClick={() => {
-                      setHasInteractedWithSlider(true);
-                      setActiveSlide((prev) => (prev + 1) % promoSlides.length);
-                    }}
-                    aria-label="اسلاید بعدی"
-                    className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white flex items-center justify-center transition-colors"
-                  >
-                    <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
-                  </motion.button>
-                  <span dir="ltr" className="text-xs font-medium text-[#94A3B8] mr-2 tabular-nums-fa inline-block">
-                    {toPersianDigits(activeSlide + 1)} / {toPersianDigits(promoSlides.length)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-0.5">
-                  {promoSlides.map((slide, idx) => (
-                    <button
-                      key={slide.id}
-                      type="button"
-                      onClick={() => {
-                        setHasInteractedWithSlider(true);
-                        setActiveSlide(idx);
-                      }}
-                      aria-label={`نمایش بنر ${toPersianDigits(idx + 1)}`}
-                      className="group h-7 min-w-[24px] px-1.5 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                    >
-                      <span
-                        className={`h-1.5 rounded-full transition-opacity duration-200 ${
-                          idx === activeSlide
-                            ? 'w-6 bg-white opacity-100'
-                            : 'w-2 bg-white opacity-35 group-hover:opacity-65'
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
+                  <div className="p-3.5 bg-[#161B24] border-t border-white/10 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-white truncate">{currentSlide.captionTitle}</p>
+                      {currentSlide.captionSub && (
+                        <p className="text-[11px] text-[#94A3B8] tabular-nums-fa mt-0.5 truncate">
+                          {currentSlide.captionSub}
+                        </p>
+                      )}
+                    </div>
+                    {currentSlide.discountBadge && (
+                      <span className="px-2.5 py-1 rounded-md bg-[#A84500] text-white text-[11px] font-medium tabular-nums-fa shrink-0">
+                        {currentSlide.discountBadge}
+                      </span>
+                    )}
+                  </div>
+                </motion.div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 flex flex-col items-center">
+            {!sliderPaused && promoSlides.length > 1 && (
               <motion.div
-                key={`${currentSlide.id}-card`}
-                initial={hasInteractedWithSlider ? { opacity: 0.01, scale: 0.97 } : false}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.28, ease: UI_EASE }}
-                className="relative w-full max-w-[440px] rounded-xl overflow-hidden bg-[#1B212C] border border-white/10"
-              >
-                <div className="aspect-[4/3] w-full overflow-hidden">
-                  <SmartImage
-                    src={currentSlide.image}
-                    alt={currentSlide.title}
-                    loading="eager"
-                    fetchPriority="high"
-                    optimizeWidth={880}
-                    sizes="(max-width: 1024px) 92vw, 440px"
-                    width={880}
-                    height={660}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="p-3.5 bg-[#161B24] border-t border-white/10 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-white truncate">{currentSlide.captionTitle}</p>
-                    {currentSlide.captionSub && (
-                      <p className="text-[11px] text-[#94A3B8] tabular-nums-fa mt-0.5 truncate">
-                        {currentSlide.captionSub}
-                      </p>
-                    )}
-                  </div>
-                  {currentSlide.discountBadge && (
-                    <span className="px-2.5 py-1 rounded-md bg-[#A84500] text-white text-[11px] font-medium tabular-nums-fa shrink-0">
-                      {currentSlide.discountBadge}
-                    </span>
-                  )}
-                </div>
-              </motion.div>
-            </div>
+                key={`slide-progress-${safeSlideIndex}`}
+                aria-hidden="true"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 6, ease: 'linear' }}
+                style={{ transformOrigin: 'right center' }}
+                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#60A5FA]/70"
+              />
+            )}
           </div>
-
-          {!sliderPaused && (
-            <motion.div
-              key={`slide-progress-${activeSlide}`}
-              aria-hidden="true"
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ duration: 6, ease: 'linear' }}
-              style={{ transformOrigin: 'right center' }}
-              className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#60A5FA]/70"
-            />
-          )}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Dedicated Special Discounts Strip */}
       <section className="max-w-[1440px] mx-auto px-4 lg:px-8">

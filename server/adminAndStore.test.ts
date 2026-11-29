@@ -3441,6 +3441,198 @@ test('Supabase cancelOrderAtomic recovers from SQLSTATE 22001 varchar(160) idemp
   assert.equal(state.warehouse_stock[0].quantity_on_hand, 6);
 });
 
+test('Homepage Hero Slider public config and admin CRUD/RBAC lifecycle', async () => {
+  const storage = createMemoryAuthStorage();
+  const adminPassword = 'AdminSliderPass2026!';
+  await storage.createUser({
+    email: 'slider-admin@codenameamir.ir',
+    fullName: 'مدیر اسلایدر',
+    phone: '09121112233',
+    passwordHash: hashPassword(adminPassword),
+    role: 'admin',
+  });
+
+  const customerPassword = 'CustomerPass2026!';
+  await storage.createUser({
+    email: 'slider-customer@codenameamir.ir',
+    fullName: 'مشتری عادی',
+    phone: '09123334455',
+    passwordHash: hashPassword(customerPassword),
+    role: 'customer',
+  });
+
+  const app = await createServerApp({
+    env: {
+      NODE_ENV: 'production',
+      AUTH_SESSION_SECRET: TEST_SECRET,
+      CORS_ORIGIN: `${STOREFRONT_ORIGIN},${ADMIN_ORIGIN}`,
+    },
+    storage,
+    disableVite: true,
+    sendEmail: async () => ({ sent: true, provider: 'resend', emailId: 'slider-test' }),
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  const makeClient = () => {
+    const jar = createCookieJar();
+    return async (path: string, init: RequestInit = {}, origin: string = ADMIN_ORIGIN) => {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'X-Forwarded-Proto': 'https',
+        Origin: origin,
+        ...(init.headers as Record<string, string> | undefined),
+      };
+      const cookie = jar.header();
+      if (cookie) headers.Cookie = cookie;
+      const res = await fetch(`${baseUrl}${path}`, { ...init, headers });
+      jar.capture(res);
+      const body = await res.json().catch(() => null);
+      return { res, body };
+    };
+  };
+
+  try {
+    const guest = makeClient();
+    const customer = makeClient();
+    const admin = makeClient();
+
+    // 1. Public endpoints return the 4 default flagship slides
+    const pubSlidesRes = await guest('/api/home-slides', {}, STOREFRONT_ORIGIN);
+    assert.equal(pubSlidesRes.res.status, 200);
+    assert.equal(pubSlidesRes.body.slides.length, 4);
+    assert.deepEqual(
+      pubSlidesRes.body.slides.map((s: { productId: string }) => s.productId),
+      [
+        'iphone-18-pro-max-zaa-256',
+        'galaxy-s26-ultra-256-vietnam',
+        'apple-airpods-pro-3',
+        'apple-watch-ultra-2',
+      ]
+    );
+
+    const pubConfigRes = await guest('/api/store/config', {}, STOREFRONT_ORIGIN);
+    assert.equal(pubConfigRes.res.status, 200);
+    assert.equal(pubConfigRes.body.settings.homeSlides.length, 4);
+
+    // 2. Unauthenticated & non-admin requests to admin slider endpoints are blocked
+    const unauthGet = await guest('/api/admin/home-slides');
+    assert.equal(unauthGet.res.status, 401);
+
+    const custLogin = await customer('/api/auth/login-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'slider-customer@codenameamir.ir', password: customerPassword }),
+    }, STOREFRONT_ORIGIN);
+    assert.equal(custLogin.res.status, 200);
+
+    const custGet = await customer('/api/admin/home-slides');
+    assert.equal(custGet.res.status, 403);
+    const custPut = await customer('/api/admin/home-slides', {
+      method: 'PUT',
+      body: JSON.stringify({ slides: [] }),
+    });
+    assert.equal(custPut.res.status, 403);
+
+    // 3. Admin authenticates and performs create, patch (toggle inactive), reorder, delete, reset
+    const adminLogin = await admin('/api/auth/login-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'slider-admin@codenameamir.ir', password: adminPassword }),
+    });
+    assert.equal(adminLogin.res.status, 200);
+
+    const adminGet = await admin('/api/admin/home-slides');
+    assert.equal(adminGet.res.status, 200);
+    assert.equal(adminGet.body.slides.length, 4);
+
+    const createRes = await admin('/api/admin/home-slides', {
+      method: 'POST',
+      body: JSON.stringify({
+        productId: 'iphone-16-pro-max',
+        badge: 'پیشنهاد ویژه',
+        title: 'آیفون ۱۶ پرو مکس تیتانیوم با تخفیف ویژه',
+        subtitle: 'تست ثبت اسلاید جدید از پنل ادمین',
+        ctaLabel: 'خرید آیفون ۱۶ پرو مکس',
+        ctaHref: '/product/iphone-16-pro-max',
+        secondaryLabel: 'همه گوشی‌ها',
+        secondaryHref: '/catalog?cat=phones',
+        image: '',
+        discountBadge: '۴٪ تخفیف',
+        captionTitle: 'iPhone 16 Pro Max',
+        captionSub: '',
+        isActive: true,
+      }),
+    });
+    assert.equal(createRes.res.status, 201);
+    assert.equal(createRes.body.slides.length, 5);
+    const createdId = createRes.body.slide.id;
+
+    // Toggle newly created slide inactive via PATCH -> admin sees 5, public sees 4
+    const patchRes = await admin(`/api/admin/home-slides/${encodeURIComponent(createdId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: false, title: 'عنوان ویرایش‌شده' }),
+    });
+    assert.equal(patchRes.res.status, 200);
+    assert.equal(patchRes.body.slide.title, 'عنوان ویرایش‌شده');
+    assert.equal(patchRes.body.slide.isActive, false);
+
+    const pubAfterPatch = await guest('/api/home-slides', {}, STOREFRONT_ORIGIN);
+    assert.equal(pubAfterPatch.body.slides.length, 4);
+    assert.equal(
+      pubAfterPatch.body.slides.some((s: { id: string }) => s.id === createdId),
+      false
+    );
+
+    // Activate it again and delete it
+    const deleteRes = await admin(`/api/admin/home-slides/${encodeURIComponent(createdId)}`, {
+      method: 'DELETE',
+    });
+    assert.equal(deleteRes.res.status, 200);
+    assert.equal(deleteRes.body.slides.length, 4);
+
+    // PUT replace with 1 custom slide, then reset back to 4 defaults
+    const putRes = await admin('/api/admin/home-slides', {
+      method: 'PUT',
+      body: JSON.stringify({
+        slides: [
+          {
+            id: 'custom-only',
+            productId: 'apple-airpods-pro-3',
+            badge: 'بنر اختصاصی',
+            title: 'ایرپاد پرو ۳ ویژه امروز',
+            subtitle: 'ارسال اکسپرس رایگان',
+            ctaLabel: 'خرید AirPods Pro 3',
+            ctaHref: '/product/apple-airpods-pro-3',
+            secondaryLabel: 'کاتالوگ صوتی',
+            secondaryHref: '/catalog?cat=audio',
+            image: '',
+            captionTitle: 'AirPods Pro 3',
+            captionSub: '',
+            sortOrder: 1,
+            isActive: true,
+          },
+        ],
+      }),
+    });
+    assert.equal(putRes.res.status, 200);
+    assert.equal(putRes.body.slides.length, 1);
+
+    const pubAfterPut = await guest('/api/store/config', {}, STOREFRONT_ORIGIN);
+    assert.equal(pubAfterPut.body.settings.homeSlides.length, 1);
+    assert.equal(pubAfterPut.body.settings.homeSlides[0].id, 'custom-only');
+
+    const resetRes = await admin('/api/admin/home-slides/reset', { method: 'POST' });
+    assert.equal(resetRes.res.status, 200);
+    assert.equal(resetRes.body.slides.length, 4);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+
 
 
 

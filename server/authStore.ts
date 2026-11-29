@@ -8,6 +8,7 @@ import {
   DEFAULT_DEV_BRANDS,
   DEFAULT_DEV_CATEGORIES,
   DEFAULT_DEV_COUPONS,
+  DEFAULT_DEV_HOME_SLIDES,
   DEFAULT_DEV_PRODUCT_ATTRIBUTES,
   DEFAULT_DEV_PRODUCTS,
   DEFAULT_DEV_REVIEWS,
@@ -19,6 +20,7 @@ import {
   DEFAULT_DEV_WARRANTIES,
   filterAndSortProducts,
   formatAttributeDisplayValue,
+  normalizeHomeSlidesList,
   normalizeOrderStatus,
   normalizePaymentStatus,
   normalizePhone,
@@ -35,6 +37,7 @@ import {
   type CategoryDTO,
   type CouponRuleDTO,
   type CustomSpecItemDTO,
+  type HomeHeroSlideDTO,
   type OrderStatus,
   type PaymentStatus,
   type ProductAttributeValueDTO,
@@ -296,6 +299,8 @@ export interface AuthStorageAdapter {
     params: { userId?: string | null; customerPhone?: string }
   ): Promise<number>;
   getStoreSettings(): Promise<StoreSettingsDTO>;
+  listHomeSlides(): Promise<HomeHeroSlideDTO[]>;
+  saveHomeSlides(slides: HomeHeroSlideDTO[]): Promise<HomeHeroSlideDTO[]>;
   listProductReviews(productId: string, includeUnapproved?: boolean): Promise<ProductReviewDTO[]>;
   createProductReview(review: ProductReviewDTO): Promise<ProductReviewDTO>;
   listAllReviews(params?: {
@@ -2477,6 +2482,10 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       const ann = map.get('announcement_text');
       const threshold = map.get('free_shipping_threshold');
       const phone = map.get('support_phone');
+      const rawSlides = map.get('home_hero_slides');
+      const homeSlides = Array.isArray(rawSlides)
+        ? normalizeHomeSlidesList(rawSlides).filter((s) => s.isActive !== false)
+        : DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
       return {
         announcementText: typeof ann === 'string' ? ann : DEFAULT_DEV_SETTINGS.announcementText,
         freeShippingThreshold:
@@ -2484,7 +2493,32 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
             ? threshold
             : DEFAULT_DEV_SETTINGS.freeShippingThreshold,
         supportPhone: typeof phone === 'string' ? phone : DEFAULT_DEV_SETTINGS.supportPhone,
+        homeSlides,
       };
+    },
+
+    async listHomeSlides() {
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'home_hero_slides')
+        .maybeSingle();
+      if (error) throw new Error(`Supabase home slides failed: ${error.message}`);
+      if (!data || !Array.isArray(data.value)) {
+        return DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
+      }
+      return normalizeHomeSlidesList(data.value);
+    },
+
+    async saveHomeSlides(slides) {
+      const normalized = normalizeHomeSlidesList(slides);
+      const { error } = await supabase.from('store_settings').upsert({
+        key: 'home_hero_slides',
+        value: normalized,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw new Error(`Supabase save home slides failed: ${error.message}`);
+      return normalized.map((s) => ({ ...s }));
     },
 
     async listProductReviews(productId: string, includeUnapproved = false) {
@@ -4578,6 +4612,7 @@ export function createMemoryAuthStorage(options?: {
     status: 'applied' | 'cancelled';
   }> = [];
   const settings: StoreSettingsDTO = { ...DEFAULT_DEV_SETTINGS };
+  let homeSlidesStore: HomeHeroSlideDTO[] = DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
   const reviewsByProduct = new Map<string, ProductReviewDTO[]>();
   const cartByUser = new Map<string, StoredCartItemRecord[]>();
   const tickets: SupportTicketDTO[] = [];
@@ -5317,7 +5352,24 @@ export function createMemoryAuthStorage(options?: {
     },
 
     async getStoreSettings() {
-      return { ...settings };
+      return {
+        ...settings,
+        homeSlides: homeSlidesStore
+          .filter((s) => s.isActive !== false)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((s) => ({ ...s })),
+      };
+    },
+
+    async listHomeSlides() {
+      return homeSlidesStore
+        .map((s) => ({ ...s }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    },
+
+    async saveHomeSlides(slides) {
+      homeSlidesStore = normalizeHomeSlidesList(slides);
+      return homeSlidesStore.map((s) => ({ ...s }));
     },
 
     async listProductReviews(productId: string, includeUnapproved = false) {

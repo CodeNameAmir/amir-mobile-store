@@ -7,6 +7,7 @@ import type {
   CategoryItem,
   CouponRule,
   DemoUser,
+  HomeSlideItem,
   OrderLookupResult,
   OrderRecord,
   OrderStatus,
@@ -668,6 +669,11 @@ export const storeApi = {
     return requestJson<{ coupons: CouponRule[]; settings: StoreSettings }>('/api/store/config');
   },
 
+  async getHomeSlides(): Promise<HomeSlideItem[]> {
+    const res = await requestJson<{ slides: HomeSlideItem[] }>('/api/home-slides');
+    return Array.isArray(res.slides) ? res.slides : [];
+  },
+
   async validateCoupon(
     code: string,
     subtotal: number
@@ -1022,5 +1028,54 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  async listHomeSlides(): Promise<HomeSlideItem[]> {
+    const res = await requestJson<{ slides: HomeSlideItem[] }>('/api/admin/home-slides');
+    return Array.isArray(res.slides) ? res.slides : [];
+  },
+
+  async saveHomeSlides(slides: HomeSlideItem[]): Promise<HomeSlideItem[]> {
+    const res = await requestJson<{ slides: HomeSlideItem[] }>('/api/admin/home-slides', {
+      method: 'PUT',
+      body: JSON.stringify({ slides }),
+    });
+    return Array.isArray(res.slides) ? res.slides : [];
+  },
+
+  async createHomeSlide(
+    slide: Partial<HomeSlideItem> & { title: string }
+  ): Promise<{ slide: HomeSlideItem; slides: HomeSlideItem[] }> {
+    return requestJson<{ slide: HomeSlideItem; slides: HomeSlideItem[] }>('/api/admin/home-slides', {
+      method: 'POST',
+      body: JSON.stringify(slide),
+    });
+  },
+
+  async updateHomeSlide(
+    id: string,
+    patch: Partial<HomeSlideItem>
+  ): Promise<{ slide: HomeSlideItem; slides: HomeSlideItem[] }> {
+    return requestJson<{ slide: HomeSlideItem; slides: HomeSlideItem[] }>(
+      `/api/admin/home-slides/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      }
+    );
+  },
+
+  async deleteHomeSlide(id: string): Promise<{ ok: boolean; id: string; slides: HomeSlideItem[] }> {
+    return requestJson<{ ok: boolean; id: string; slides: HomeSlideItem[] }>(
+      `/api/admin/home-slides/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+  },
+
+  async resetHomeSlides(): Promise<HomeSlideItem[]> {
+    const res = await requestJson<{ slides: HomeSlideItem[] }>('/api/admin/home-slides/reset', {
+      method: 'POST',
+    });
+    return Array.isArray(res.slides) ? res.slides : [];
   },
 };

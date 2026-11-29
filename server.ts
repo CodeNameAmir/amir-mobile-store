@@ -1928,6 +1928,19 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
+  app.get('/api/home-slides', async (_req, res, next) => {
+    try {
+      res.setHeader('Cache-Control', 'no-cache');
+      const allSlides = await storage.listHomeSlides();
+      const slides = allSlides
+        .filter((s) => s.isActive !== false)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      res.json({ slides });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get('/api/products', async (req, res, next) => {
     try {
       res.setHeader('Cache-Control', 'no-cache');

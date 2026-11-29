@@ -18,6 +18,7 @@ import type {
   CouponRule,
   DemoUser,
   FilterState,
+  HomeSlideItem,
   OrderLookupResult,
   OrderRecord,
   Product,
@@ -36,6 +37,7 @@ import {
   toPersianDigits,
   type CartSummary,
 } from '../utils/storeLogic';
+import { DEFAULT_HOME_SLIDES } from '../utils/homeSlider';
 import {
   applyDocumentSeoMeta,
   buildRouteSeoMetadata,
@@ -205,6 +207,9 @@ interface StoreContextValue {
   clearRecentSearches: () => void;
   couponRules: CouponRule[];
   storeSettings: StoreSettings;
+  homeSlides: HomeSlideItem[];
+  setHomeSlides: React.Dispatch<React.SetStateAction<HomeSlideItem[]>>;
+  refreshHomeSlides: () => Promise<void>;
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   resetFilters: () => void;
@@ -319,6 +324,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
     supportPhone: '۰۲۱-۸۸۸۸۹۹۹۹',
   });
+  const [homeSlides, setHomeSlides] = useState<HomeSlideItem[]>(DEFAULT_HOME_SLIDES);
   const [filters, setFilters] = useState<FilterState>(() => ({
     ...DEFAULT_FILTERS,
     category: initialParsed.categoryParam ?? 'all',
@@ -589,6 +595,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
+  const refreshHomeSlides = useCallback(async () => {
+    try {
+      const slides = await storeApi.getHomeSlides();
+      if (Array.isArray(slides)) {
+        setHomeSlides(slides);
+      }
+    } catch {
+      // Keep existing slides
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     let lastRefreshAt = Date.now();
@@ -653,6 +670,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         if (fetchedConfig.settings) {
           setStoreSettings(fetchedConfig.settings);
+          if (Array.isArray(fetchedConfig.settings.homeSlides)) {
+            setHomeSlides(fetchedConfig.settings.homeSlides);
+          }
         }
       }
     });
@@ -662,6 +682,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         lastRefreshAt = Date.now();
         void refreshProducts();
         void refreshCatalogMetadata();
+        void refreshHomeSlides();
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
@@ -670,7 +691,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       active = false;
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [hydrateAuthenticatedSession, refreshCatalogMetadata, refreshProducts]);
+  }, [hydrateAuthenticatedSession, refreshCatalogMetadata, refreshHomeSlides, refreshProducts]);
 
   useEffect(() => {
     const uid = user?.id ?? null;
@@ -1647,6 +1668,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         clearRecentSearches,
         couponRules,
         storeSettings,
+        homeSlides,
+        setHomeSlides,
+        refreshHomeSlides,
         filters,
         setFilters,
         resetFilters,

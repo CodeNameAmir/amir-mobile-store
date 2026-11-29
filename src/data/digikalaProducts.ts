@@ -2427,5 +2427,123 @@ export const DIGIKALA_EXTRA_PRODUCTS: Product[] = [
     "isPopular": true,
     "salesRank": 43,
     "releaseOrder": 43
+  },
+  {
+    "id": "iphone-18-pro-max-zaa-256",
+    "slug": "iphone-18-pro-max-zaa-256",
+    "nameFa": "گوشی موبایل اپل مدل iPhone 18 Pro Max ZAA دو سیم کارت ظرفیت 256 گیگابایت و رم 12 گیگابایت - نات اکتیو بدون کد رجیستری",
+    "nameEn": "Apple iPhone 18 Pro Max ZAA Dual SIM Storage 256GB and RAM 12GB Mobile Phone - Not Active Without Registration Code",
+    "modelName": "iPhone 18 Pro Max ZAA",
+    "descriptionFa": "آیفون ۱۸ پرو مکس پارت نامبر ZAA با ظرفیت ۲۵۶ گیگابایت و رم ۱۲ گیگابایت، مجهز به تراشه ۲ نانومتری Apple A20 Pro، نمایشگر ۶.۹ اینچی ۱۲۰ هرتز با روشنایی ۳۰۰۰ نیت و دوربین ۴۸ مگاپیکسلی با دیافراگم متغیر.",
+    "brand": "Apple",
+    "category": "phones",
+    "price": 414999000,
+    "originalPrice": 550000000,
+    "discountPercent": 25,
+    "inStock": true,
+    "stockCount": 18,
+    "expressDelivery": true,
+    "warranty": "۱۸ ماهه جامع امیر سرویس + تضمین اصالت",
+    "badgeText": "پرچمدار جدید اپل",
+    "rating": 4.8,
+    "reviewCount": 4,
+    "recommendPercent": 96,
+    "image": "https://dkstatics-public.digikala.com/digikala-products/ebc7743211c9981e056c1ee468895d226d5179fd_1795349921.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90",
+    "images": [
+      "https://dkstatics-public.digikala.com/digikala-products/ebc7743211c9981e056c1ee468895d226d5179fd_1795349921.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90",
+      "https://dkstatics-public.digikala.com/digikala-products/882d240469f500d1cfa9ca85e1658bb10b769361_1794849472.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90",
+      "https://dkstatics-public.digikala.com/digikala-products/8f9be6b4cc9a6342317b3398204b4160c070a6fe_1795349892.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90"
+    ],
+    "colorLabel": "آبی",
+    "colors": [
+      { "id": "blue-1", "name": "آبی", "hex": "#0000FF" },
+      { "id": "crimson-2", "name": "زرشکی", "hex": "#6a1313" },
+      { "id": "black-3", "name": "مشکی", "hex": "#000000" }
+    ],
+    "storageOptions": [
+      { "label": "۲۵۶ گیگابایت", "subtitle": "رم ۱۲ گیگابایت · پارت نامبر ZAA", "priceDelta": 0 }
+    ],
+    "specs": {
+      "display": "۶.۹ اینچ LTPO Super Retina XDR OLED",
+      "displayDetails": "۱۲۰Hz ProMotion · ۳۰۰۰ نیت · 1320x2868",
+      "chipset": "Apple A20 Pro (2 nm)",
+      "chipsetDetails": "۶ هسته‌ای · پشتیبانی Apple Intelligence",
+      "camera": "۴۸ مگاپیکسل حرفه‌ای",
+      "cameraDetails": "دیافراگم متغیر f/1.48-f/4.0 · سلفی ۱۸ MP",
+      "battery": "۵۳۹۱ میلی‌آمپر ساعت",
+      "batteryDetails": "شارژ سریع سیمی و MagSafe · بدنه IP68",
+      "storageDefault": "۲۵۶ گیگابایت",
+      "ram": "۱۲ گیگابایت",
+      "os": "iOS 27"
+    },
+    "customSpecs": [
+      { "label": "کد مرجع دیجی‌کالا", "value": "DKP-22834618" },
+      { "label": "وضعیت رجیستری و اکتیو", "value": "نات اکتیو · بدون کد رجیستری" }
+    ],
+    "priceUpdatedAt": "2026-11-24T19:25:00.000Z",
+    "isPublished": true,
+    "isFeaturedDeal": true,
+    "isPopular": true,
+    "salesRank": 15,
+    "releaseOrder": 15
+  },
+  {
+    "id": "galaxy-s26-ultra-256-vietnam",
+    "slug": "galaxy-s26-ultra-256-vietnam",
+    "nameFa": "گوشی موبایل سامسونگ مدل Galaxy S26 Ultra دو سیم‌کارت ظرفیت 256 گیگابایت و رم 12 گیگابایت - ویتنام",
+    "nameEn": "Samsung Galaxy S26 Ultra Dual SIM Storage 256GB and RAM 12GB Mobile Phone - Vietnam",
+    "modelName": "Galaxy S26 Ultra",
+    "descriptionFa": "گلکسی S26 اولترا نسخه ویتنام با حافظه ۲۵۶ گیگابایت و رم ۱۲ گیگابایت، پردازنده پرچمدار Snapdragon 8 Elite Gen 5، دوربین اصلی ۲۰۰ مگاپیکسلی با فوکوس لیزری و شارژ سریع ۶۰ وات.",
+    "brand": "Samsung",
+    "category": "phones",
+    "price": 410599000,
+    "originalPrice": 447759700,
+    "discountPercent": 8,
+    "inStock": true,
+    "stockCount": 24,
+    "expressDelivery": true,
+    "warranty": "۱۸ ماهه صدرتل + کد رجیستری همتا",
+    "badgeText": "۸٪ تخفیف · پرچمدار",
+    "rating": 4.7,
+    "reviewCount": 103,
+    "recommendPercent": 94,
+    "image": "https://dkstatics-public.digikala.com/digikala-products/f763c68074bc2007562135176a588d2324593b63_1779812739.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90",
+    "images": [
+      "https://dkstatics-public.digikala.com/digikala-products/f763c68074bc2007562135176a588d2324593b63_1779812739.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90",
+      "https://dkstatics-public.digikala.com/digikala-products/a03d51446b0ad545f9b8ae426fe2dba9ab2b8943_1779812660.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90",
+      "https://dkstatics-public.digikala.com/digikala-products/0257e1136df211c6e4205661c765f4ffe544694e_1779812663.jpg?x-oss-process=image/resize,m_lfit,h_800,w_800/quality,q_90"
+    ],
+    "colorLabel": "بنفش",
+    "colors": [
+      { "id": "purple-1", "name": "بنفش", "hex": "#800080" },
+      { "id": "black-2", "name": "مشکی", "hex": "#000000" },
+      { "id": "white-3", "name": "سفید", "hex": "#FFFFFF" }
+    ],
+    "storageOptions": [
+      { "label": "۲۵۶ گیگابایت", "subtitle": "رم ۱۲ گیگابایت · ساخت ویتنام", "priceDelta": 0 }
+    ],
+    "specs": {
+      "display": "۶.۹ اینچ Dynamic LTPO AMOLED 2X",
+      "displayDetails": "۱۲۰Hz · ۲۶۰۰ نیت · QHD+ 1440x3120",
+      "chipset": "Snapdragon 8 Elite Gen 5",
+      "chipsetDetails": "۸ هسته‌ای Oryon V3 تا ۴.۷۴ گیگاهرتز",
+      "camera": "۲۰۰ مگاپیکسل",
+      "cameraDetails": "لرزشگیر OIS + فوکوس لیزری · سلفی ۱۲ MP",
+      "battery": "۵۰۰۰ میلی‌آمپر ساعت",
+      "batteryDetails": "فست شارژ ۶۰ وات · قلم S-Pen",
+      "storageDefault": "۲۵۶ گیگابایت",
+      "ram": "۱۲ گیگابایت",
+      "os": "Android 16"
+    },
+    "customSpecs": [
+      { "label": "کد مرجع دیجی‌کالا", "value": "DKP-21462684" },
+      { "label": "کشور مونتاژ", "value": "ویتنام (Vietnam)" }
+    ],
+    "priceUpdatedAt": "2026-11-24T19:25:00.000Z",
+    "isPublished": true,
+    "isFeaturedDeal": true,
+    "isPopular": true,
+    "salesRank": 16,
+    "releaseOrder": 16
   }
 ];
