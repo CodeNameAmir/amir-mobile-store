@@ -811,11 +811,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const parsed = parseAppUrl(normalized);
       setRoute(parsed.route);
       if (parsed.route.page === 'catalog') {
+        const nextCat = parsed.categoryParam ?? 'all';
         setFilters((prev) => ({
           ...prev,
-          category: parsed.categoryParam ?? 'all',
+          category: nextCat,
           searchQuery: parsed.queryParam ?? '',
           brands: parsed.brandParam ? [parsed.brandParam] : [],
+          ...(nextCat !== prev.category
+            ? {
+                attributeFilters: {},
+                storage: null,
+                ram: null,
+                colorId: null,
+                minPrice: 0,
+                maxPrice: Infinity,
+              }
+            : {}),
         }));
       }
       triggerNavigationTransition();

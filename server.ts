@@ -49,8 +49,11 @@ import {
   buildUsernameCandidateListServer,
   calculateOrderTotalsServer,
   CATEGORY_ITEMS,
+  DEFAULT_DEV_ATTRIBUTES,
   DEFAULT_DEV_BRANDS,
+  deriveProductAttributeValues,
   evaluateCouponServer,
+  filterAndSortProducts,
   maskEmailServer,
   normalizePhone,
   normalizeRole,
@@ -58,6 +61,7 @@ import {
   stripPrivateVariantFields,
   toSummaryOrderDTO,
   validateUsernameServer,
+  type ProductQueryParams,
 } from './server/storeData.ts';
 
 import {
@@ -1959,7 +1963,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         }
       }
 
-      const matchingProducts = await storage.listProducts({
+      const allAttributes = await storage.listAttributes().catch(() => [...DEFAULT_DEV_ATTRIBUTES]);
+      const allProducts = await storage.listProducts({
+        includeAttributes: true,
+        allAttributes,
+        categories,
+      });
+
+      const queryParams: ProductQueryParams = {
         category: categoryParam,
         q: typeof req.query.q === 'string' ? req.query.q : undefined,
         brand: typeof req.query.brand === 'string' ? req.query.brand : undefined,
@@ -1974,16 +1985,28 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         attributes: Object.keys(attributeFilters).length > 0 ? attributeFilters : undefined,
         sort: typeof req.query.sort === 'string' ? req.query.sort : undefined,
         categories,
-      });
-
-      const includeEditorial = req.query.includeEditorial === 'true';
-      const serializeProductForList = <T extends { editorialReview?: string }>(item: T) => {
-        if (includeEditorial || item.editorialReview === undefined) return item;
-        const { editorialReview: _omitted, ...rest } = item;
-        return rest;
       };
 
-      const facets = buildCatalogFacetsServer(matchingProducts);
+      const matchingProducts = filterAndSortProducts(allProducts, queryParams);
+
+      const includeEditorial = req.query.includeEditorial === 'true';
+      const includeAttributes = req.query.includeAttributes === 'true';
+      const serializeProductForList = <T extends { editorialReview?: string; attributeValues?: unknown }>(item: T) => {
+        const next: Record<string, unknown> = { ...item };
+        if (!includeEditorial) {
+          delete next.editorialReview;
+        }
+        if (!includeAttributes) {
+          delete next.attributeValues;
+        }
+        return next;
+      };
+
+      const facets = buildCatalogFacetsServer(matchingProducts, {
+        allProducts,
+        query: queryParams,
+        attributes: allAttributes,
+      });
       const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
       if (!hasPagination) {
         res.json({
@@ -2045,11 +2068,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         res.status(404).json({ error: 'محصول مورد نظر یافت نشد.' });
         return;
       }
-      const [reviews, rawVariants, attributeValues] = await Promise.all([
+      const [reviews, rawVariants, rawAttributeValues, allAttributes] = await Promise.all([
         storage.listProductReviews(product.id),
         storage.listProductVariants(product.id, false).catch(() => []),
         storage.listProductAttributes(product.id).catch(() => []),
+        storage.listAttributes(product.category).catch(() => [...DEFAULT_DEV_ATTRIBUTES]),
       ]);
+      const attributeValues =
+        rawAttributeValues.length > 0
+          ? rawAttributeValues
+          : deriveProductAttributeValues(product, allAttributes);
       const enrichedProduct = {
         ...product,
         variants: rawVariants.map(stripPrivateVariantFields),

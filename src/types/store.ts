@@ -272,6 +272,23 @@ export interface CatalogFacetColor {
   count: number;
 }
 
+export interface CatalogFacetAttributeOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface CatalogFacetAttribute {
+  id: string;
+  code: string;
+  nameFa: string;
+  nameEn: string;
+  dataType: 'text' | 'number' | 'boolean' | 'select';
+  unit?: string | null;
+  sortOrder: number;
+  options: CatalogFacetAttributeOption[];
+}
+
 export interface CatalogFacets {
   brands: CatalogFacetBrand[];
   colors: CatalogFacetColor[];
@@ -279,6 +296,7 @@ export interface CatalogFacets {
   rams: string[];
   minPrice: number;
   maxPrice: number;
+  attributes?: CatalogFacetAttribute[];
 }
 
 export interface PaginatedProductsResponse {

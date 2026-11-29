@@ -26,19 +26,20 @@ import type {
 } from '../types/store';
 import { UI_EASE } from '../utils/motionHelpers';
 import {
+  CATALOG_MAX_SCROLL_PAGES,
+  CATALOG_PAGE_SIZE,
+  canLazyLoadNextCatalogPage,
+  buildCatalogFacetsClient,
   computeCatalogMaxPrice,
-  extractAvailableBrands,
-  extractAvailableColors,
-  extractAvailableRamOptions,
-  extractAvailableStorageOptions,
+  computeDynamicSliderMaxPrice,
   filterAndSortProducts,
   formatToman,
-  paginateItems,
   toEnglishDigits,
   toPersianDigits,
 } from '../utils/storeLogic';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = CATALOG_PAGE_SIZE;
+const MAX_SCROLL_PAGES = CATALOG_MAX_SCROLL_PAGES;
 
 const SORT_OPTIONS: { id: SortOption; label: string }[] = [
   { id: 'newest', label: 'جدیدترین' },
@@ -69,36 +70,45 @@ export const CatalogPage: React.FC = () => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showAllColors, setShowAllColors] = useState(false);
   const [showAllTechSpecs, setShowAllTechSpecs] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [extraVisibleCount, setExtraVisibleCount] = useState(0);
+  const [basePage, setBasePage] = useState(1);
+  const [fallbackPagesLoaded, setFallbackPagesLoaded] = useState(1);
   const [localSearch, setLocalSearch] = useState(filters.searchQuery || '');
   const [openFaqIndices, setOpenFaqIndices] = useState<number[]>([0, 1]);
   const [dynamicAttributes, setDynamicAttributes] = useState<AttributeDefinition[]>([]);
   const [serverPageState, setServerPageState] = useState<{
     items: Product[];
     total: number;
-    page: number;
+    basePage: number;
+    endPage: number;
+    pagesLoaded: number;
     totalPages: number;
     facets?: CatalogFacets;
     loading: boolean;
+    loadingMore: boolean;
     ready: boolean;
     failed: boolean;
   }>({
     items: [],
     total: 0,
-    page: 1,
+    basePage: 1,
+    endPage: 1,
+    pagesLoaded: 1,
     totalPages: 1,
     loading: true,
+    loadingMore: false,
     ready: false,
     failed: false,
   });
   const isInitialCatalogFetchRef = useRef(true);
+  const fetchGenerationRef = useRef(0);
+  const scrollRequestedPageRef = useRef<number | null>(null);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setLocalSearch(filters.searchQuery || '');
   }, [filters.searchQuery]);
 
-  // Fetch dynamic EAV attributes for active category
+  // Fetch dynamic EAV attributes for active category (fallback metadata)
   useEffect(() => {
     let active = true;
     const catParam =
@@ -130,56 +140,67 @@ export const CatalogPage: React.FC = () => {
 
   // Reset pagination whenever filters change
   useEffect(() => {
-    setCurrentPage(1);
-    setExtraVisibleCount(0);
+    setBasePage(1);
+    setFallbackPagesLoaded(1);
+    scrollRequestedPageRef.current = null;
   }, [filters]);
 
-  // Server-side catalog query with pagination & dynamic filters
+  const buildQueryParams = (pageNum: number) => ({
+    category: filters.category !== 'all' ? filters.category : undefined,
+    q: filters.searchQuery.trim() || undefined,
+    brand: filters.brands.length > 0 ? filters.brands.join(',') : undefined,
+    inStock: filters.inStockOnly || undefined,
+    discounted: filters.discountedOnly || undefined,
+    express: filters.expressOnly || undefined,
+    minPrice: filters.minPrice > 0 ? filters.minPrice : undefined,
+    maxPrice: Number.isFinite(filters.maxPrice) ? filters.maxPrice : undefined,
+    storage: filters.storage || undefined,
+    ram: filters.ram || undefined,
+    colorId: filters.colorId || undefined,
+    attributeFilters: filters.attributeFilters,
+    sort: filters.sortBy,
+    page: pageNum,
+    limit: PAGE_SIZE,
+  });
+
+  // Server-side catalog query for initial/base page & filter changes
   useEffect(() => {
     let active = true;
-    const requestPage = currentPage === 1 && extraVisibleCount > 0 ? 1 : currentPage;
-    const requestLimit =
-      currentPage === 1 && extraVisibleCount > 0 ? PAGE_SIZE + extraVisibleCount : PAGE_SIZE;
+    const gen = ++fetchGenerationRef.current;
+    scrollRequestedPageRef.current = null;
 
-    setServerPageState((prev) => ({ ...prev, loading: true, failed: false }));
+    setServerPageState((prev) => ({
+      ...prev,
+      loading: true,
+      loadingMore: false,
+      failed: false,
+    }));
 
     const runFetch = () => {
       storeApi
-        .getProductsPaginated({
-          category: filters.category !== 'all' ? filters.category : undefined,
-          q: filters.searchQuery.trim() || undefined,
-          brand: filters.brands.length > 0 ? filters.brands.join(',') : undefined,
-          inStock: filters.inStockOnly || undefined,
-          discounted: filters.discountedOnly || undefined,
-          express: filters.expressOnly || undefined,
-          minPrice: filters.minPrice > 0 ? filters.minPrice : undefined,
-          maxPrice: Number.isFinite(filters.maxPrice) ? filters.maxPrice : undefined,
-          storage: filters.storage || undefined,
-          ram: filters.ram || undefined,
-          colorId: filters.colorId || undefined,
-          attributeFilters: filters.attributeFilters,
-          sort: filters.sortBy,
-          page: requestPage,
-          limit: requestLimit,
-        })
+        .getProductsPaginated(buildQueryParams(basePage))
         .then((res) => {
-          if (!active) return;
+          if (!active || gen !== fetchGenerationRef.current) return;
           setServerPageState({
             items: res.products.map(hydrateProduct),
             total: res.total,
-            page: res.page,
+            basePage: res.page,
+            endPage: res.page,
+            pagesLoaded: 1,
             totalPages: res.totalPages,
             facets: res.facets,
             loading: false,
+            loadingMore: false,
             ready: true,
             failed: false,
           });
         })
         .catch(() => {
-          if (!active) return;
+          if (!active || gen !== fetchGenerationRef.current) return;
           setServerPageState((prev) => ({
             ...prev,
             loading: false,
+            loadingMore: false,
             failed: true,
           }));
         });
@@ -202,8 +223,7 @@ export const CatalogPage: React.FC = () => {
       window.clearTimeout(timer);
     };
   }, [
-    currentPage,
-    extraVisibleCount,
+    basePage,
     filters.attributeFilters,
     filters.brands,
     filters.category,
@@ -259,24 +279,134 @@ export const CatalogPage: React.FC = () => {
     [products, filters, categories]
   );
 
-  const effectivePageSize = PAGE_SIZE + extraVisibleCount;
-  const fallbackPaginated = useMemo(
-    () => paginateItems(fallbackFilteredProducts, currentPage, effectivePageSize),
-    [fallbackFilteredProducts, currentPage, effectivePageSize]
+  const fallbackTotalPages = Math.max(1, Math.ceil(fallbackFilteredProducts.length / PAGE_SIZE));
+  const fallbackSafeBase = Math.min(fallbackTotalPages, Math.max(1, basePage));
+  const fallbackEndPage = Math.min(
+    fallbackTotalPages,
+    fallbackSafeBase + Math.min(MAX_SCROLL_PAGES, fallbackPagesLoaded) - 1
   );
+  const fallbackVisibleItems = useMemo(() => {
+    const start = (fallbackSafeBase - 1) * PAGE_SIZE;
+    const end = fallbackEndPage * PAGE_SIZE;
+    return fallbackFilteredProducts.slice(start, end);
+  }, [fallbackFilteredProducts, fallbackSafeBase, fallbackEndPage]);
 
   const useServerPagination = serverPageState.ready && !serverPageState.failed;
-  const displayItems = useServerPagination ? serverPageState.items : fallbackPaginated.items;
+  const displayItems = useServerPagination ? serverPageState.items : fallbackVisibleItems;
   const totalMatchingCount = useServerPagination
     ? serverPageState.total
-    : fallbackPaginated.totalItems;
-  const activePageNumber = useServerPagination ? serverPageState.page : fallbackPaginated.page;
+    : fallbackFilteredProducts.length;
+  const activeBasePage = useServerPagination ? serverPageState.basePage : fallbackSafeBase;
+  const activeEndPage = useServerPagination ? serverPageState.endPage : fallbackEndPage;
+  const activePagesLoaded = useServerPagination
+    ? serverPageState.pagesLoaded
+    : Math.min(MAX_SCROLL_PAGES, fallbackPagesLoaded);
+  const activePageNumber = activeEndPage;
   const activeTotalPages = useServerPagination
     ? serverPageState.totalPages
-    : fallbackPaginated.totalPages;
+    : fallbackTotalPages;
   const gridLoading =
     (productsLoading && !serverPageState.ready) ||
     (serverPageState.loading && displayItems.length === 0);
+
+  const canScrollLoadMore = useServerPagination
+    ? canLazyLoadNextCatalogPage({
+        currentEndPage: serverPageState.endPage,
+        totalPages: serverPageState.totalPages,
+        pagesLoadedInBatch: serverPageState.pagesLoaded,
+        maxScrollPages: MAX_SCROLL_PAGES,
+        loading: serverPageState.loading,
+        loadingMore: serverPageState.loadingMore,
+        ready: serverPageState.ready,
+      })
+    : canLazyLoadNextCatalogPage({
+        currentEndPage: fallbackEndPage,
+        totalPages: fallbackTotalPages,
+        pagesLoadedInBatch: fallbackPagesLoaded,
+        maxScrollPages: MAX_SCROLL_PAGES,
+        loading: productsLoading,
+        loadingMore: false,
+        ready: !productsLoading,
+      });
+
+  useEffect(() => {
+    if (!canScrollLoadMore) return;
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+    const triggerNextPage = () => {
+      if (!useServerPagination) {
+        setFallbackPagesLoaded((prev) => Math.min(MAX_SCROLL_PAGES, prev + 1));
+        return;
+      }
+      if (
+        !canLazyLoadNextCatalogPage({
+          currentEndPage: serverPageState.endPage,
+          totalPages: serverPageState.totalPages,
+          pagesLoadedInBatch: serverPageState.pagesLoaded,
+          maxScrollPages: MAX_SCROLL_PAGES,
+          loading: serverPageState.loading,
+          loadingMore: serverPageState.loadingMore,
+          ready: serverPageState.ready,
+        })
+      ) {
+        return;
+      }
+      const nextPage = serverPageState.endPage + 1;
+      if (scrollRequestedPageRef.current === nextPage) return;
+      scrollRequestedPageRef.current = nextPage;
+      const gen = fetchGenerationRef.current;
+
+      setServerPageState((prev) => ({ ...prev, loadingMore: true }));
+      storeApi
+        .getProductsPaginated(buildQueryParams(nextPage))
+        .then((res) => {
+          if (gen !== fetchGenerationRef.current) return;
+          const incoming = res.products.map(hydrateProduct);
+          setServerPageState((prev) => {
+            const seenIds = new Set(prev.items.map((item) => item.id));
+            const appended = incoming.filter((item) => !seenIds.has(item.id));
+            return {
+              ...prev,
+              items: [...prev.items, ...appended],
+              total: res.total,
+              endPage: res.page,
+              pagesLoaded: prev.pagesLoaded + 1,
+              totalPages: res.totalPages,
+              facets: res.facets ?? prev.facets,
+              loadingMore: false,
+            };
+          });
+        })
+        .catch(() => {
+          if (gen !== fetchGenerationRef.current) return;
+          scrollRequestedPageRef.current = null;
+          setServerPageState((prev) => ({ ...prev, loadingMore: false }));
+        });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          triggerNextPage();
+        }
+      },
+      { rootMargin: '80px 0px' }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [
+    canScrollLoadMore,
+    useServerPagination,
+    serverPageState.endPage,
+    serverPageState.totalPages,
+    serverPageState.pagesLoaded,
+    serverPageState.loading,
+    serverPageState.loadingMore,
+    serverPageState.ready,
+    filters,
+  ]);
 
   const categoryTitle = useMemo(() => {
     if (filters.category === 'all') return 'همه محصولات فروشگاه امیر';
@@ -287,14 +417,18 @@ export const CatalogPage: React.FC = () => {
     );
   }, [categories, filters.category]);
 
+  const activeFacets = useMemo<CatalogFacets>(() => {
+    if (useServerPagination && serverPageState.facets) {
+      return serverPageState.facets;
+    }
+    return buildCatalogFacetsClient(products, filters, categories);
+  }, [useServerPagination, serverPageState.facets, products, filters, categories]);
+
   const catalogMaxPrice = useMemo(() => {
     const localMax = computeCatalogMaxPrice(products);
-    if (products.length > 0) return localMax;
-    const facetMax = serverPageState.facets?.maxPrice || 0;
-    return facetMax > 0
-      ? Math.max(10_000_000, Math.ceil(facetMax / 5_000_000) * 5_000_000)
-      : localMax;
-  }, [products, serverPageState.facets?.maxPrice]);
+    return computeDynamicSliderMaxPrice(activeFacets.maxPrice, localMax);
+  }, [products, activeFacets.maxPrice]);
+  const priceSliderStep = catalogMaxPrice <= 15_000_000 ? 500_000 : 1_000_000;
   const sliderMinPrice = Math.max(0, Math.min(filters.minPrice || 0, catalogMaxPrice));
   const sliderMaxPrice = Number.isFinite(filters.maxPrice)
     ? Math.max(sliderMinPrice, Math.min(filters.maxPrice, catalogMaxPrice))
@@ -304,16 +438,18 @@ export const CatalogPage: React.FC = () => {
   const isPriceFiltered = isMinPriceFiltered || isMaxPriceFiltered;
 
   const availableColors = useMemo(() => {
+    const base = activeFacets.colors;
     if (
-      useServerPagination &&
-      serverPageState.facets &&
-      !filters.colorId &&
-      serverPageState.facets.colors.length > 0
+      filters.colorId &&
+      !base.some((c) => c.label === filters.colorId || c.id === filters.colorId)
     ) {
-      return serverPageState.facets.colors;
+      return [
+        ...base,
+        { id: filters.colorId, label: filters.colorId, hex: '#94A3B8', count: 0 },
+      ];
     }
-    return extractAvailableColors(products);
-  }, [useServerPagination, serverPageState.facets, filters.colorId, products]);
+    return base;
+  }, [activeFacets.colors, filters.colorId]);
 
   const visibleColors = useMemo(() => {
     if (showAllColors || availableColors.length <= 12) return availableColors;
@@ -331,45 +467,40 @@ export const CatalogPage: React.FC = () => {
   }, [availableColors, filters.colorId, showAllColors]);
 
   const availableStorageChips = useMemo(() => {
-    if (
-      useServerPagination &&
-      serverPageState.facets &&
-      !filters.storage &&
-      serverPageState.facets.storages.length > 0
-    ) {
-      return serverPageState.facets.storages;
+    const base = activeFacets.storages;
+    if (filters.storage && !base.includes(filters.storage)) {
+      return [...base, filters.storage];
     }
-    return extractAvailableStorageOptions(products);
-  }, [useServerPagination, serverPageState.facets, filters.storage, products]);
+    return base;
+  }, [activeFacets.storages, filters.storage]);
 
   const availableRamChips = useMemo(() => {
-    if (
-      useServerPagination &&
-      serverPageState.facets &&
-      !filters.ram &&
-      serverPageState.facets.rams.length > 0
-    ) {
-      return serverPageState.facets.rams;
+    const base = activeFacets.rams;
+    if (filters.ram && !base.includes(filters.ram)) {
+      return [...base, filters.ram];
     }
-    return extractAvailableRamOptions(products);
-  }, [useServerPagination, serverPageState.facets, filters.ram, products]);
+    return base;
+  }, [activeFacets.rams, filters.ram]);
 
   const allBrands = useMemo(() => {
-    const names =
-      useServerPagination &&
-      serverPageState.facets &&
-      filters.brands.length === 0 &&
-      serverPageState.facets.brands.length > 0
-        ? serverPageState.facets.brands.map((b) => b.name)
-        : extractAvailableBrands(products, brands);
+    const names = activeFacets.brands.map((b) => b.name);
+    const countByName = new Map(
+      activeFacets.brands.map((b) => [b.name.toLowerCase(), b.count])
+    );
+    for (const selectedBrand of filters.brands) {
+      if (!names.some((n) => n.toLowerCase() === selectedBrand.toLowerCase())) {
+        names.push(selectedBrand);
+      }
+    }
     return names.map((name) => {
       const found = brands.find((b) => b.name.toLowerCase() === name.toLowerCase());
       return {
         id: name as BrandId,
         label: found?.labelFa ? `${found.labelFa} (${name})` : name,
+        count: countByName.get(name.toLowerCase()) ?? 0,
       };
     });
-  }, [useServerPagination, serverPageState.facets, filters.brands.length, brands, products]);
+  }, [activeFacets.brands, brands, filters.brands]);
 
   const visibleBrands = useMemo(() => {
     const q = brandSearch.trim().toLowerCase();
@@ -396,18 +527,55 @@ export const CatalogPage: React.FC = () => {
     [filters.attributeFilters]
   );
 
-  const visibleTechAttributes = useMemo(() => {
-    if (showAllTechSpecs || dynamicAttributes.length <= 5) {
-      return dynamicAttributes;
+  const contextualAttributes = useMemo(() => {
+    if (useServerPagination && serverPageState.facets?.attributes) {
+      const list = [...serverPageState.facets.attributes];
+      for (const [code, val] of activeAttributeEntries) {
+        if (!list.some((a) => a.code === code)) {
+          const def = dynamicAttributes.find((d) => d.code === code);
+          if (def) {
+            list.push({
+              id: def.id,
+              code: def.code,
+              nameFa: def.nameFa,
+              nameEn: def.nameEn,
+              dataType: def.dataType,
+              unit: def.unit,
+              sortOrder: def.sortOrder,
+              options: [{ value: val, label: val === 'true' ? 'دارد' : val, count: 0 }],
+            });
+          }
+        }
+      }
+      return list;
     }
-    const booleans = dynamicAttributes.filter((a) => a.dataType === 'boolean');
-    const nonBooleans = dynamicAttributes.filter((a) => a.dataType !== 'boolean');
-    const selectedNonBool = nonBooleans.slice(0, 4);
-    const activeExtra = nonBooleans
-      .slice(4)
+    return dynamicAttributes.map((d) => ({
+      id: d.id,
+      code: d.code,
+      nameFa: d.nameFa,
+      nameEn: d.nameEn,
+      dataType: d.dataType,
+      unit: d.unit,
+      sortOrder: d.sortOrder,
+      options: [],
+    }));
+  }, [
+    useServerPagination,
+    serverPageState.facets?.attributes,
+    activeAttributeEntries,
+    dynamicAttributes,
+  ]);
+
+  const visibleTechAttributes = useMemo(() => {
+    if (showAllTechSpecs || contextualAttributes.length <= 6) {
+      return contextualAttributes;
+    }
+    const base = contextualAttributes.slice(0, 6);
+    const activeExtra = contextualAttributes
+      .slice(6)
       .filter((a) => Boolean(filters.attributeFilters?.[a.code]?.trim()));
-    return [...selectedNonBool, ...booleans.slice(0, 1), ...activeExtra];
-  }, [dynamicAttributes, filters.attributeFilters, showAllTechSpecs]);
+    return [...base, ...activeExtra];
+  }, [contextualAttributes, filters.attributeFilters, showAllTechSpecs]);
 
   const hasActiveFilters =
     filters.category !== 'all' ||
@@ -474,7 +642,22 @@ export const CatalogPage: React.FC = () => {
         <div className="flex flex-col gap-1">
           <button
             type="button"
-            onClick={() => setFilters((p) => ({ ...p, category: 'all' }))}
+            onClick={() =>
+              setFilters((p) =>
+                p.category === 'all'
+                  ? p
+                  : {
+                      ...p,
+                      category: 'all',
+                      attributeFilters: {},
+                      storage: null,
+                      ram: null,
+                      colorId: null,
+                      minPrice: 0,
+                      maxPrice: Infinity,
+                    }
+              )
+            }
             className={`px-3 py-1.5 rounded-lg text-right text-xs font-medium transition-colors ${
               filters.category === 'all'
                 ? 'bg-[#1453D6] text-white'
@@ -489,7 +672,23 @@ export const CatalogPage: React.FC = () => {
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setFilters((p) => ({ ...p, category: cat.slug as CategoryId }))}
+                data-testid={`catalog-category-${cat.slug}`}
+                onClick={() =>
+                  setFilters((p) =>
+                    p.category === cat.slug
+                      ? p
+                      : {
+                          ...p,
+                          category: cat.slug as CategoryId,
+                          attributeFilters: {},
+                          storage: null,
+                          ram: null,
+                          colorId: null,
+                          minPrice: 0,
+                          maxPrice: Infinity,
+                        }
+                  )
+                }
                 style={{ paddingRight: `${12 + depth * 14}px` }}
                 className={`py-1.5 pl-3 rounded-lg text-right text-xs font-medium transition-colors flex items-center gap-1.5 ${
                   active
@@ -587,7 +786,7 @@ export const CatalogPage: React.FC = () => {
         <DualPriceRangeSlider
           min={0}
           max={catalogMaxPrice}
-          step={1_000_000}
+          step={priceSliderStep}
           minValue={sliderMinPrice}
           maxValue={sliderMaxPrice}
           onChange={(nextMin, nextMax) => {
@@ -680,65 +879,67 @@ export const CatalogPage: React.FC = () => {
       )}
 
       {/* Dynamic Available Color Swatches */}
-      <div className="space-y-2.5 border-t border-[#E4E8EE] pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-[#11161E]">رنگ بدنه</p>
-          {availableColors.length > 12 && (
-            <button
-              type="button"
-              onClick={() => setShowAllColors((prev) => !prev)}
-              className="text-[11px] font-medium text-[#1453D6] hover:underline"
-            >
-              {showAllColors
-                ? 'نمایش کمتر'
-                : `همه (${toPersianDigits(availableColors.length)})`}
-            </button>
-          )}
+      {(availableColors.length > 0 || productsLoading) && (
+        <div className="space-y-2.5 border-t border-[#E4E8EE] pt-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#11161E]">رنگ بدنه</p>
+            {availableColors.length > 12 && (
+              <button
+                type="button"
+                onClick={() => setShowAllColors((prev) => !prev)}
+                className="text-[11px] font-medium text-[#1453D6] hover:underline"
+              >
+                {showAllColors
+                  ? 'نمایش کمتر'
+                  : `همه (${toPersianDigits(availableColors.length)})`}
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5" data-testid="dynamic-color-filters">
+            {productsLoading && availableColors.length === 0 ? (
+              <>
+                <SkeletonBox className="h-7 w-20 rounded-lg" />
+                <SkeletonBox className="h-7 w-24 rounded-lg" />
+                <SkeletonBox className="h-7 w-16 rounded-lg" />
+              </>
+            ) : (
+              visibleColors.map((c) => {
+                const active = filters.colorId === c.label || filters.colorId === c.id;
+                return (
+                  <button
+                    key={`${c.label}-${c.id}`}
+                    type="button"
+                    title={`${c.label} (${toPersianDigits(c.count)} کالا)`}
+                    aria-label={c.label}
+                    onClick={() =>
+                      setFilters((p) => ({
+                        ...p,
+                        colorId:
+                          p.colorId === c.label || p.colorId === c.id ? null : c.label,
+                      }))
+                    }
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
+                      active
+                        ? 'border-[#1453D6] bg-[#EEF3FC] text-[#1453D6]'
+                        : 'border-[#E4E8EE] bg-white text-[#4A5464] hover:border-[#C5CEDB]'
+                    }`}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full border border-black/15 shrink-0"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    <span>{c.label}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-1.5" data-testid="dynamic-color-filters">
-          {productsLoading && availableColors.length === 0 ? (
-            <>
-              <SkeletonBox className="h-7 w-20 rounded-lg" />
-              <SkeletonBox className="h-7 w-24 rounded-lg" />
-              <SkeletonBox className="h-7 w-16 rounded-lg" />
-            </>
-          ) : (
-            visibleColors.map((c) => {
-              const active = filters.colorId === c.label || filters.colorId === c.id;
-              return (
-                <button
-                  key={`${c.label}-${c.id}`}
-                  type="button"
-                  title={`${c.label} (${toPersianDigits(c.count)} کالا)`}
-                  aria-label={c.label}
-                  onClick={() =>
-                    setFilters((p) => ({
-                      ...p,
-                      colorId:
-                        p.colorId === c.label || p.colorId === c.id ? null : c.label,
-                    }))
-                  }
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${
-                    active
-                      ? 'border-[#1453D6] bg-[#EEF3FC] text-[#1453D6]'
-                      : 'border-[#E4E8EE] bg-white text-[#4A5464] hover:border-[#C5CEDB]'
-                  }`}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full border border-black/15 shrink-0"
-                    style={{ backgroundColor: c.hex }}
-                  />
-                  <span>{c.label}</span>
-                </button>
-              );
-            })
-          )}
-        </div>
-      </div>
+      )}
 
-      {/* Dynamic Attribute Filters (EAV) - Compact Always-Visible 2-Column Grid */}
-      {dynamicAttributes.length > 0 && (
-        <div className="space-y-2.5 border-t border-[#E4E8EE] pt-4" data-testid="dynamic-attribute-filters">
+      {/* Dynamic Contextual Technical Attribute Filters */}
+      {contextualAttributes.length > 0 && (
+        <div className="space-y-3 border-t border-[#E4E8EE] pt-4" data-testid="dynamic-attribute-filters">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2">
               <span className="text-xs font-semibold text-[#11161E]">ویژگی‌های فنی</span>
@@ -748,7 +949,7 @@ export const CatalogPage: React.FC = () => {
                 </span>
               )}
             </span>
-            {dynamicAttributes.length > 5 && (
+            {contextualAttributes.length > 6 && (
               <button
                 type="button"
                 aria-expanded={showAllTechSpecs}
@@ -757,22 +958,30 @@ export const CatalogPage: React.FC = () => {
               >
                 {showAllTechSpecs
                   ? 'نمایش کمتر'
-                  : `همه (${toPersianDigits(dynamicAttributes.length)})`}
+                  : `همه (${toPersianDigits(contextualAttributes.length)})`}
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-2.5">
             {visibleTechAttributes.map((attr) => {
               const currentVal = filters.attributeFilters?.[attr.code] || '';
               if (attr.dataType === 'boolean') {
                 const isChecked = currentVal === 'true';
+                const boolCount = attr.options[0]?.count;
                 return (
                   <label
                     key={attr.id}
-                    className="col-span-2 flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[#F7F8FA] cursor-pointer text-[11px] font-medium text-[#11161E]"
+                    className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-[#F7F8FA] cursor-pointer text-[11px] font-medium text-[#11161E]"
                   >
-                    <span>{attr.nameFa}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>{attr.nameFa}</span>
+                      {typeof boolCount === 'number' && boolCount > 0 && (
+                        <span className="text-[10px] text-[#576071] tabular-nums-fa">
+                          ({toPersianDigits(boolCount)})
+                        </span>
+                      )}
+                    </span>
                     <input
                       type="checkbox"
                       data-testid={`attr-filter-${attr.code}`}
@@ -794,6 +1003,46 @@ export const CatalogPage: React.FC = () => {
                   </label>
                 );
               }
+
+              if (attr.options && attr.options.length > 0) {
+                return (
+                  <div key={attr.id} className="space-y-1.5" data-testid={`attr-filter-${attr.code}`}>
+                    <p className="text-[11px] font-medium text-[#4A5464]">{attr.nameFa}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {attr.options.slice(0, 8).map((opt) => {
+                        const isSelected = currentVal.trim().toLowerCase() === opt.value.trim().toLowerCase();
+                        return (
+                          <button
+                            key={`${attr.code}-${opt.value}`}
+                            type="button"
+                            data-testid={`attr-option-${attr.code}-${opt.value}`}
+                            title={`${opt.label} (${toPersianDigits(opt.count)} کالا)`}
+                            onClick={() => {
+                              setFilters((prev) => {
+                                const nextAttrs = { ...(prev.attributeFilters || {}) };
+                                if (isSelected) {
+                                  delete nextAttrs[attr.code];
+                                } else {
+                                  nextAttrs[attr.code] = opt.value;
+                                }
+                                return { ...prev, attributeFilters: nextAttrs };
+                              });
+                            }}
+                            className={`px-2 py-1 rounded-lg text-[11px] font-medium transition-colors tabular-nums-fa ${
+                              isSelected
+                                ? 'bg-[#1453D6] text-white'
+                                : 'bg-[#F1F3F6] text-[#4A5464] hover:bg-[#EAECEF] hover:text-[#11161E]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div key={attr.id} className="space-y-1">
                   <label
@@ -1111,9 +1360,13 @@ export const CatalogPage: React.FC = () => {
                 </button>
               )}
               {activeAttributeEntries.map(([code, val]) => {
-                const attrDef = dynamicAttributes.find((a) => a.code === code);
+                const facetAttr = contextualAttributes.find((a) => a.code === code);
+                const attrDef = facetAttr || dynamicAttributes.find((a) => a.code === code);
                 const label = attrDef?.nameFa || code;
-                const displayVal = val === 'true' ? 'دارد' : val;
+                const matchedOpt = facetAttr?.options?.find(
+                  (o) => o.value.trim().toLowerCase() === val.trim().toLowerCase()
+                );
+                const displayVal = val === 'true' ? 'دارد' : matchedOpt?.label || val;
                 return (
                   <button
                     key={`attr-pill-${code}`}
@@ -1169,69 +1422,93 @@ export const CatalogPage: React.FC = () => {
                 {displayItems.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
+                {serverPageState.loadingMore &&
+                  Array.from({ length: 3 }).map((_, idx) => (
+                    <div key={`scroll-skel-${idx}`} data-testid="catalog-scroll-loading">
+                      <ProductCardSkeleton />
+                    </div>
+                  ))}
               </div>
+
+              {canScrollLoadMore && (
+                <div
+                  ref={loadMoreSentinelRef}
+                  data-testid="catalog-scroll-sentinel"
+                  aria-hidden="true"
+                  className="h-4 w-full"
+                />
+              )}
 
               {(activeTotalPages > 1 || displayItems.length < totalMatchingCount) && (
                 <div
                   data-testid="catalog-pagination"
                   className="bg-white rounded-xl border border-[#E4E8EE] p-4 flex flex-col sm:flex-row items-center justify-between gap-4"
                 >
-                  <p className="text-xs font-medium text-[#4A5464] tabular-nums-fa">
-                    نمایش {toPersianDigits(displayItems.length)} از {toPersianDigits(totalMatchingCount)} کالا · صفحه{' '}
-                    {toPersianDigits(activePageNumber)} از {toPersianDigits(activeTotalPages)}
-                  </p>
+                  <div className="space-y-1 text-center sm:text-right">
+                    <p
+                      data-testid="catalog-pagination-summary"
+                      className="text-xs font-medium text-[#4A5464] tabular-nums-fa"
+                    >
+                      نمایش {toPersianDigits(displayItems.length)} از {toPersianDigits(totalMatchingCount)} کالا ·{' '}
+                      {activeEndPage > activeBasePage
+                        ? `صفحه ${toPersianDigits(activeBasePage)} تا ${toPersianDigits(activeEndPage)}`
+                        : `صفحه ${toPersianDigits(activePageNumber)}`}{' '}
+                      از {toPersianDigits(activeTotalPages)}
+                    </p>
+                    {activePagesLoaded >= MAX_SCROLL_PAGES && activeEndPage < activeTotalPages && (
+                      <p
+                        data-testid="catalog-scroll-limit-note"
+                        className="text-[11px] text-[#576071] tabular-nums-fa"
+                      >
+                        ۳ صفحه اول با اسکرول بارگذاری شد؛ برای ادامه صفحه بعدی را انتخاب کنید
+                      </p>
+                    )}
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {activePageNumber === 1 && displayItems.length < totalMatchingCount && (
-                      <button
-                        type="button"
-                        data-testid="catalog-load-more-btn"
-                        onClick={() => setExtraVisibleCount((prev) => prev + PAGE_SIZE)}
-                        className="h-9 px-4 rounded-lg bg-[#EEF3FC] hover:bg-[#1453D6] text-[#1453D6] hover:text-white text-xs font-semibold transition-colors"
-                      >
-                        نمایش {toPersianDigits(Math.min(PAGE_SIZE, totalMatchingCount - displayItems.length))} کالای بیشتر
-                      </button>
-                    )}
-
                     {activeTotalPages > 1 && (
                       <div className="flex flex-wrap items-center justify-center gap-1.5">
                         <button
                           type="button"
-                          disabled={activePageNumber <= 1}
+                          disabled={activeBasePage <= 1}
                           onClick={() => {
-                            setExtraVisibleCount(0);
-                            setCurrentPage((p) => Math.max(1, p - 1));
+                            setBasePage(Math.max(1, activeBasePage - 1));
                             window.scrollTo({ top: 140, behavior: 'smooth' });
                           }}
                           className="h-9 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] disabled:opacity-40 text-xs font-medium text-[#11161E]"
                         >
                           قبلی
                         </button>
-                        {Array.from({ length: activeTotalPages }, (_, i) => i + 1).map((pageNum) => (
-                          <button
-                            key={pageNum}
-                            type="button"
-                            data-testid={`catalog-page-${pageNum}`}
-                            onClick={() => {
-                              setExtraVisibleCount(0);
-                              setCurrentPage(pageNum);
-                              window.scrollTo({ top: 140, behavior: 'smooth' });
-                            }}
-                            className={`w-9 h-9 rounded-lg text-xs font-semibold tabular-nums-fa transition-colors ${
-                              activePageNumber === pageNum
-                                ? 'bg-[#1453D6] text-white'
-                                : 'bg-[#F7F8FA] text-[#4A5464] hover:bg-[#F1F3F6]'
-                            }`}
-                          >
-                            {toPersianDigits(pageNum)}
-                          </button>
-                        ))}
+                        {Array.from({ length: activeTotalPages }, (_, i) => i + 1).map((pageNum) => {
+                          const isCurrentEnd = activeEndPage === pageNum;
+                          const isInLoadedRange =
+                            pageNum >= activeBasePage && pageNum < activeEndPage;
+                          return (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              data-testid={`catalog-page-${pageNum}`}
+                              onClick={() => {
+                                setBasePage(pageNum);
+                                window.scrollTo({ top: 140, behavior: 'smooth' });
+                              }}
+                              className={`w-9 h-9 rounded-lg text-xs font-semibold tabular-nums-fa transition-colors ${
+                                isCurrentEnd
+                                  ? 'bg-[#1453D6] text-white'
+                                  : isInLoadedRange
+                                  ? 'bg-[#EEF3FC] text-[#1453D6] border border-[#1453D6]/25'
+                                  : 'bg-[#F7F8FA] text-[#4A5464] hover:bg-[#F1F3F6]'
+                              }`}
+                            >
+                              {toPersianDigits(pageNum)}
+                            </button>
+                          );
+                        })}
                         <button
                           type="button"
-                          disabled={activePageNumber >= activeTotalPages}
+                          disabled={activeEndPage >= activeTotalPages}
                           onClick={() => {
-                            setExtraVisibleCount(0);
-                            setCurrentPage((p) => Math.min(activeTotalPages, p + 1));
+                            setBasePage(Math.min(activeTotalPages, activeEndPage + 1));
                             window.scrollTo({ top: 140, behavior: 'smooth' });
                           }}
                           className="h-9 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] disabled:opacity-40 text-xs font-medium text-[#11161E]"

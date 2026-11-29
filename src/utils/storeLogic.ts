@@ -2,6 +2,8 @@ import type {
   BrandId,
   BrandItem,
   CartItem,
+  CatalogFacetAttribute,
+  CatalogFacets,
   CategoryItem,
   CheckoutFormData,
   ContactFormData,
@@ -387,6 +389,15 @@ export function filterAndSortProducts(
         if (!expected) continue;
         const match = attrs.find((a) => a.code.toLowerCase() === code.toLowerCase());
         if (!match) return false;
+        if (
+          match.dataType === 'number' &&
+          typeof match.valueNumber === 'number' &&
+          Number.isFinite(match.valueNumber) &&
+          /^\d+(?:\.\d+)?$/.test(expected)
+        ) {
+          if (match.valueNumber !== Number(expected)) return false;
+          continue;
+        }
         const valCandidates = [
           match.displayValue,
           match.valueText ?? '',
@@ -558,6 +569,166 @@ export function buildSearchSuggestions(
     products: matchedProducts,
     brands: matchedBrands,
     categories: matchedCategories,
+  };
+}
+
+export const CATALOG_PAGE_SIZE = 12;
+export const CATALOG_MAX_SCROLL_PAGES = 3;
+
+export function computeDynamicSliderMaxPrice(
+  facetMaxPrice: number | undefined,
+  fallbackMaxPrice: number = BASE_CATALOG_MAX_PRICE
+): number {
+  if (!facetMaxPrice || !Number.isFinite(facetMaxPrice) || facetMaxPrice <= 0) {
+    return fallbackMaxPrice;
+  }
+  if (facetMaxPrice <= 15_000_000) {
+    return Math.max(5_000_000, Math.ceil(facetMaxPrice / 1_000_000) * 1_000_000);
+  }
+  if (facetMaxPrice <= 50_000_000) {
+    return Math.ceil(facetMaxPrice / 5_000_000) * 5_000_000;
+  }
+  return Math.ceil(facetMaxPrice / 10_000_000) * 10_000_000;
+}
+
+export function canLazyLoadNextCatalogPage(params: {
+  currentEndPage: number;
+  totalPages: number;
+  pagesLoadedInBatch: number;
+  maxScrollPages?: number;
+  loading: boolean;
+  loadingMore: boolean;
+  ready: boolean;
+}): boolean {
+  const maxPages = params.maxScrollPages ?? CATALOG_MAX_SCROLL_PAGES;
+  if (!params.ready || params.loading || params.loadingMore) return false;
+  if (params.pagesLoadedInBatch >= maxPages) return false;
+  return params.currentEndPage < params.totalPages;
+}
+
+const CLIENT_STORAGE_RAM_CATEGORIES = new Set(['phones', 'flagship-phones', 'tablets']);
+
+export function buildCatalogFacetsClient(
+  products: Product[],
+  filters: FilterState,
+  categories: CategoryItem[] = []
+): CatalogFacets {
+  const brandSource = filterAndSortProducts(products, { ...filters, brands: [] }, categories);
+  const colorSource = filterAndSortProducts(products, { ...filters, colorId: null }, categories);
+  const storageSource = filterAndSortProducts(products, { ...filters, storage: null }, categories);
+  const ramSource = filterAndSortProducts(products, { ...filters, ram: null }, categories);
+  const priceSource = filterAndSortProducts(
+    products,
+    { ...filters, minPrice: 0, maxPrice: Infinity },
+    categories
+  );
+
+  const brandMap = new Map<string, { name: string; count: number }>();
+  for (const p of brandSource) {
+    const name = String(p.brand || '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const existing = brandMap.get(key);
+    if (existing) existing.count += 1;
+    else brandMap.set(key, { name, count: 1 });
+  }
+
+  const eligibleStorageProds = storageSource.filter((p) =>
+    CLIENT_STORAGE_RAM_CATEGORIES.has(String(p.category || '').trim().toLowerCase())
+  );
+  const eligibleRamProds = ramSource.filter((p) =>
+    CLIENT_STORAGE_RAM_CATEGORIES.has(String(p.category || '').trim().toLowerCase())
+  );
+
+  let minPrice = Infinity;
+  let maxPrice = 0;
+  for (const p of priceSource) {
+    if (Number.isFinite(p.price) && p.price > 0) {
+      if (p.price < minPrice) minPrice = p.price;
+      if (p.price > maxPrice) maxPrice = p.price;
+    }
+  }
+
+  // Contextual attribute facets built disjunctively per attribute code
+  const seenAttrMeta = new Map<
+    string,
+    { id: string; code: string; nameFa: string; nameEn: string; dataType: CatalogFacetAttribute['dataType']; unit?: string | null }
+  >();
+  for (const p of filterAndSortProducts(
+    products,
+    { ...filters, attributeFilters: undefined },
+    categories
+  )) {
+    for (const av of p.attributeValues ?? []) {
+      if (!seenAttrMeta.has(av.code)) {
+        seenAttrMeta.set(av.code, {
+          id: av.attributeId || av.code,
+          code: av.code,
+          nameFa: av.nameFa || av.code,
+          nameEn: av.nameEn || av.code,
+          dataType: (av.dataType as CatalogFacetAttribute['dataType']) || 'text',
+          unit: null,
+        });
+      }
+    }
+  }
+
+  const attributes: CatalogFacetAttribute[] = [];
+  let attrIdx = 0;
+  for (const meta of seenAttrMeta.values()) {
+    attrIdx += 1;
+    const nextAttrFilters = { ...(filters.attributeFilters || {}) };
+    delete nextAttrFilters[meta.code];
+    const source = filterAndSortProducts(
+      products,
+      { ...filters, attributeFilters: nextAttrFilters },
+      categories
+    );
+    const optCounts = new Map<string, { value: string; label: string; count: number }>();
+    for (const p of source) {
+      const av = p.attributeValues?.find((x) => x.code === meta.code);
+      if (!av) continue;
+      let rawVal = '';
+      if (meta.dataType === 'boolean') {
+        if (av.valueBoolean !== undefined && av.valueBoolean !== null) {
+          rawVal = String(av.valueBoolean);
+        }
+      } else if (meta.dataType === 'number') {
+        if (av.valueNumber !== undefined && av.valueNumber !== null && Number.isFinite(av.valueNumber)) {
+          rawVal = String(av.valueNumber);
+        }
+      } else {
+        rawVal = String(av.valueText ?? av.displayValue ?? '').trim();
+      }
+      if (!rawVal) continue;
+      const label = av.displayValue || (meta.dataType === 'boolean' ? (rawVal === 'true' ? 'دارد' : 'ندارد') : rawVal);
+      const existing = optCounts.get(rawVal);
+      if (existing) existing.count += 1;
+      else optCounts.set(rawVal, { value: rawVal, label, count: 1 });
+    }
+    if (optCounts.size === 0) continue;
+    attributes.push({
+      id: meta.id,
+      code: meta.code,
+      nameFa: meta.nameFa,
+      nameEn: meta.nameEn,
+      dataType: meta.dataType,
+      unit: meta.unit,
+      sortOrder: attrIdx,
+      options: [...optCounts.values()].sort((a, b) =>
+        meta.dataType === 'number' ? Number(a.value) - Number(b.value) : b.count - a.count
+      ),
+    });
+  }
+
+  return {
+    brands: [...brandMap.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    colors: extractAvailableColors(colorSource),
+    storages: extractAvailableStorageOptions(eligibleStorageProds),
+    rams: extractAvailableRamOptions(eligibleRamProds),
+    minPrice: Number.isFinite(minPrice) ? minPrice : 0,
+    maxPrice,
+    attributes,
   };
 }
 

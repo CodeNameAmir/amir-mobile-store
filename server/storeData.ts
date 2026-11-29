@@ -407,6 +407,23 @@ export interface CatalogFacetColorDTO {
   count: number;
 }
 
+export interface CatalogFacetAttributeOptionDTO {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface CatalogFacetAttributeDTO {
+  id: string;
+  code: string;
+  nameFa: string;
+  nameEn: string;
+  dataType: AttributeDataType;
+  unit?: string | null;
+  sortOrder: number;
+  options: CatalogFacetAttributeOptionDTO[];
+}
+
 export interface CatalogFacetsDTO {
   brands: CatalogFacetBrandDTO[];
   colors: CatalogFacetColorDTO[];
@@ -414,6 +431,7 @@ export interface CatalogFacetsDTO {
   rams: string[];
   minPrice: number;
   maxPrice: number;
+  attributes?: CatalogFacetAttributeDTO[];
 }
 
 export interface AdminAuditLogDTO {
@@ -1494,13 +1512,83 @@ export const DEFAULT_DEV_ATTRIBUTES: AttributeDefinitionDTO[] = [
   { id: 'attr-refresh-rate', code: 'refresh_rate', nameFa: 'نرخ نوسازی نمایشگر', nameEn: 'Refresh Rate', dataType: 'number', unit: 'Hz', isFilterable: true, sortOrder: 2, categoryIds: ['phones', 'flagship-phones', 'tablets'] },
   { id: 'attr-chipset', code: 'chipset', nameFa: 'تراشه مرکزی', nameEn: 'Chipset', dataType: 'text', unit: null, isFilterable: true, sortOrder: 3, categoryIds: ['phones', 'flagship-phones', 'tablets'] },
   { id: 'attr-main-cam', code: 'main_camera_mp', nameFa: 'رزولوشن دوربین اصلی', nameEn: 'Main Camera', dataType: 'number', unit: 'مگاپیکسل', isFilterable: true, sortOrder: 4, categoryIds: ['phones', 'flagship-phones'] },
-  { id: 'attr-battery', code: 'battery_mah', nameFa: 'ظرفیت باتری', nameEn: 'Battery Capacity', dataType: 'number', unit: 'میلی‌آمپر', isFilterable: true, sortOrder: 5, categoryIds: ['phones', 'flagship-phones'] },
-  { id: 'attr-fast-charge', code: 'fast_charge_w', nameFa: 'توان شارژ سریع', nameEn: 'Fast Charging', dataType: 'number', unit: 'وات', isFilterable: true, sortOrder: 6, categoryIds: ['phones', 'flagship-phones', 'chargers'] },
+  { id: 'attr-battery', code: 'battery_mah', nameFa: 'ظرفیت باتری', nameEn: 'Battery Capacity', dataType: 'number', unit: 'میلی‌آمپر', isFilterable: true, sortOrder: 5, categoryIds: ['phones', 'flagship-phones', 'tablets'] },
+  { id: 'attr-fast-charge', code: 'fast_charge_w', nameFa: 'توان شارژ سریع', nameEn: 'Fast Charging', dataType: 'number', unit: 'وات', isFilterable: true, sortOrder: 6, categoryIds: ['phones', 'flagship-phones', 'tablets'] },
   { id: 'attr-5g', code: 'network_5g', nameFa: 'پشتیبانی از شبکه 5G', nameEn: '5G Support', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 7, categoryIds: ['phones', 'flagship-phones'] },
   { id: 'attr-sim', code: 'sim_type', nameFa: 'نوع سیم‌کارت', nameEn: 'SIM Configuration', dataType: 'select', unit: null, isFilterable: true, sortOrder: 8, categoryIds: ['phones', 'flagship-phones'] },
   { id: 'attr-os', code: 'os', nameFa: 'سیستم‌عامل', nameEn: 'Operating System', dataType: 'select', unit: null, isFilterable: true, sortOrder: 9, categoryIds: ['phones', 'flagship-phones', 'tablets'] },
-  { id: 'attr-ip', code: 'water_resistance', nameFa: 'گواهی مقاومت در برابر آب', nameEn: 'Water Resistance', dataType: 'text', unit: null, isFilterable: false, sortOrder: 10, categoryIds: ['phones', 'flagship-phones', 'smartwatches'] },
+  { id: 'attr-ip', code: 'water_resistance', nameFa: 'مقاومت در برابر آب و گردوغبار', nameEn: 'Water Resistance', dataType: 'select', unit: null, isFilterable: true, sortOrder: 10, categoryIds: ['phones', 'flagship-phones', 'smartwatches', 'audio'] },
+  // Smartwatches
+  { id: 'attr-watch-case-size', code: 'watch_case_size', nameFa: 'سایز قاب ساعت', nameEn: 'Case Size', dataType: 'select', unit: null, isFilterable: true, sortOrder: 11, categoryIds: ['smartwatches'] },
+  { id: 'attr-watch-display', code: 'watch_display_type', nameFa: 'نوع نمایشگر', nameEn: 'Watch Display Type', dataType: 'select', unit: null, isFilterable: true, sortOrder: 12, categoryIds: ['smartwatches'] },
+  { id: 'attr-watch-os', code: 'watch_os', nameFa: 'سیستم‌عامل ساعت', nameEn: 'Watch OS', dataType: 'select', unit: null, isFilterable: true, sortOrder: 13, categoryIds: ['smartwatches'] },
+  { id: 'attr-watch-bt-call', code: 'bluetooth_calling', nameFa: 'قابلیت مکالمه بلوتوثی', nameEn: 'Bluetooth Calling', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 14, categoryIds: ['smartwatches'] },
+  { id: 'attr-watch-gps', code: 'gps_support', nameFa: 'مسیریاب GPS داخلی', nameEn: 'Built-in GPS', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 15, categoryIds: ['smartwatches'] },
+  { id: 'attr-watch-ecg', code: 'health_ecg', nameFa: 'سنسور ECG و فشار خون', nameEn: 'ECG & Blood Pressure', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 16, categoryIds: ['smartwatches'] },
+  { id: 'attr-watch-aod', code: 'always_on_display', nameFa: 'صفحه همیشه روشن (AOD)', nameEn: 'Always-on Display', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 17, categoryIds: ['smartwatches'] },
+  // Audio
+  { id: 'attr-audio-anc', code: 'anc_support', nameFa: 'حذف نویز فعال (ANC)', nameEn: 'Active Noise Cancellation', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 20, categoryIds: ['audio'] },
+  { id: 'attr-audio-transp', code: 'transparency_mode', nameFa: 'پخش صدای محیطی', nameEn: 'Transparency Mode', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 21, categoryIds: ['audio'] },
+  { id: 'attr-audio-bt', code: 'bluetooth_version', nameFa: 'نسخه بلوتوث', nameEn: 'Bluetooth Version', dataType: 'select', unit: null, isFilterable: true, sortOrder: 22, categoryIds: ['audio'] },
+  { id: 'attr-audio-multi', code: 'multipoint_connect', nameFa: 'اتصال همزمان چند دستگاه', nameEn: 'Multipoint Connection', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 23, categoryIds: ['audio'] },
+  // Chargers & Powerbanks
+  { id: 'attr-chg-cap', code: 'powerbank_capacity_mah', nameFa: 'ظرفیت پاوربانک', nameEn: 'Powerbank Capacity', dataType: 'select', unit: null, isFilterable: true, sortOrder: 30, categoryIds: ['chargers'] },
+  { id: 'attr-chg-watt', code: 'output_power_w', nameFa: 'توان خروجی', nameEn: 'Output Power', dataType: 'select', unit: null, isFilterable: true, sortOrder: 31, categoryIds: ['chargers'] },
+  { id: 'attr-chg-cable', code: 'builtin_cable', nameFa: 'دارای کابل متصل داخلی', nameEn: 'Built-in Cable', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 32, categoryIds: ['chargers'] },
+  { id: 'attr-chg-disp', code: 'digital_display', nameFa: 'نمایشگر دیجیتال شارژ', nameEn: 'Digital Display', dataType: 'boolean', unit: null, isFilterable: true, sortOrder: 33, categoryIds: ['chargers'] },
 ];
+
+export function mergeDefaultAttributeDefinitions(
+  dbAttributes: AttributeDefinitionDTO[],
+  categoryId?: string
+): AttributeDefinitionDTO[] {
+  const defaultByCode = new Map(DEFAULT_DEV_ATTRIBUTES.map((d) => [d.code.toLowerCase(), d]));
+  const seenCodes = new Set<string>();
+  const merged: AttributeDefinitionDTO[] = [];
+
+  for (const attr of dbAttributes) {
+    const codeKey = attr.code.toLowerCase();
+    seenCodes.add(codeKey);
+    const builtIn = defaultByCode.get(codeKey);
+    if (builtIn) {
+      const mergedCats = Array.from(
+        new Set([...(attr.categoryIds || []), ...(builtIn.categoryIds || [])])
+      );
+      merged.push({
+        ...attr,
+        isFilterable: builtIn.code === 'water_resistance' ? true : attr.isFilterable,
+        categoryIds: mergedCats,
+      });
+    } else {
+      merged.push({
+        ...attr,
+        categoryIds: attr.categoryIds ? [...attr.categoryIds] : [],
+      });
+    }
+  }
+
+  for (const builtIn of DEFAULT_DEV_ATTRIBUTES) {
+    if (!seenCodes.has(builtIn.code.toLowerCase())) {
+      merged.push({
+        ...builtIn,
+        categoryIds: builtIn.categoryIds ? [...builtIn.categoryIds] : [],
+      });
+    }
+  }
+
+  merged.sort((a, b) => a.sortOrder - b.sortOrder);
+
+  if (categoryId && categoryId.trim()) {
+    const cleanCat = categoryId.trim().toLowerCase();
+    return merged.filter(
+      (a) =>
+        !a.categoryIds ||
+        a.categoryIds.length === 0 ||
+        a.categoryIds.some((c) => c.toLowerCase() === cleanCat)
+    );
+  }
+  return merged;
+}
 
 export const DEFAULT_DEV_WAREHOUSES: WarehouseDTO[] = [
   {
@@ -2050,6 +2138,8 @@ export interface ProductQueryParams {
   colorId?: string;
   attributes?: Record<string, string>;
   productAttributesMap?: Map<string, ProductAttributeValueDTO[]>;
+  includeAttributes?: boolean;
+  allAttributes?: AttributeDefinitionDTO[];
   sort?: string;
   categories?: CategoryDTO[];
 }
@@ -2064,6 +2154,14 @@ function matchesServerAttributeFilter(
   if (!productAttrs || productAttrs.length === 0) return false;
   const match = productAttrs.find((a) => a.code.toLowerCase() === code.toLowerCase());
   if (!match) return false;
+  if (
+    match.dataType === 'number' &&
+    typeof match.valueNumber === 'number' &&
+    Number.isFinite(match.valueNumber) &&
+    /^\d+(?:\.\d+)?$/.test(expected)
+  ) {
+    return match.valueNumber === Number(expected);
+  }
   const candidates = [
     match.displayValue,
     match.valueText ?? '',
@@ -2260,20 +2358,266 @@ function normalizeColorLabelServer(raw?: string | null): string {
     .trim();
 }
 
-export function buildCatalogFacetsServer(products: ProductDTO[]): CatalogFacetsDTO {
-  const brandCounts = new Map<string, { name: string; count: number }>();
-  const colorCounts = new Map<string, CatalogFacetColorDTO>();
-  const storageMap = new Map<string, { label: string; gbScore: number }>();
-  const ramMap = new Map<string, { label: string; gbScore: number }>();
-  let minPrice = Infinity;
-  let maxPrice = 0;
+function toPersianDigitsServer(input: number | string): string {
+  const digits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+  return String(input).replace(/\d/g, (d) => digits[Number(d)] ?? d);
+}
 
-  for (const p of products) {
-    if (Number.isFinite(p.price) && p.price > 0) {
-      if (p.price < minPrice) minPrice = p.price;
-      if (p.price > maxPrice) maxPrice = p.price;
+function deriveRawProductSpecMap(product: ProductDTO): Record<string, { valueText?: string | null; valueNumber?: number | null; valueBoolean?: boolean | null }> {
+  const out: Record<string, { valueText?: string | null; valueNumber?: number | null; valueBoolean?: boolean | null }> = {};
+  const cat = String(product.category || '').trim().toLowerCase();
+  const customText = (product.customSpecs || []).map((c) => `${c.label} ${c.value}`).join(' ');
+  const specs = product.specs || ({} as ProductSpecsDTO);
+  const fullText = toEnglishDigitsServer(
+    `${product.nameFa} ${product.nameEn} ${specs.display || ''} ${specs.displayDetails || ''} ${specs.chipset || ''} ${specs.chipsetDetails || ''} ${specs.camera || ''} ${specs.cameraDetails || ''} ${specs.battery || ''} ${specs.batteryDetails || ''} ${specs.storageDefault || ''} ${specs.ram || ''} ${specs.os || ''} ${customText}`
+  );
+  const fullLower = fullText.toLowerCase();
+
+  // Water resistance (phones, smartwatches, audio)
+  if (/10\s*atm|عمق\s*100\s*متر|تا\s*100\s*متر/i.test(fullLower)) {
+    out.water_resistance = { valueText: '10ATM (۱۰۰ متر)' };
+  } else if (/5\s*atm|iso\s*22810|عمق\s*50\s*متر|تا\s*50\s*متر/i.test(fullLower)) {
+    out.water_resistance = { valueText: '5ATM (۵۰ متر)' };
+  } else if (/ip68/i.test(fullLower)) {
+    out.water_resistance = { valueText: 'IP68' };
+  } else if (/ip64/i.test(fullLower)) {
+    out.water_resistance = { valueText: 'IP64' };
+  } else if (/ip57/i.test(fullLower)) {
+    out.water_resistance = { valueText: 'IP57' };
+  } else if (/ip55/i.test(fullLower)) {
+    out.water_resistance = { valueText: 'IP55' };
+  } else if (/ipx5/i.test(fullLower)) {
+    out.water_resistance = { valueText: 'IPX5' };
+  } else if (/ipx4/i.test(fullLower)) {
+    out.water_resistance = { valueText: 'IPX4' };
+  } else if (/مقاوم در برابر آب و گردوغبار|مقاوم در برابر رطوبت و عرق|مقاوم در برابر آب و تعریق|مقاوم در برابر آب/i.test(fullLower)) {
+    out.water_resistance = { valueText: 'مقاوم در برابر رطوبت و آب' };
+  }
+
+  if (cat === 'smartwatches') {
+    const sizeSources = toEnglishDigitsServer(
+      `${product.nameFa} ${product.nameEn} ${specs.storageDefault || ''} ${specs.display || ''} ${specs.displayDetails || ''} ${customText}`
+    );
+    const mmMatch = sizeSources.match(/(?:^|\D)(38|40|41|42|44|45|46|47|49)\s*(?:میلی\s*متر|میلی‌متر|mm)/i);
+    const dimMatch = sizeSources.match(/(?:^|\D)(40|42|44|46|47|49)(?:\.\d+)?\s*[×x]\s*\d{2}/i);
+    const caseMm = mmMatch?.[1] || dimMatch?.[1];
+    if (caseMm) {
+      out.watch_case_size = { valueText: `${toPersianDigitsServer(caseMm)} میلی‌متر` };
     }
 
+    const dispText = toEnglishDigitsServer(`${specs.display || ''} ${specs.displayDetails || ''}`);
+    if (/super\s*amoled/i.test(dispText)) {
+      out.watch_display_type = { valueText: 'Super AMOLED' };
+    } else if (/retina\s*oled|ltpo\d*\s*oled/i.test(dispText)) {
+      out.watch_display_type = { valueText: 'Retina / LTPO OLED' };
+    } else if (/amoled/i.test(dispText)) {
+      out.watch_display_type = { valueText: 'AMOLED' };
+    } else if (/oled/i.test(dispText)) {
+      out.watch_display_type = { valueText: 'OLED' };
+    } else if (/lcd/i.test(dispText)) {
+      out.watch_display_type = { valueText: 'LCD' };
+    }
+
+    const osText = `${specs.os || ''} ${specs.chipset || ''} ${product.brand || ''}`.toLowerCase();
+    if (/watchos/i.test(osText) || product.brand.toLowerCase() === 'apple') {
+      out.watch_os = { valueText: 'watchOS' };
+    } else if (/wear\s*os|wearos/i.test(osText) || product.brand.toLowerCase() === 'samsung') {
+      out.watch_os = { valueText: 'WearOS' };
+    } else if (/hyperos/i.test(osText) || product.brand.toLowerCase() === 'xiaomi') {
+      out.watch_os = { valueText: 'HyperOS' };
+    }
+
+    if (/مکالمه\s*(?:از\s*طریق\s*)?بلوتوث|اسپیکر\s*(?:و\s*)?میکروفون|میکروفون\s*و\s*اسپیکر/.test(fullLower)) {
+      out.bluetooth_calling = { valueBoolean: true };
+    }
+    if (/\bgps\b|glonass|galileo|مسیریاب/i.test(fullLower)) {
+      out.gps_support = { valueBoolean: true };
+    }
+    if (/\becg\b|فشار\s*خون|نوار\s*قلب/i.test(fullLower)) {
+      out.health_ecg = { valueBoolean: true };
+    }
+    if (/always[\s-]*on|همیشه\s*روشن/i.test(fullLower)) {
+      out.always_on_display = { valueBoolean: true };
+    }
+    return out;
+  }
+
+  if (cat === 'audio') {
+    const noAnc = /(?:فاقد|بدون)\s*(?:قابلیت\s*)?نویز\s*کنسلینگ/.test(fullLower);
+    if (!noAnc && (/\banc\b|نویز\s*کنسلینگ\s*فعال|حذف\s*نویز\s*فعال/i.test(fullLower))) {
+      out.anc_support = { valueBoolean: true };
+    }
+    if (/transparency|صدای\s*محیطی/i.test(fullLower)) {
+      out.transparency_mode = { valueBoolean: true };
+    }
+    const btMatch = fullText.match(/بلوتوث\s*(?:نسخه\s*)?(5\.\d)/i) || fullText.match(/bluetooth\s*(5\.\d)/i);
+    if (btMatch?.[1]) {
+      out.bluetooth_version = { valueText: `بلوتوث ${toPersianDigitsServer(btMatch[1])}` };
+    }
+    if (/چند\s*دستگاه|multipoint|دو\s*دستگاه\s*همزمان/i.test(fullLower)) {
+      out.multipoint_connect = { valueBoolean: true };
+    }
+    return out;
+  }
+
+  if (cat === 'chargers') {
+    const capMatch = toEnglishDigitsServer(`${specs.battery || ''} ${specs.storageDefault || ''} ${product.nameFa}`)
+      .replace(/[,٬]/g, '')
+      .match(/(\d{4,5})\s*میلی\s*آمپر/);
+    if (capMatch?.[1]) {
+      out.powerbank_capacity_mah = { valueText: `${toPersianDigitsServer(capMatch[1])} میلی‌آمپر` };
+    }
+    const wattSource = toEnglishDigitsServer(`${product.nameFa} ${specs.batteryDetails || ''} ${specs.ram || ''} ${customText}`);
+    const wattMatch = wattSource.match(/(\d+(?:\.\d+)?)\s*(?:وات|w\b)/i);
+    if (wattMatch?.[1]) {
+      out.output_power_w = { valueText: `${toPersianDigitsServer(wattMatch[1])} وات` };
+    }
+    if (/کابل\s*متصل|کابل\s*داخلی|integrated\s*cable/i.test(fullLower)) {
+      out.builtin_cable = { valueBoolean: true };
+    }
+    if (/نمایشگر\s*عددی|نمایشگر\s*دیجیتال/i.test(fullLower)) {
+      out.digital_display = { valueBoolean: true };
+    }
+    return out;
+  }
+
+  if (cat === 'phones' || cat === 'flagship-phones' || cat === 'tablets') {
+    const screenMatch = toEnglishDigitsServer(specs.display || '').match(/(\d+(?:\.\d+)?)\s*اینچ/);
+    if (screenMatch?.[1]) {
+      out.screen_size = { valueNumber: Number(screenMatch[1]) };
+    }
+    const hzMatch = toEnglishDigitsServer(`${specs.display || ''} ${specs.displayDetails || ''}`).match(/(\d{2,3})\s*hz/i);
+    if (hzMatch?.[1]) {
+      out.refresh_rate = { valueNumber: Number(hzMatch[1]) };
+    }
+    if (specs.chipset && specs.chipset.trim()) {
+      out.chipset = { valueText: specs.chipset.trim() };
+    }
+    const camMatch = toEnglishDigitsServer(specs.camera || '').match(/(\d+)\s*(?:مگاپیکسل|mp)/i);
+    if (camMatch?.[1]) {
+      out.main_camera_mp = { valueNumber: Number(camMatch[1]) };
+    }
+    const batMatch = toEnglishDigitsServer(specs.battery || '').replace(/[,٬]/g, '').match(/(\d{3,5})\s*میلی/);
+    if (batMatch?.[1]) {
+      out.battery_mah = { valueNumber: Number(batMatch[1]) };
+    }
+    const chgMatch = toEnglishDigitsServer(specs.batteryDetails || '').match(/(\d+)\s*وات/);
+    if (chgMatch?.[1]) {
+      out.fast_charge_w = { valueNumber: Number(chgMatch[1]) };
+    }
+    if (/\b5g\b/i.test(fullLower)) {
+      out.network_5g = { valueBoolean: true };
+    }
+    if (/دو\s*سیم/i.test(fullLower)) {
+      out.sim_type = { valueText: /esim/i.test(fullLower) ? 'دو سیم‌کارت + eSIM' : 'دو سیم‌کارت' };
+    }
+    const osRaw = String(specs.os || '').trim();
+    if (osRaw) {
+      if (/ios/i.test(osRaw)) out.os = { valueText: 'iOS' };
+      else if (/ipados/i.test(osRaw)) out.os = { valueText: 'iPadOS' };
+      else if (/hyperos/i.test(osRaw) && !/android/i.test(osRaw)) out.os = { valueText: 'HyperOS' };
+      else if (/android/i.test(osRaw)) out.os = { valueText: 'Android' };
+      else if (/emui/i.test(osRaw)) out.os = { valueText: 'EMUI' };
+      else out.os = { valueText: osRaw };
+    }
+  }
+
+  return out;
+}
+
+export function deriveProductAttributeValues(
+  product: ProductDTO,
+  defs: AttributeDefinitionDTO[],
+  existing: ProductAttributeValueDTO[] = []
+): ProductAttributeValueDTO[] {
+  const merged = [...existing];
+  const presentCodes = new Set(existing.map((a) => a.code.toLowerCase()));
+  const rawMap = deriveRawProductSpecMap(product);
+  const prodCat = String(product.category || '').trim().toLowerCase();
+
+  for (const def of defs) {
+    const codeKey = def.code.toLowerCase();
+    if (presentCodes.has(codeKey)) continue;
+    if (def.categoryIds && def.categoryIds.length > 0 && !def.categoryIds.some((c) => c.toLowerCase() === prodCat)) {
+      continue;
+    }
+    const derived = rawMap[def.code];
+    if (!derived) continue;
+    merged.push({
+      productId: product.id,
+      attributeId: def.id,
+      code: def.code,
+      nameFa: def.nameFa,
+      nameEn: def.nameEn,
+      dataType: def.dataType,
+      unit: def.unit,
+      valueText: derived.valueText ?? null,
+      valueNumber: derived.valueNumber ?? null,
+      valueBoolean: derived.valueBoolean ?? null,
+      displayValue: formatAttributeDisplayValue(def, derived),
+    });
+    presentCodes.add(codeKey);
+  }
+
+  const sortOrderByCode = new Map(defs.map((d) => [d.code.toLowerCase(), d.sortOrder]));
+  merged.sort((a, b) => (sortOrderByCode.get(a.code.toLowerCase()) ?? 99) - (sortOrderByCode.get(b.code.toLowerCase()) ?? 99));
+  return merged;
+}
+
+const STORAGE_RAM_ELIGIBLE_CATEGORIES = new Set(['phones', 'flagship-phones', 'tablets']);
+
+function getAttrFilterOption(
+  val: ProductAttributeValueDTO
+): { value: string; label: string } | null {
+  if (val.dataType === 'boolean') {
+    if (val.valueBoolean === true) {
+      return { value: 'true', label: 'دارد' };
+    }
+    return null;
+  }
+  if (val.dataType === 'number' && typeof val.valueNumber === 'number' && Number.isFinite(val.valueNumber)) {
+    const valueStr = String(val.valueNumber);
+    const labelStr = val.displayValue && val.displayValue !== '—' ? val.displayValue : toPersianDigitsServer(valueStr);
+    return { value: valueStr, label: labelStr };
+  }
+  const text = String(val.valueText ?? '').trim();
+  if (!text) return null;
+  return {
+    value: text,
+    label: val.displayValue && val.displayValue !== '—' ? val.displayValue : text,
+  };
+}
+
+export function buildCatalogFacetsServer(
+  products: ProductDTO[],
+  options?: {
+    allProducts?: ProductDTO[];
+    query?: ProductQueryParams;
+    attributes?: AttributeDefinitionDTO[];
+  }
+): CatalogFacetsDTO {
+  const allProducts = options?.allProducts;
+  const query = options?.query;
+  const canCrossFilter = Boolean(allProducts && query);
+
+  const brandSource = canCrossFilter
+    ? filterAndSortProducts(allProducts!, { ...query!, brand: undefined })
+    : products;
+  const colorSource = canCrossFilter
+    ? filterAndSortProducts(allProducts!, { ...query!, colorId: undefined })
+    : products;
+  const storageSource = canCrossFilter
+    ? filterAndSortProducts(allProducts!, { ...query!, storage: undefined })
+    : products;
+  const ramSource = canCrossFilter
+    ? filterAndSortProducts(allProducts!, { ...query!, ram: undefined })
+    : products;
+  const priceSource = canCrossFilter
+    ? filterAndSortProducts(allProducts!, { ...query!, minPrice: undefined, maxPrice: undefined })
+    : products;
+
+  const brandCounts = new Map<string, { name: string; count: number }>();
+  for (const p of brandSource) {
     const brandName = String(p.brand || '').trim();
     if (brandName) {
       const key = brandName.toLowerCase();
@@ -2281,7 +2625,10 @@ export function buildCatalogFacetsServer(products: ProductDTO[]): CatalogFacetsD
       if (prev) prev.count += 1;
       else brandCounts.set(key, { name: brandName, count: 1 });
     }
+  }
 
+  const colorCounts = new Map<string, CatalogFacetColorDTO>();
+  for (const p of colorSource) {
     const seenColors = new Set<string>();
     for (const c of p.colors || []) {
       const cleanLabel = normalizeColorLabelServer(c.name) || String(c.id || c.hex || '').trim();
@@ -2299,7 +2646,13 @@ export function buildCatalogFacetsServer(products: ProductDTO[]): CatalogFacetsD
         });
       }
     }
+  }
 
+  const storageMap = new Map<string, { label: string; gbScore: number }>();
+  for (const p of storageSource) {
+    if (!STORAGE_RAM_ELIGIBLE_CATEGORIES.has(String(p.category || '').trim().toLowerCase())) {
+      continue;
+    }
     const registerStorage = (raw?: string | null) => {
       const label = String(raw || '').trim();
       if (!label || label === 'ندارد' || label === '-' || label === '—') return;
@@ -2317,7 +2670,13 @@ export function buildCatalogFacetsServer(products: ProductDTO[]): CatalogFacetsD
     registerStorage(p.specs?.storageDefault);
     for (const s of p.storageOptions || []) registerStorage(s.label);
     for (const v of p.variants || []) registerStorage(v.storage);
+  }
 
+  const ramMap = new Map<string, { label: string; gbScore: number }>();
+  for (const p of ramSource) {
+    if (!STORAGE_RAM_ELIGIBLE_CATEGORIES.has(String(p.category || '').trim().toLowerCase())) {
+      continue;
+    }
     const registerRam = (raw?: string | null) => {
       const label = String(raw || '').trim();
       if (!label || label === 'ندارد' || label === '-' || label === '—') return;
@@ -2335,6 +2694,89 @@ export function buildCatalogFacetsServer(products: ProductDTO[]): CatalogFacetsD
     for (const v of p.variants || []) registerRam(v.ram);
   }
 
+  let minPrice = Infinity;
+  let maxPrice = 0;
+  for (const p of priceSource) {
+    if (Number.isFinite(p.price) && p.price > 0) {
+      if (p.price < minPrice) minPrice = p.price;
+      if (p.price > maxPrice) maxPrice = p.price;
+    }
+  }
+
+  const attributeFacets: CatalogFacetAttributeDTO[] = [];
+  if (options?.attributes && options.attributes.length > 0) {
+    const cleanCat = String(query?.category || '').trim().toLowerCase();
+    const allowedCatIds =
+      cleanCat && cleanCat !== 'all' && cleanCat !== 'offers'
+        ? getDescendantCategoryIdsServer(query?.categories ?? DEFAULT_DEV_CATEGORIES, cleanCat)
+        : null;
+
+    const candidateAttrs = options.attributes
+      .filter((a) => a.isFilterable !== false)
+      .filter((a) => {
+        if (!allowedCatIds) return true;
+        if (!a.categoryIds || a.categoryIds.length === 0) return true;
+        return a.categoryIds.some((c) => allowedCatIds.has(c.toLowerCase()));
+      })
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
+    for (const def of candidateAttrs) {
+      let attrSource = products;
+      if (canCrossFilter) {
+        const remainingAttrs: Record<string, string> = {};
+        for (const [k, v] of Object.entries(query?.attributes || {})) {
+          if (k.toLowerCase() !== def.code.toLowerCase() && v) {
+            remainingAttrs[k] = v;
+          }
+        }
+        attrSource = filterAndSortProducts(allProducts!, {
+          ...query!,
+          attributes: Object.keys(remainingAttrs).length > 0 ? remainingAttrs : undefined,
+        });
+      }
+
+      const optionMap = new Map<string, CatalogFacetAttributeOptionDTO>();
+      for (const p of attrSource) {
+        const val = p.attributeValues?.find((a) => a.code.toLowerCase() === def.code.toLowerCase());
+        if (!val) continue;
+        const opt = getAttrFilterOption(val);
+        if (!opt) continue;
+        const optKey = toEnglishDigitsServer(opt.value).trim().toLowerCase();
+        const existing = optionMap.get(optKey);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          optionMap.set(optKey, {
+            value: opt.value,
+            label: opt.label,
+            count: 1,
+          });
+        }
+      }
+
+      if (optionMap.size > 0) {
+        const sortedOptions = [...optionMap.values()].sort((a, b) => {
+          const numA = Number(toEnglishDigitsServer(a.value).match(/(\d+(?:\.\d+)?)/)?.[1] ?? NaN);
+          const numB = Number(toEnglishDigitsServer(b.value).match(/(\d+(?:\.\d+)?)/)?.[1] ?? NaN);
+          if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) {
+            return numA - numB;
+          }
+          return b.count - a.count || a.label.localeCompare(b.label, 'fa');
+        });
+        attributeFacets.push({
+          id: def.id,
+          code: def.code,
+          nameFa: def.nameFa,
+          nameEn: def.nameEn,
+          dataType: def.dataType,
+          unit: def.unit,
+          sortOrder: def.sortOrder,
+          options: sortedOptions,
+        });
+      }
+    }
+  }
+
   return {
     brands: [...brandCounts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     colors: [...colorCounts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fa')),
@@ -2346,6 +2788,7 @@ export function buildCatalogFacetsServer(products: ProductDTO[]): CatalogFacetsD
       .map((x) => x.label),
     minPrice: Number.isFinite(minPrice) ? minPrice : 0,
     maxPrice,
+    attributes: attributeFacets,
   };
 }
 

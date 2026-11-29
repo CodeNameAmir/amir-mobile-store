@@ -3632,6 +3632,87 @@ test('Homepage Hero Slider public config and admin CRUD/RBAC lifecycle', async (
   }
 });
 
+test('catalog dynamic cross-filtering facets, category-specific attributes, and page size 12 pagination', async () => {
+  const storage = createMemoryAuthStorage();
+  const app = await createServerApp({
+    env: {
+      NODE_ENV: 'production',
+      AUTH_SESSION_SECRET: TEST_SECRET,
+      CORS_ORIGIN: STOREFRONT_ORIGIN,
+    },
+    storage,
+    disableVite: true,
+    sendEmail: async () => ({ sent: true, provider: 'resend', emailId: 'facet-test' }),
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  const getJson = async (path: string) => {
+    const res = await fetch(`${baseUrl}${path}`, { headers: { Origin: STOREFRONT_ORIGIN } });
+    const body = await res.json();
+    return { status: res.status, body };
+  };
+
+  try {
+    // 1. Category-specific attributes endpoint returns smartwatch specs
+    const watchAttrs = await getJson('/api/attributes?category=smartwatches');
+    assert.equal(watchAttrs.status, 200);
+    const watchCodes = watchAttrs.body.attributes.map((a: { code: string }) => a.code);
+    assert.ok(watchCodes.includes('watch_case_size'));
+    assert.ok(watchCodes.includes('watch_os'));
+    assert.ok(watchCodes.includes('bluetooth_calling'));
+    assert.equal(watchCodes.includes('main_camera_mp'), false);
+
+    // 2. Page size 12 pagination returns up to 12 items per page
+    const page1 = await getJson('/api/products?page=1&limit=12');
+    assert.equal(page1.status, 200);
+    assert.equal(page1.body.limit, 12);
+    assert.ok(page1.body.products.length <= 12 && page1.body.products.length > 0);
+    assert.equal(page1.body.totalPages, Math.ceil(page1.body.total / 12));
+
+    // 3. Selecting category=smartwatches dynamically scopes facets to smartwatches only
+    const watchList = await getJson('/api/products?category=smartwatches&page=1&limit=12');
+    assert.equal(watchList.status, 200);
+    assert.ok(watchList.body.products.length > 0);
+    assert.ok(
+      watchList.body.products.every((p: { category: string }) => p.category === 'smartwatches')
+    );
+    assert.deepEqual(watchList.body.facets.storages, []);
+    assert.deepEqual(watchList.body.facets.rams, []);
+    assert.ok(
+      watchList.body.facets.colors.every((c: { label: string }) => c.label !== 'بنفش تیتانیوم')
+    );
+    const watchCaseFacet = watchList.body.facets.attributes.find(
+      (a: { code: string }) => a.code === 'watch_case_size'
+    );
+    assert.ok(watchCaseFacet && watchCaseFacet.options.length > 0);
+
+    // 4. Selecting brand=Apple inside smartwatches narrows colors & case sizes to Apple Watch only
+    const appleWatches = await getJson('/api/products?category=smartwatches&brand=Apple&page=1&limit=12');
+    assert.equal(appleWatches.status, 200);
+    assert.ok(appleWatches.body.products.every((p: { brand: string }) => p.brand === 'Apple'));
+    const appleColors = appleWatches.body.facets.colors.map((c: { label: string }) => c.label);
+    const allWatchColors = watchList.body.facets.colors.map((c: { label: string }) => c.label);
+    assert.ok(appleColors.length <= allWatchColors.length);
+    // Disjunctive brand facet keeps sibling watch brands selectable
+    assert.ok(appleWatches.body.facets.brands.length >= 1);
+
+    // 5. Filtering by smartwatch technical attribute (bluetooth_calling=true) works accurately
+    const btWatches = await getJson(
+      '/api/products?category=smartwatches&attr_bluetooth_calling=true&page=1&limit=12'
+    );
+    assert.equal(btWatches.status, 200);
+    assert.ok(btWatches.body.products.length > 0);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+
 
 
 

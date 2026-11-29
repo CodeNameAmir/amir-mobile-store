@@ -18,8 +18,10 @@ import {
   DEFAULT_DEV_WAREHOUSE_STOCK,
   DEFAULT_DEV_WAREHOUSES,
   DEFAULT_DEV_WARRANTIES,
+  deriveProductAttributeValues,
   filterAndSortProducts,
   formatAttributeDisplayValue,
+  mergeDefaultAttributeDefinitions,
   normalizeHomeSlidesList,
   normalizeOrderStatus,
   normalizePaymentStatus,
@@ -2002,10 +2004,13 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       if (error) throw new Error(`Supabase list products failed: ${error.message}`);
       const mapped = (data || []).map((row) => mapSupabaseProductRow(row as Record<string, unknown>));
 
-      let productAttributesMap: Map<string, ProductAttributeValueDTO[]> | undefined;
-      if (query.attributes && Object.keys(query.attributes).length > 0 && !query.productAttributesMap) {
+      let productAttributesMap = query.productAttributesMap;
+      const needsAttributes =
+        Boolean(query.includeAttributes) ||
+        Boolean(query.attributes && Object.keys(query.attributes).length > 0);
+      if (needsAttributes && !productAttributesMap) {
         productAttributesMap = new Map<string, ProductAttributeValueDTO[]>();
-        const defs = await this.listAttributes().catch(() => DEFAULT_DEV_ATTRIBUTES);
+        const defs = query.allAttributes ?? (await this.listAttributes().catch(() => DEFAULT_DEV_ATTRIBUTES));
         const defById = new Map(defs.map((d) => [d.id, d]));
         const defByCode = new Map(defs.map((d) => [d.code, d]));
         try {
@@ -2037,11 +2042,12 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
             }
           }
         } catch {
-          // Fallback to seeded below
+          // Fallback to seeded & derived below
         }
         for (const p of mapped) {
-          if (!productAttributesMap.has(p.id) && DEFAULT_DEV_PRODUCT_ATTRIBUTES[p.id]) {
-            const seeded = DEFAULT_DEV_PRODUCT_ATTRIBUTES[p.id]
+          let baseAttrs = productAttributesMap.get(p.id) || [];
+          if (baseAttrs.length === 0 && DEFAULT_DEV_PRODUCT_ATTRIBUTES[p.id]) {
+            baseAttrs = DEFAULT_DEV_PRODUCT_ATTRIBUTES[p.id]
               .map((entry) => {
                 const def = defByCode.get(entry.code);
                 if (!def) return null;
@@ -2060,14 +2066,20 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
                 } as ProductAttributeValueDTO;
               })
               .filter((x): x is ProductAttributeValueDTO => Boolean(x));
-            if (seeded.length > 0) productAttributesMap.set(p.id, seeded);
+          }
+          const enrichedAttrs = deriveProductAttributeValues(p, defs, baseAttrs);
+          if (enrichedAttrs.length > 0) {
+            productAttributesMap.set(p.id, enrichedAttrs);
+            if (query.includeAttributes) {
+              p.attributeValues = enrichedAttrs;
+            }
           }
         }
       }
 
       return filterAndSortProducts(mapped, {
         ...query,
-        productAttributesMap: query.productAttributesMap ?? productAttributesMap,
+        productAttributesMap,
       });
     },
 
@@ -3284,7 +3296,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
               }
             }
           }
-          let mapped: AttributeDefinitionDTO[] = attrRes.data.map((r: Record<string, unknown>) => ({
+          const mapped: AttributeDefinitionDTO[] = attrRes.data.map((r: Record<string, unknown>) => ({
             id: String(r.id),
             code: String(r.code),
             nameFa: String(r.name_fa || ''),
@@ -3295,26 +3307,12 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
             sortOrder: Number(r.sort_order ?? 0),
             categoryIds: catMap.get(String(r.id)) || [],
           }));
-          if (categoryId && categoryId.trim()) {
-            const cleanCat = categoryId.trim().toLowerCase();
-            mapped = mapped.filter(
-              (a) => !a.categoryIds || a.categoryIds.length === 0 || a.categoryIds.some((c) => c.toLowerCase() === cleanCat)
-            );
-          }
-          return mapped;
+          return mergeDefaultAttributeDefinitions(mapped, categoryId);
         }
       } catch {
         // Fallback below
       }
-      const fallback = DEFAULT_DEV_ATTRIBUTES.map((a) => ({
-        ...a,
-        categoryIds: a.categoryIds ? [...a.categoryIds] : [],
-      }));
-      if (categoryId && categoryId.trim()) {
-        const cleanCat = categoryId.trim().toLowerCase();
-        return fallback.filter((a) => a.categoryIds?.some((c) => c.toLowerCase() === cleanCat));
-      }
-      return fallback;
+      return mergeDefaultAttributeDefinitions([], categoryId);
     },
 
     async upsertAttribute(attr: AttributeDefinitionDTO) {
@@ -5162,12 +5160,19 @@ export function createMemoryAuthStorage(options?: {
 
     async listProducts(query = {}) {
       let productAttributesMap = query.productAttributesMap;
-      if (!productAttributesMap && query.attributes && Object.keys(query.attributes).length > 0) {
+      const needsAttributes =
+        Boolean(query.includeAttributes) ||
+        Boolean(query.attributes && Object.keys(query.attributes).length > 0);
+      const defs = needsAttributes
+        ? query.allAttributes ?? (await this.listAttributes())
+        : undefined;
+      if (!productAttributesMap && needsAttributes && defs) {
         productAttributesMap = new Map<string, ProductAttributeValueDTO[]>();
         for (const p of products) {
-          const vals = await this.listProductAttributes(p.id);
-          if (vals.length > 0) {
-            productAttributesMap.set(p.id, vals);
+          const explicit = await this.listProductAttributes(p.id);
+          const enriched = deriveProductAttributeValues(p, defs, explicit);
+          if (enriched.length > 0) {
+            productAttributesMap.set(p.id, enriched);
           }
         }
       }
@@ -5179,6 +5184,9 @@ export function createMemoryAuthStorage(options?: {
           specs: { ...p.specs },
           images: p.images ? [...p.images] : undefined,
           customSpecs: p.customSpecs ? p.customSpecs.map((cs) => ({ ...cs })) : undefined,
+          attributeValues: query.includeAttributes
+            ? productAttributesMap?.get(p.id)
+            : p.attributeValues,
         })),
         { ...query, categories: query.categories ?? categories, productAttributesMap }
       );
@@ -5879,13 +5887,7 @@ export function createMemoryAuthStorage(options?: {
       const sorted = attributes
         .map((a) => ({ ...a, categoryIds: a.categoryIds ? [...a.categoryIds] : [] }))
         .sort((a, b) => a.sortOrder - b.sortOrder);
-      if (categoryId && categoryId.trim()) {
-        const clean = categoryId.trim().toLowerCase();
-        return sorted.filter(
-          (a) => !a.categoryIds || a.categoryIds.length === 0 || a.categoryIds.some((c) => c.toLowerCase() === clean)
-        );
-      }
-      return sorted;
+      return mergeDefaultAttributeDefinitions(sorted, categoryId);
     },
 
     async upsertAttribute(attr: AttributeDefinitionDTO) {

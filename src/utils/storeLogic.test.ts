@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCatalogFacetsClient,
   buildSearchSuggestions,
   calculateCartSummary,
   calculateInstallmentPlan,
+  canLazyLoadNextCatalogPage,
+  CATALOG_MAX_SCROLL_PAGES,
+  CATALOG_PAGE_SIZE,
   computeCatalogMaxPrice,
   computeCompareWinners,
+  computeDynamicSliderMaxPrice,
   evaluateCoupon,
   extractAvailableBrands,
   extractAvailableColors,
@@ -731,3 +736,133 @@ test('extractAvailableColors, extractAvailableStorageOptions, extractAvailableRa
   });
   assert.equal(ramFiltered.length, 2);
 });
+
+test('catalog page size is 12, 3-page lazy scroll helper gates properly, and dynamic cross-filtering updates facets by category and brand', () => {
+  assert.equal(CATALOG_PAGE_SIZE, 12);
+  assert.equal(CATALOG_MAX_SCROLL_PAGES, 3);
+
+  // Lazy scroll stops after 3 loaded pages or when loading / at end
+  assert.equal(
+    canLazyLoadNextCatalogPage({
+      pagesLoadedInBatch: 1,
+      currentEndPage: 1,
+      totalPages: 4,
+      loading: false,
+      loadingMore: false,
+      ready: true,
+    }),
+    true
+  );
+  assert.equal(
+    canLazyLoadNextCatalogPage({
+      pagesLoadedInBatch: 2,
+      currentEndPage: 2,
+      totalPages: 4,
+      loading: false,
+      loadingMore: false,
+      ready: true,
+    }),
+    true
+  );
+  assert.equal(
+    canLazyLoadNextCatalogPage({
+      pagesLoadedInBatch: 3,
+      currentEndPage: 3,
+      totalPages: 4,
+      loading: false,
+      loadingMore: false,
+      ready: true,
+    }),
+    false
+  );
+  assert.equal(
+    canLazyLoadNextCatalogPage({
+      pagesLoadedInBatch: 1,
+      currentEndPage: 1,
+      totalPages: 4,
+      loading: false,
+      loadingMore: true,
+      ready: true,
+    }),
+    false
+  );
+  assert.equal(
+    canLazyLoadNextCatalogPage({
+      pagesLoadedInBatch: 1,
+      currentEndPage: 2,
+      totalPages: 2,
+      loading: false,
+      loadingMore: false,
+      ready: true,
+    }),
+    false
+  );
+
+  // Dynamic slider ceiling scales down to affordable categories
+  assert.equal(computeDynamicSliderMaxPrice(8_500_000), 9_000_000);
+  assert.equal(computeDynamicSliderMaxPrice(114_000_000), 120_000_000);
+  assert.equal(computeDynamicSliderMaxPrice(0, 20_000_000), 20_000_000);
+
+  // Contextual cross-filtering across phone vs smartwatch vs audio
+  const watchApple: Product = {
+    ...sampleProducts[0],
+    id: 'w-apple',
+    slug: 'apple-watch-ultra-2',
+    nameFa: 'ساعت هوشمند اپل Watch Ultra 2',
+    nameEn: 'Apple Watch Ultra 2 49mm',
+    brand: 'Apple',
+    category: 'smartwatches',
+    price: 54_000_000,
+    colors: [{ id: 'watch-orange', name: 'نارنجی آلپاین', hex: '#EA580C' }],
+    specs: { ...sampleProducts[0].specs, ram: 'ندارد', storageDefault: '۶۴ گیگابایت' },
+    attributeValues: [
+      { attributeId: 'w1', productId: 'w-apple', code: 'watch_case_size', nameFa: 'سایز قاب ساعت', nameEn: 'Case Size', dataType: 'number', valueNumber: 49, displayValue: '۴۹ میلی‌متر' },
+      { attributeId: 'w2', productId: 'w-apple', code: 'bluetooth_calling', nameFa: 'قابلیت مکالمه بلوتوثی', nameEn: 'BT Calling', dataType: 'boolean', valueBoolean: true, displayValue: 'دارد' },
+    ],
+  };
+  const watchSamsung: Product = {
+    ...sampleProducts[1],
+    id: 'w-samsung',
+    slug: 'galaxy-watch-7-44mm',
+    nameFa: 'ساعت هوشمند سامسونگ Galaxy Watch 7 44mm',
+    nameEn: 'Samsung Galaxy Watch 7 44mm',
+    brand: 'Samsung',
+    category: 'smartwatches',
+    price: 18_000_000,
+    colors: [{ id: 'watch-green', name: 'سبز زیتونی', hex: '#4D7C0F' }],
+    specs: { ...sampleProducts[1].specs, ram: 'ندارد', storageDefault: '۳۲ گیگابایت' },
+    attributeValues: [
+      { attributeId: 'w1', productId: 'w-samsung', code: 'watch_case_size', nameFa: 'سایز قاب ساعت', nameEn: 'Case Size', dataType: 'number', valueNumber: 44, displayValue: '۴۴ میلی‌متر' },
+      { attributeId: 'w2', productId: 'w-samsung', code: 'bluetooth_calling', nameFa: 'قابلیت مکالمه بلوتوثی', nameEn: 'BT Calling', dataType: 'boolean', valueBoolean: true, displayValue: 'دارد' },
+    ],
+  };
+  const mixedCatalog = [...sampleProducts, watchApple, watchSamsung];
+
+  // Selecting category smartwatches excludes phone-only colors and phone storage/RAM
+  const watchFacets = buildCatalogFacetsClient(mixedCatalog, {
+    ...defaultFilters,
+    category: 'smartwatches',
+  });
+  assert.deepEqual(watchFacets.brands.map((b) => b.name).sort(), ['Apple', 'Samsung']);
+  assert.deepEqual(watchFacets.colors.map((c) => c.label).sort(), ['سبز زیتونی', 'نارنجی آلپاین']);
+  assert.equal(watchFacets.colors.some((c) => c.label === 'تیتانیوم کویری'), false);
+  assert.deepEqual(watchFacets.storages, []);
+  assert.deepEqual(watchFacets.rams, []);
+  assert.equal(watchFacets.maxPrice, 54_000_000);
+  const caseAttr = watchFacets.attributes?.find((a) => a.code === 'watch_case_size');
+  assert.ok(caseAttr);
+  assert.deepEqual(caseAttr.options.map((o) => o.value).sort(), ['44', '49']);
+
+  // Selecting Apple inside smartwatches narrows colors & watch_case_size to Apple Watch only,
+  // while disjunctively preserving Samsung in brands so the user can switch or multi-select
+  const appleWatchFacets = buildCatalogFacetsClient(mixedCatalog, {
+    ...defaultFilters,
+    category: 'smartwatches',
+    brands: ['Apple'],
+  });
+  assert.deepEqual(appleWatchFacets.brands.map((b) => b.name).sort(), ['Apple', 'Samsung']);
+  assert.deepEqual(appleWatchFacets.colors.map((c) => c.label), ['نارنجی آلپاین']);
+  const appleCaseAttr = appleWatchFacets.attributes?.find((a) => a.code === 'watch_case_size');
+  assert.deepEqual(appleCaseAttr?.options.map((o) => o.value), ['49']);
+});
+
