@@ -2842,15 +2842,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // Admin Panel Protected APIs (/api/admin/*) — RBAC: requireAuth + requireAdmin
   // ============================================================================
   const adminRouter = createAdminRouter(storage, { onStockRestocked: triggerBackInStockAlerts });
-  const supaCfg = resolveSupabaseAdminConfig(configEnv);
-  if (storage.mode === 'supabase' && supaCfg.configured && supaCfg.url && supaCfg.serviceRoleKey) {
-    const supabase = createClient(supaCfg.url, supaCfg.serviceRoleKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-    adminRouter.use(createAdminPhaseRouter({ supabase }));
+  if (storage.mode === 'supabase') {
+    const supaCfg = resolveSupabaseAdminConfig(configEnv);
+    if (supaCfg.configured && supaCfg.url && supaCfg.serviceRoleKey) {
+      const supabase = createClient(supaCfg.url, supaCfg.serviceRoleKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      });
+      adminRouter.use(createAdminPhaseRouter({ supabase }));
+    }
   }
   app.use('/api/admin', requireAuth, requireAdmin, adminRouter);
 

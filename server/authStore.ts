@@ -1483,14 +1483,14 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       const { userId, idempotencyKey, order, stockDecrements } = input;
       const cleanIdempKey = idempotencyKey ? idempotencyKey.trim() : '';
 
-      const rpcCandidate = (supabase as unknown as {
+      const rpcClient = supabase as unknown as {
         rpc?: (
           fn: string,
           args: Record<string, unknown>
         ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
-      }).rpc;
+      };
 
-      if (typeof rpcCandidate !== 'function') {
+      if (typeof rpcClient.rpc !== 'function') {
         console.error('[Supabase RPC Unavailable] place_order_atomic: rpc client method missing');
         throw new StoreOperationError(
           'در حال حاضر امکان ثبت تراکنشی سفارش وجود ندارد. لطفاً دقایقی دیگر مجدداً تلاش کنید.',
@@ -1502,7 +1502,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         order.city && !order.shippingAddress.startsWith(order.city)
           ? `${order.city}، ${order.shippingAddress}`
           : order.shippingAddress;
-      const { data, error } = await rpcCandidate('place_order_atomic', {
+      const { data, error } = await rpcClient.rpc('place_order_atomic', {
         p_payload: {
           idempotency_key: cleanIdempKey || null,
           order_code: order.orderCode,
@@ -1595,14 +1595,14 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
 
     async cancelOrderAtomic(orderCode: string, adminNote?: string) {
       const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
-      const rpcCandidate = (supabase as unknown as {
+      const rpcClient = supabase as unknown as {
         rpc?: (
           fn: string,
           args: Record<string, unknown>
         ) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
-      }).rpc;
+      };
 
-      if (typeof rpcCandidate !== 'function') {
+      if (typeof rpcClient.rpc !== 'function') {
         console.error('[Supabase RPC Unavailable] cancel_order_atomic: rpc client method missing');
         throw new StoreOperationError(
           'در حال حاضر امکان لغو تراکنشی سفارش و بازگشت موجودی وجود ندارد.',
@@ -1610,7 +1610,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         );
       }
 
-      const { data, error } = await rpcCandidate('cancel_order_atomic', {
+      const { data, error } = await rpcClient.rpc('cancel_order_atomic', {
         p_order_code: normalized,
         p_admin_note: adminNote ?? null,
       });

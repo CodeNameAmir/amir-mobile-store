@@ -3133,6 +3133,91 @@ test('unpaid order placement (no expiration cron), atomic stock/coupon restorati
   }
 });
 
+test('Supabase placeOrderAtomic and cancelOrderAtomic preserve `this` binding on supabase.rpc', async () => {
+  const sampleOrderRow = {
+    order_code: 'AMIR-RPC-101',
+    user_id: null,
+    shaparak_ref: '',
+    customer_name: 'تست بایندینگ',
+    customer_phone: '09120001122',
+    city: 'تهران',
+    shipping_address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
+    postal_code: '1111111111',
+    delivery_slot: 'express',
+    coupon_code: null,
+    subtotal: 2_000_000,
+    discount_total: 0,
+    product_discount: 0,
+    coupon_discount: 0,
+    shipping_cost: 0,
+    total_amount: 2_000_000,
+    status: 'pending_payment',
+    payment_status: 'unpaid',
+    delivery_pin: '1234',
+    imei_sample: '',
+    items: [],
+    created_at: new Date().toISOString(),
+  };
+
+  class FakeSupabaseClient {
+    rest = { marker: 'ok' };
+    async rpc(fn: string) {
+      if (!this || !this.rest) {
+        throw new TypeError("Cannot read properties of undefined (reading 'rest')");
+      }
+      if (fn === 'place_order_atomic') {
+        return { data: { ok: true, deduplicated: false, order: sampleOrderRow }, error: null };
+      }
+      if (fn === 'cancel_order_atomic') {
+        return {
+          data: { ok: true, order: { ...sampleOrderRow, status: 'cancelled', stock_restored: true } },
+          error: null,
+        };
+      }
+      return { data: null, error: { code: 'PGRST202', message: 'unknown rpc' } };
+    }
+  }
+
+  const rpcBoundStorage = createSupabaseAuthStorage(
+    new FakeSupabaseClient() as unknown as Parameters<typeof createSupabaseAuthStorage>[0]
+  );
+
+  const placed = await rpcBoundStorage.placeOrderAtomic({
+    userId: null,
+    idempotencyKey: 'idemp-this-bind-1',
+    order: {
+      orderCode: 'AMIR-RPC-101',
+      userId: null,
+      shaparakRef: '',
+      customerName: 'تست بایندینگ',
+      customerPhone: '09120001122',
+      city: 'تهران',
+      shippingAddress: 'خیابان ولیعصر، پلاک ۱۰',
+      postalCode: '1111111111',
+      deliverySlot: 'express',
+      couponCode: null,
+      subtotal: 2_000_000,
+      productDiscount: 0,
+      couponDiscount: 0,
+      shippingCost: 0,
+      totalAmount: 2_000_000,
+      status: 'pending_payment',
+      paymentStatus: 'unpaid',
+      deliveryPin: '1234',
+      imeiSample: '',
+      items: [],
+      createdAt: new Date().toISOString(),
+    },
+    stockDecrements: [{ productId: 'p1', qty: 1 }],
+  });
+  assert.equal(placed.order.orderCode, 'AMIR-RPC-101');
+  assert.equal(placed.deduplicated, false);
+
+  const cancelled = await rpcBoundStorage.cancelOrderAtomic('AMIR-RPC-101');
+  assert.equal(cancelled?.status, 'cancelled');
+  assert.equal(cancelled?.stockRestored, true);
+});
+
 
 
 
