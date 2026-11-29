@@ -3218,6 +3218,229 @@ test('Supabase placeOrderAtomic and cancelOrderAtomic preserve `this` binding on
   assert.equal(cancelled?.stockRestored, true);
 });
 
+test('Supabase cancelOrderAtomic recovers from SQLSTATE 22001 varchar(160) idempotency_key overflow', async () => {
+  const variantUuid = '22dd76b9-80a8-4ec3-9ab0-e3c1192e507a';
+  const warehouseUuid = 'aaaaaaaa-1111-4111-8111-111111111111';
+  const longItemKey =
+    `iphone-17-ch-256__${variantUuid}__۲۵۶ گیگابایت__۱۸ ماهه جامع امیر سرویس + کد رجیستری همتا`;
+
+  const state = {
+    orders: [
+      {
+        id: 'ord-uuid-1',
+        order_code: 'AMIR-OVF-501',
+        user_id: null,
+        customer_name: 'کاربر تست',
+        customer_phone: '09123456789',
+        city: 'تهران',
+        shipping_address: 'تهران، خیابان ولیعصر، پلاک ۱',
+        postal_code: '1988233145',
+        delivery_slot: 'express',
+        shaparak_ref: '',
+        coupon_code: 'AMIR-OFF',
+        subtotal: 359_999_000,
+        discount_total: 500_000,
+        product_discount: 0,
+        coupon_discount: 500_000,
+        shipping_cost: 0,
+        total_amount: 359_499_000,
+        status: 'pending_payment',
+        payment_status: 'unpaid',
+        stock_restored: false,
+        delivery_pin: '1234',
+        imei_sample: '',
+        admin_note: null as string | null,
+        items: [
+          {
+            key: longItemKey,
+            productId: 'iphone-17-ch-256',
+            variantId: variantUuid,
+            qty: 2,
+            unitPrice: 359_999_000,
+            originalUnitPrice: 419_999_000,
+            nameFa: 'آیفون ۱۷',
+            colorName: 'بنفش',
+            storageLabel: '۲۵۶ گیگابایت',
+            warranty: '۱۸ ماهه جامع امیر سرویس + کد رجیستری همتا',
+          },
+        ],
+        created_at: '2026-11-29T10:00:00.000Z',
+        updated_at: '2026-11-29T10:00:00.000Z',
+      },
+    ] as Array<Record<string, unknown>>,
+    products: [{ id: 'iphone-17-ch-256', stock_count: 4, in_stock: true }] as Array<Record<string, unknown>>,
+    product_variants: [{ id: variantUuid, product_id: 'iphone-17-ch-256' }] as Array<Record<string, unknown>>,
+    warehouse_stock: [
+      { id: 'ws-1', warehouse_id: warehouseUuid, variant_id: variantUuid, quantity_on_hand: 4, reserved_qty: 0 },
+    ] as Array<Record<string, unknown>>,
+    stock_movements: [
+      {
+        id: 'mov-sale-1',
+        warehouse_id: warehouseUuid,
+        variant_id: variantUuid,
+        quantity_change: -2,
+        balance_after: 4,
+        movement_type: 'order_sale',
+        reference_type: 'order',
+        reference_id: 'AMIR-OVF-501',
+        idempotency_key: `order-sale:AMIR-OVF-501:${variantUuid}`,
+      },
+    ] as Array<Record<string, unknown>>,
+    coupon_redemptions: [
+      { id: 'cr-1', coupon_code: 'AMIR-OFF', order_code: 'AMIR-OVF-501', status: 'applied' },
+    ] as Array<Record<string, unknown>>,
+    coupons: [{ code: 'AMIR-OFF', used_count: 3 }] as Array<Record<string, unknown>>,
+  };
+
+  type TableName = keyof typeof state;
+
+  class MockQuery {
+    private table: TableName;
+    private op: 'select' | 'update' | 'insert' = 'select';
+    private patch: Record<string, unknown> = {};
+    private insertRows: Array<Record<string, unknown>> = [];
+    private filters: Array<(row: Record<string, unknown>) => boolean> = [];
+    private rowLimit: number | null = null;
+
+    constructor(table: TableName) {
+      this.table = table;
+    }
+
+    select(_cols?: string) {
+      return this;
+    }
+
+    update(patch: Record<string, unknown>) {
+      this.op = 'update';
+      this.patch = patch;
+      return this;
+    }
+
+    insert(rows: Record<string, unknown> | Array<Record<string, unknown>>) {
+      this.op = 'insert';
+      this.insertRows = Array.isArray(rows) ? rows : [rows];
+      return this;
+    }
+
+    eq(col: string, val: unknown) {
+      this.filters.push((r) => r[col] === val);
+      return this;
+    }
+
+    ilike(col: string, val: string) {
+      const target = val.toLowerCase();
+      this.filters.push((r) => String(r[col] ?? '').toLowerCase() === target);
+      return this;
+    }
+
+    in(col: string, vals: unknown[]) {
+      this.filters.push((r) => vals.includes(r[col]));
+      return this;
+    }
+
+    or(expr: string) {
+      if (expr.includes('stock_restored.eq.false,stock_restored.is.null')) {
+        this.filters.push((r) => r.stock_restored === false || r.stock_restored === null || r.stock_restored === undefined);
+      }
+      return this;
+    }
+
+    limit(n: number) {
+      this.rowLimit = n;
+      return this;
+    }
+
+    private exec() {
+      const rows = state[this.table];
+      if (this.op === 'insert') {
+        for (const r of this.insertRows) {
+          if (this.table === 'stock_movements' && typeof r.idempotency_key === 'string' && r.idempotency_key.length > 160) {
+            return {
+              data: null,
+              error: { code: '22001', message: 'value too long for type character varying(160)' },
+            };
+          }
+          rows.push({ id: `${this.table}-${rows.length + 1}`, ...r });
+        }
+        return { data: this.insertRows, error: null };
+      }
+
+      const matched = rows.filter((r) => this.filters.every((f) => f(r)));
+      const sliced = this.rowLimit !== null ? matched.slice(0, this.rowLimit) : matched;
+
+      if (this.op === 'update') {
+        for (const row of sliced) {
+          Object.assign(row, this.patch);
+        }
+        return { data: sliced, error: null };
+      }
+
+      return { data: sliced, error: null };
+    }
+
+    async maybeSingle() {
+      const res = this.exec();
+      if (res.error) return res;
+      const arr = Array.isArray(res.data) ? res.data : [];
+      return { data: arr[0] ?? null, error: null };
+    }
+
+    then<TResult1 = unknown, TResult2 = never>(
+      onfulfilled?: ((value: { data: unknown; error: unknown }) => TResult1 | PromiseLike<TResult1>) | null,
+      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+    ) {
+      return Promise.resolve(this.exec()).then(onfulfilled, onrejected);
+    }
+  }
+
+  const fakeClient = {
+    from(table: TableName) {
+      return new MockQuery(table);
+    },
+    async rpc(fn: string) {
+      if (fn === 'cancel_order_atomic') {
+        return {
+          data: null,
+          error: { code: '22001', message: 'value too long for type character varying(160)' },
+        };
+      }
+      return { data: null, error: { code: 'PGRST202', message: 'unknown rpc' } };
+    },
+  };
+
+  const storage = createSupabaseAuthStorage(
+    fakeClient as unknown as Parameters<typeof createSupabaseAuthStorage>[0]
+  );
+
+  const cancelled = await storage.cancelOrderAtomic('AMIR-OVF-501', 'لغو توسط خریدار');
+  assert.equal(cancelled?.status, 'cancelled');
+  assert.equal(cancelled?.stockRestored, true);
+  assert.equal(cancelled?.adminNote, 'لغو توسط خریدار');
+
+  // Variant warehouse stock restored from 4 -> 6, product stock synced 4 -> 6
+  assert.equal(state.warehouse_stock[0].quantity_on_hand, 6);
+  assert.equal(state.products[0].stock_count, 6);
+  assert.equal(state.products[0].in_stock, true);
+
+  // Return stock movement recorded with bounded <= 160 char idempotency_key
+  const returnMov = state.stock_movements.find((m) => m.movement_type === 'customer_return');
+  assert.ok(returnMov);
+  assert.equal(returnMov.quantity_change, 2);
+  assert.equal(returnMov.balance_after, 6);
+  assert.ok(typeof returnMov.idempotency_key === 'string' && returnMov.idempotency_key.length <= 160);
+
+  // Coupon redemption & used_count restored
+  assert.equal(state.coupon_redemptions[0].status, 'cancelled');
+  assert.equal(state.coupons[0].used_count, 2);
+
+  // Repeat cancel is rejected with 409 (no double stock restoration)
+  await assert.rejects(
+    () => storage.cancelOrderAtomic('AMIR-OVF-501'),
+    (err: unknown) => err instanceof StoreOperationError && err.statusCode === 409
+  );
+  assert.equal(state.warehouse_stock[0].quantity_on_hand, 6);
+});
+
 
 
 

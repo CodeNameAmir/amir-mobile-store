@@ -590,7 +590,7 @@ create table if not exists public.stock_movements (
   operator_id uuid references public.app_users(id) on delete set null,
   note_fa text default null,
   notes text default null,
-  idempotency_key varchar(160) unique default null,
+  idempotency_key text unique default null,
   created_at timestamptz not null default now()
 );
 
@@ -603,7 +603,7 @@ alter table public.stock_movements
   add column if not exists operator_id uuid references public.app_users(id) on delete set null,
   add column if not exists note_fa text,
   add column if not exists notes text,
-  add column if not exists idempotency_key varchar(160),
+  add column if not exists idempotency_key text,
   add column if not exists created_at timestamptz not null default now();
 
 create table if not exists public.order_items (

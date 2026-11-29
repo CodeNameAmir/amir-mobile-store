@@ -1647,6 +1647,275 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           throw new StoreOperationError('سفارش در وضعیت فعلی قابل لغو نیست.', 409);
         }
 
+        const isIdempotencyKeyOverflow =
+          error.code === '22001' || /value too long for type character varying/i.test(msg);
+
+        if (isIdempotencyKeyOverflow) {
+          console.warn('[Supabase RPC Fallback] cancel_order_atomic hit varchar(160) limit, running bounded-key fallback', {
+            orderCode: normalized,
+            code: error.code,
+          });
+
+          const { data: orderRow, error: orderLookupErr } = await supabase
+            .from('orders')
+            .select('*')
+            .eq('order_code', normalized)
+            .maybeSingle();
+
+          if (orderLookupErr) {
+            console.error('[Supabase Fallback Error] lookup order failed', orderLookupErr.message);
+            throw new StoreOperationError('لغو تراکنشی سفارش در سرور با خطا مواجه شد.', 500);
+          }
+          if (!orderRow) {
+            throw new StoreOperationError('سفارش یافت نشد.', 404);
+          }
+
+          const currentStatus = normalizeOrderStatus(orderRow.status);
+          if (currentStatus === 'expired') {
+            throw new StoreOperationError(
+              'این سفارش منقضی شده و قابل لغو نیست؛ موجودی پیش‌تر بازگردانده شده است.',
+              409
+            );
+          }
+          if (currentStatus === 'cancelled') {
+            throw new StoreOperationError('این سفارش قبلاً لغو شده است.', 409);
+          }
+          if (!['pending_payment', 'paid', 'preparing'].includes(currentStatus)) {
+            throw new StoreOperationError('سفارش در وضعیت فعلی قابل لغو نیست.', 409);
+          }
+
+          const wasStockRestored = Boolean(orderRow.stock_restored);
+          const nowIso = new Date().toISOString();
+          const claimPatch: Record<string, unknown> = {
+            status: 'cancelled',
+            stock_restored: true,
+            updated_at: nowIso,
+          };
+          if (adminNote !== undefined) {
+            claimPatch.admin_note = adminNote;
+          }
+
+          let claimQuery = supabase
+            .from('orders')
+            .update(claimPatch)
+            .eq('id', String(orderRow.id))
+            .in('status', ['pending_payment', 'paid', 'preparing']);
+          claimQuery = wasStockRestored
+            ? claimQuery.eq('stock_restored', true)
+            : claimQuery.or('stock_restored.eq.false,stock_restored.is.null');
+
+          const { data: claimedOrder, error: claimErr } = await claimQuery.select('*').maybeSingle();
+          if (claimErr) {
+            console.error('[Supabase Fallback Error] claim cancel failed', claimErr.message);
+            throw new StoreOperationError('لغو تراکنشی سفارش در سرور با خطا مواجه شد.', 500);
+          }
+          if (!claimedOrder) {
+            const { data: latestRow } = await supabase
+              .from('orders')
+              .select('status')
+              .eq('order_code', normalized)
+              .maybeSingle();
+            if (!latestRow) {
+              throw new StoreOperationError('سفارش یافت نشد.', 404);
+            }
+            const latestStatus = normalizeOrderStatus(latestRow.status);
+            if (latestStatus === 'expired') {
+              throw new StoreOperationError(
+                'این سفارش منقضی شده و قابل لغو نیست؛ موجودی پیش‌تر بازگردانده شده است.',
+                409
+              );
+            }
+            if (latestStatus === 'cancelled') {
+              throw new StoreOperationError('این سفارش قبلاً لغو شده است.', 409);
+            }
+            throw new StoreOperationError('سفارش در وضعیت فعلی قابل لغو نیست.', 409);
+          }
+
+          if (!wasStockRestored) {
+            const rawItems = parseJsonValue<unknown>(orderRow.items, []);
+            const sortedItems = (Array.isArray(rawItems) ? rawItems : [])
+              .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+              .slice()
+              .sort((a, b) => {
+                const pa = String(a.productId || '');
+                const pb = String(b.productId || '');
+                if (pa !== pb) return pa.localeCompare(pb);
+                const va = String(a.variantId || '');
+                const vb = String(b.variantId || '');
+                if (va !== vb) return va.localeCompare(vb);
+                return String(a.key || '').localeCompare(String(b.key || ''));
+              });
+
+            const actualOrderCode = String(orderRow.order_code || normalized);
+
+            for (const item of sortedItems) {
+              const productId = String(item.productId || '').trim();
+              const qty = Math.max(0, Math.floor(Number(item.qty || 0)));
+              const rawVariantId = typeof item.variantId === 'string' ? item.variantId.trim() : '';
+              const variantId = isUuid(rawVariantId) ? rawVariantId : null;
+              if (!productId || qty <= 0) continue;
+
+              let restoredViaWarehouse = false;
+              if (variantId) {
+                const { data: saleMov } = await supabase
+                  .from('stock_movements')
+                  .select('id, warehouse_id')
+                  .eq('reference_type', 'order')
+                  .eq('reference_id', actualOrderCode)
+                  .eq('variant_id', variantId)
+                  .eq('movement_type', 'order_sale')
+                  .limit(1)
+                  .maybeSingle();
+
+                if (saleMov?.warehouse_id) {
+                  const warehouseId = String(saleMov.warehouse_id);
+                  const keySeed =
+                    typeof item.key === 'string' && item.key.trim() ? item.key.trim() : String(qty);
+                  const keyHash = crypto.createHash('md5').update(keySeed).digest('hex');
+                  const returnIdempKey = `order-cancel:${actualOrderCode}:${variantId}:${keyHash}`;
+
+                  const { data: wsInitial } = await supabase
+                    .from('warehouse_stock')
+                    .select('id, warehouse_id, quantity_on_hand, reserved_qty')
+                    .eq('warehouse_id', warehouseId)
+                    .eq('variant_id', variantId)
+                    .maybeSingle();
+
+                  if (wsInitial) {
+                    const { data: existingReturn } = await supabase
+                      .from('stock_movements')
+                      .select('id')
+                      .eq('idempotency_key', returnIdempKey)
+                      .maybeSingle();
+
+                    if (!existingReturn) {
+                      let updatedBalance: number | null = null;
+                      for (let attempt = 0; attempt < 3; attempt++) {
+                        const { data: wsCurrent } =
+                          attempt === 0
+                            ? { data: wsInitial }
+                            : await supabase
+                                .from('warehouse_stock')
+                                .select('id, warehouse_id, quantity_on_hand, reserved_qty')
+                                .eq('id', String(wsInitial.id))
+                                .maybeSingle();
+                        if (!wsCurrent) break;
+                        const currentOnHand = Number(wsCurrent.quantity_on_hand || 0);
+                        const nextOnHand = currentOnHand + qty;
+                        const { data: wsUpdated } = await supabase
+                          .from('warehouse_stock')
+                          .update({ quantity_on_hand: nextOnHand, updated_at: nowIso })
+                          .eq('id', String(wsCurrent.id))
+                          .eq('quantity_on_hand', currentOnHand)
+                          .select('id, quantity_on_hand')
+                          .maybeSingle();
+                        if (wsUpdated) {
+                          updatedBalance = nextOnHand;
+                          break;
+                        }
+                      }
+
+                      if (updatedBalance !== null) {
+                        const { error: movInsertErr } = await supabase.from('stock_movements').insert({
+                          warehouse_id: warehouseId,
+                          variant_id: variantId,
+                          quantity_change: qty,
+                          balance_after: updatedBalance,
+                          movement_type: 'customer_return',
+                          reference_type: 'order',
+                          reference_id: actualOrderCode,
+                          note_fa: `بازگشت موجودی بابت لغو سفارش ${actualOrderCode}`,
+                          idempotency_key: returnIdempKey,
+                        });
+                        if (movInsertErr && movInsertErr.code !== '23505') {
+                          console.error('[Supabase Fallback Error] stock_movements insert', movInsertErr.message);
+                        }
+                      }
+                    }
+
+                    const { data: prodVariants } = await supabase
+                      .from('product_variants')
+                      .select('id')
+                      .eq('product_id', productId);
+                    const variantIds = Array.isArray(prodVariants)
+                      ? prodVariants.map((v) => String((v as { id: unknown }).id || '')).filter(Boolean)
+                      : [];
+                    let totalAvail = 0;
+                    if (variantIds.length > 0) {
+                      const { data: allWs } = await supabase
+                        .from('warehouse_stock')
+                        .select('quantity_on_hand, reserved_qty')
+                        .in('variant_id', variantIds);
+                      for (const wsItem of allWs || []) {
+                        const rowObj = wsItem as { quantity_on_hand?: unknown; reserved_qty?: unknown };
+                        totalAvail += Math.max(
+                          0,
+                          Number(rowObj.quantity_on_hand || 0) - Number(rowObj.reserved_qty || 0)
+                        );
+                      }
+                    }
+                    await supabase
+                      .from('products')
+                      .update({
+                        stock_count: Math.max(0, totalAvail),
+                        in_stock: totalAvail > 0,
+                        updated_at: nowIso,
+                      })
+                      .eq('id', productId);
+                    restoredViaWarehouse = true;
+                  }
+                }
+              }
+
+              if (!restoredViaWarehouse) {
+                const { data: prodRow } = await supabase
+                  .from('products')
+                  .select('id, stock_count')
+                  .eq('id', productId)
+                  .maybeSingle();
+                if (prodRow) {
+                  const nextStock = Math.max(0, Number(prodRow.stock_count || 0)) + qty;
+                  await supabase
+                    .from('products')
+                    .update({
+                      stock_count: nextStock,
+                      in_stock: true,
+                      updated_at: nowIso,
+                    })
+                    .eq('id', productId);
+                }
+              }
+            }
+
+            if (orderRow.coupon_code) {
+              const { data: cancelledRedemps } = await supabase
+                .from('coupon_redemptions')
+                .update({ status: 'cancelled' })
+                .eq('order_code', actualOrderCode)
+                .eq('status', 'applied')
+                .select('id');
+              const redempCount = Array.isArray(cancelledRedemps) ? cancelledRedemps.length : 0;
+              if (redempCount > 0) {
+                const { data: couponRow } = await supabase
+                  .from('coupons')
+                  .select('code, used_count')
+                  .ilike('code', String(orderRow.coupon_code).trim())
+                  .maybeSingle();
+                if (couponRow) {
+                  await supabase
+                    .from('coupons')
+                    .update({
+                      used_count: Math.max(0, Number(couponRow.used_count || 0) - redempCount),
+                    })
+                    .eq('code', String(couponRow.code));
+                }
+              }
+            }
+          }
+
+          return mapSupabaseOrderRow(claimedOrder as Record<string, unknown>);
+        }
+
         console.error('[Supabase RPC Error] cancel_order_atomic', {
           code: error.code,
           message: msg,
