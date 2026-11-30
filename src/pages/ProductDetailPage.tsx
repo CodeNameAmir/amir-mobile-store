@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Cpu,
   Heart,
+  MapPin,
   Maximize2,
   MessageSquareMore,
   Minus,
@@ -22,6 +23,7 @@ import {
   ShoppingBag,
   Smartphone,
   Star,
+  Trash2,
   Truck,
   X,
   Zap,
@@ -42,9 +44,13 @@ import { UI_EASE } from '../utils/motionHelpers';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 import {
   calculateInstallmentPlan,
+  findMatchingCartItem,
   formatPersianDate,
   formatToman,
   getVariantPrice,
+  NATIONAL_POST_SHIPPING_FEE,
+  selectComplementaryProducts,
+  TEHRAN_EXPRESS_SHIPPING_FEE,
   toPersianDigits,
 } from '../utils/storeLogic';
 import {
@@ -71,7 +77,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     handleLinkClick,
     navigate,
     navigateToCatalog,
+    cart,
     addToCart,
+    updateCartQty,
+    removeCartItem,
+    storeSettings,
     wishlist,
     toggleWishlist,
     compareIds,
@@ -276,14 +286,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
   const complementaryItems = useMemo(() => {
     if (!product) return [];
-    return products
-      .filter(
-        (p) =>
-          p.id !== product.id &&
-          p.inStock &&
-          (p.category === 'chargers' || p.category === 'cases' || p.category === 'audio')
-      )
-      .slice(0, 3);
+    return selectComplementaryProducts(product, products, 4);
   }, [products, product]);
 
   const similarProducts = useMemo(() => {
@@ -363,6 +366,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const effectiveUnitPrice = variantPrice;
   const effectiveOriginalPrice = variantOriginal;
   const effectiveWarranty = baseWarranty;
+
+  const matchingCartItem = findMatchingCartItem(cart, {
+    productId: product.id,
+    variantId: activeVariant?.id,
+    colorName: activeColor?.name ?? product.colorLabel,
+    storageLabel: selectedStorage,
+    warranty: effectiveWarranty,
+  });
+  const maxCartStock = Math.max(
+    1,
+    matchingCartItem?.stockCount ?? (effectiveStockCount > 0 ? effectiveStockCount : product.stockCount || 1)
+  );
+  const freeShippingQualifies = effectiveUnitPrice >= storeSettings.freeShippingThreshold;
 
   const installmentPreview = calculateInstallmentPlan(effectiveUnitPrice, 30, 12);
 
@@ -531,7 +547,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       <div className="bg-white rounded-2xl border border-[#E4E8EE] p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Col 1: Product Multi-Image Gallery Slider */}
         <div className="lg:col-span-4 min-w-0 space-y-3">
-          <div className="relative aspect-square rounded-xl bg-[#F3F5F8] border border-[#E4E8EE] overflow-hidden p-4">
+          <div className="relative aspect-square rounded-xl bg-white border border-[#E4E8EE] overflow-hidden p-4 sm:p-5">
             <AnimatePresence mode="wait" initial={false}>
               <motion.button
                 type="button"
@@ -554,7 +570,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   width={640}
                   height={640}
                   data-testid="pdp-main-image"
-                  className="w-full h-full object-cover rounded-lg"
+                  containerClassName="w-full h-full bg-white flex items-center justify-center"
+                  className="w-full h-full object-contain rounded-lg"
                 />
               </motion.button>
             </AnimatePresence>
@@ -567,6 +584,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.88 }}
+                data-testid="pdp-gallery-wishlist-btn"
                 onClick={() => toggleWishlist(product.id)}
                 aria-label="افزودن به علاقه‌مندی‌ها"
                 className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
@@ -666,7 +684,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   data-testid={`pdp-thumb-${idx}`}
                   onClick={() => setActiveImageIndex(idx)}
                   aria-label={`نمایش تصویر ${toPersianDigits(idx + 1)}`}
-                  className={`w-16 h-16 rounded-lg overflow-hidden border shrink-0 bg-[#F3F5F8] transition-colors ${
+                  className={`w-16 h-16 rounded-lg overflow-hidden border shrink-0 bg-white transition-colors ${
                     idx === activeImageIndex
                       ? 'border-[#1453D6] ring-2 ring-[#1453D6]/20'
                       : 'border-[#E4E8EE] opacity-75 hover:opacity-100'
@@ -679,7 +697,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     sizes="64px"
                     width={64}
                     height={64}
-                    className="w-full h-full object-cover"
+                    containerClassName="w-full h-full bg-white flex items-center justify-center"
+                    className="w-full h-full object-contain p-1"
                   />
                 </button>
               ))}
@@ -726,18 +745,35 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
             <p className="text-xs text-[#576071] font-normal" dir="ltr">
               {product.nameEn}
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <p className="text-xs font-medium text-[#067647]">
                 {toPersianDigits(product.recommendPercent)}٪ از خریداران این کالا را پیشنهاد کرده‌اند
               </p>
-              <button
-                type="button"
-                onClick={handleShareProduct}
-                className="text-xs font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1"
-              >
-                <Share2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                اشتراک‌گذاری محصول
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  data-testid="pdp-wishlist-btn"
+                  aria-pressed={isWishlisted}
+                  onClick={() => toggleWishlist(product.id)}
+                  className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    isWishlisted
+                      ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
+                      : 'bg-[#F7F8FA] border-[#E4E8EE] text-[#11161E] hover:border-[#C5CEDB]'
+                  }`}
+                >
+                  <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.5} />
+                  <span>{isWishlisted ? 'در لیست علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}</span>
+                </motion.button>
+                <button
+                  type="button"
+                  onClick={handleShareProduct}
+                  className="h-8 px-3 rounded-lg border border-[#E4E8EE] bg-white text-xs font-medium text-[#4A5464] hover:text-[#1453D6] hover:border-[#C5CEDB] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>اشتراک‌گذاری</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -931,18 +967,18 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
         {/* Col 3: Sticky Buy Box */}
         <div className="lg:col-span-3 min-w-0">
-          <div className="rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] p-5 space-y-5 sticky top-28">
-            <div className="space-y-2 border-b border-[#E4E8EE] pb-4">
+          <div className="rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] p-4 space-y-3.5 sticky top-24">
+            <div className="space-y-2 border-b border-[#E4E8EE] pb-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-[#4A5464]">فروشنده</span>
                 <span className="font-semibold text-[#11161E]">فروشگاه موبایل امیر</span>
               </div>
-              <div className="flex items-start gap-2 text-xs text-[#11161E] bg-white p-3 rounded-lg border border-[#E4E8EE]">
+              <div className="flex items-start gap-2 text-xs text-[#11161E] bg-white p-2.5 rounded-lg border border-[#E4E8EE]">
                 <ShieldCheck className="w-4 h-4 text-[#4A5464] shrink-0 mt-0.5" strokeWidth={1.5} />
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <span className="font-medium leading-5 block">{baseWarranty}</span>
                   {activeVariant?.warrantyCoverageFa && (
-                    <span className="text-[11px] text-[#4A5464] leading-5 block">
+                    <span className="text-[11px] text-[#4A5464] leading-4 block">
                       {activeVariant.warrantyCoverageFa}
                     </span>
                   )}
@@ -950,7 +986,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               </div>
             </div>
 
-            <div className="min-h-[388px]">
+            <div className="min-h-[340px] space-y-3">
             {liveStockChecking ? (
               <ProductBuyBoxSkeleton />
             ) : effectiveInStock ? (
@@ -985,90 +1021,236 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   </p>
                 </div>
 
-                {/* Quantity stepper */}
-                <div className="flex items-center justify-between bg-white rounded-lg border border-[#E4E8EE] p-2">
-                  <span className="text-xs font-medium text-[#4A5464] pr-2">تعداد</span>
-                  <div className="flex items-center gap-2">
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.9 }}
-                      onClick={() => setQty((q) => Math.max(1, q - 1))}
-                      aria-label="کاهش تعداد"
-                      className="w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
-                    >
-                      <Minus className="w-4 h-4" strokeWidth={1.5} />
-                    </motion.button>
-                    <span className="w-6 text-center text-sm font-semibold tabular-nums-fa overflow-hidden inline-flex items-center justify-center">
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        <motion.span
-                          key={qty}
-                          initial={{ y: -8, opacity: 0 }}
-                          animate={{ y: 0, opacity: 1 }}
-                          exit={{ y: 8, opacity: 0 }}
-                          transition={{ duration: 0.14, ease: UI_EASE }}
-                        >
-                          {toPersianDigits(qty)}
-                        </motion.span>
-                      </AnimatePresence>
-                    </span>
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.9 }}
-                      onClick={() => setQty((q) => Math.min(effectiveStockCount || 5, q + 1))}
-                      aria-label="افزایش تعداد"
-                      className="w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
-                    >
-                      <Plus className="w-4 h-4" strokeWidth={1.5} />
-                    </motion.button>
-                  </div>
-                </div>
+                {matchingCartItem ? (
+                  <div
+                    data-testid="pdp-in-cart-controls"
+                    className="space-y-3 rounded-xl bg-white border border-[#1453D6]/30 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#067647]">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                        <span>در سبد خرید شما</span>
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="pdp-cart-remove"
+                        onClick={() => removeCartItem(matchingCartItem.key)}
+                        className="text-[11px] font-medium text-[#B42318] hover:underline inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span>حذف از سبد</span>
+                      </button>
+                    </div>
 
-                <div className="space-y-2.5">
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    data-testid="pdp-add-to-cart"
-                    data-added={recentlyAdded ? 'true' : undefined}
-                    onClick={() => handleAddToCart(false)}
-                    className={`w-full h-11 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
-                      recentlyAdded
-                        ? 'bg-[#067647] hover:bg-[#05603A] text-white'
-                        : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
-                    }`}
-                  >
-                    {recentlyAdded ? (
-                      <motion.span
-                        key="added"
-                        initial={{ opacity: 0, y: 5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.18, ease: UI_EASE }}
-                        className="inline-flex items-center gap-2"
+                    <div className="flex items-center justify-between bg-[#F7F8FA] rounded-lg border border-[#E4E8EE] p-1.5">
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.9 }}
+                        data-testid="pdp-cart-increment"
+                        disabled={matchingCartItem.qty >= maxCartStock}
+                        onClick={() => updateCartQty(matchingCartItem.key, 1)}
+                        aria-label="افزایش تعداد در سبد خرید"
+                        className="w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center hover:border-[#1453D6] hover:text-[#1453D6] disabled:opacity-45 disabled:pointer-events-none transition-colors"
                       >
-                        <Check className="w-4 h-4" strokeWidth={2} />
-                        <span>به سبد اضافه شد</span>
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key="default"
-                        initial={{ opacity: 0.2, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.16, ease: UI_EASE }}
-                        className="inline-flex items-center gap-2"
+                        <Plus className="w-4 h-4" strokeWidth={1.5} />
+                      </motion.button>
+
+                      <div className="text-center px-2">
+                        <span
+                          data-testid="pdp-cart-qty"
+                          className="text-sm font-semibold text-[#11161E] tabular-nums-fa inline-flex items-center justify-center"
+                        >
+                          <AnimatePresence mode="popLayout" initial={false}>
+                            <motion.span
+                              key={matchingCartItem.qty}
+                              initial={{ y: -6, opacity: 0 }}
+                              animate={{ y: 0, opacity: 1 }}
+                              exit={{ y: 6, opacity: 0 }}
+                              transition={{ duration: 0.14, ease: UI_EASE }}
+                            >
+                              {toPersianDigits(matchingCartItem.qty)} عدد
+                            </motion.span>
+                          </AnimatePresence>
+                        </span>
+                        {matchingCartItem.qty >= maxCartStock && (
+                          <p className="text-[10px] text-[#A84500] mt-0.5">حداکثر موجودی</p>
+                        )}
+                      </div>
+
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.9 }}
+                        data-testid="pdp-cart-decrement"
+                        onClick={() =>
+                          matchingCartItem.qty <= 1
+                            ? removeCartItem(matchingCartItem.key)
+                            : updateCartQty(matchingCartItem.key, -1)
+                        }
+                        aria-label={
+                          matchingCartItem.qty <= 1
+                            ? 'حذف از سبد خرید'
+                            : 'کاهش تعداد در سبد خرید'
+                        }
+                        className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
+                          matchingCartItem.qty <= 1
+                            ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318] hover:bg-[#FEE4E2]'
+                            : 'bg-white border-[#E4E8EE] text-[#11161E] hover:border-[#1453D6] hover:text-[#1453D6]'
+                        }`}
                       >
-                        <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
-                        <span>افزودن به سبد خرید</span>
-                      </motion.span>
+                        {matchingCartItem.qty <= 1 ? (
+                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                        ) : (
+                          <Minus className="w-4 h-4" strokeWidth={1.5} />
+                        )}
+                      </motion.button>
+                    </div>
+
+                    <a
+                      href={buildHref('/cart')}
+                      onClick={(e) => handleLinkClick(e, '/cart')}
+                      data-testid="pdp-go-to-cart"
+                      className="w-full h-10 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
+                      <span>مشاهده و تکمیل سبد خرید</span>
+                      <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                    </a>
+                  </div>
+                ) : (
+                  <>
+                    {/* Pre-add Quantity stepper */}
+                    <div className="flex items-center justify-between bg-white rounded-lg border border-[#E4E8EE] p-2">
+                      <span className="text-xs font-medium text-[#4A5464] pr-2">تعداد</span>
+                      <div className="flex items-center gap-2">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => setQty((q) => Math.max(1, q - 1))}
+                          aria-label="کاهش تعداد"
+                          className="w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
+                        >
+                          <Minus className="w-4 h-4" strokeWidth={1.5} />
+                        </motion.button>
+                        <span className="w-6 text-center text-sm font-semibold tabular-nums-fa overflow-hidden inline-flex items-center justify-center">
+                          <AnimatePresence mode="popLayout" initial={false}>
+                            <motion.span
+                              key={qty}
+                              initial={{ y: -8, opacity: 0 }}
+                              animate={{ y: 0, opacity: 1 }}
+                              exit={{ y: 8, opacity: 0 }}
+                              transition={{ duration: 0.14, ease: UI_EASE }}
+                            >
+                              {toPersianDigits(qty)}
+                            </motion.span>
+                          </AnimatePresence>
+                        </span>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => setQty((q) => Math.min(effectiveStockCount || 5, q + 1))}
+                          aria-label="افزایش تعداد"
+                          className="w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
+                        >
+                          <Plus className="w-4 h-4" strokeWidth={1.5} />
+                        </motion.button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
+                        data-testid="pdp-add-to-cart"
+                        data-added={recentlyAdded ? 'true' : undefined}
+                        onClick={() => handleAddToCart(false)}
+                        className={`w-full h-11 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
+                          recentlyAdded
+                            ? 'bg-[#067647] hover:bg-[#05603A] text-white'
+                            : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
+                        }`}
+                      >
+                        {recentlyAdded ? (
+                          <motion.span
+                            key="added"
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.18, ease: UI_EASE }}
+                            className="inline-flex items-center gap-2"
+                          >
+                            <Check className="w-4 h-4" strokeWidth={2} />
+                            <span>به سبد اضافه شد</span>
+                          </motion.span>
+                        ) : (
+                          <motion.span
+                            key="default"
+                            initial={{ opacity: 0.2, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.16, ease: UI_EASE }}
+                            className="inline-flex items-center gap-2"
+                          >
+                            <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
+                            <span>افزودن به سبد خرید</span>
+                          </motion.span>
+                        )}
+                      </motion.button>
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleAddToCart(true)}
+                        className="w-full h-10 rounded-lg bg-white hover:bg-[#EEF3FC] border border-[#DCE1E8] text-[#1453D6] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <span>خرید فوری و مشاهده سبد</span>
+                        <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                      </motion.button>
+                    </div>
+                  </>
+                )}
+
+                {/* Shipping Conditions Card */}
+                <div
+                  data-testid="pdp-shipping-conditions"
+                  className="rounded-lg bg-white border border-[#E4E8EE] p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#11161E] inline-flex items-center gap-1.5">
+                      <Truck className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                      <span>شرایط ارسال و تحویل</span>
+                    </span>
+                    {freeShippingQualifies && (
+                      <span className="px-2 py-0.5 rounded-md bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] text-[10px] font-semibold">
+                        ارسال رایگان
+                      </span>
                     )}
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => handleAddToCart(true)}
-                    className="w-full h-10 rounded-lg bg-white hover:bg-[#EEF3FC] border border-[#DCE1E8] text-[#1453D6] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <span>خرید فوری و مشاهده سبد</span>
-                    <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-                  </motion.button>
+                  </div>
+                  <div className="space-y-1.5 text-[11px] leading-5 text-[#4A5464]">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-flex items-start gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#576071] shrink-0 mt-0.5" strokeWidth={1.5} />
+                        <span>شهر تهران (پیک فوری ۳ ساعته)</span>
+                      </span>
+                      <span className="font-semibold text-[#11161E] shrink-0 tabular-nums-fa">
+                        {freeShippingQualifies
+                          ? 'رایگان'
+                          : `${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE)} تومان`}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="inline-flex items-start gap-1.5">
+                        <Truck className="w-3.5 h-3.5 text-[#576071] shrink-0 mt-0.5" strokeWidth={1.5} />
+                        <span>سراسر ایران (تیپاکس / پیشتاز ۱-۲ روزه)</span>
+                      </span>
+                      <span className="font-semibold text-[#11161E] shrink-0 tabular-nums-fa">
+                        {freeShippingQualifies
+                          ? 'رایگان'
+                          : `${formatToman(NATIONAL_POST_SHIPPING_FEE)} تومان`}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-[#576071] border-t border-[#E4E8EE] pt-2 leading-4 tabular-nums-fa">
+                    {freeShippingQualifies
+                      ? `این کالا شامل ارسال رایگان به سراسر کشور (سفارش‌های بالای ${formatToman(storeSettings.freeShippingThreshold)} تومان) است.`
+                      : `ارسال رایگان برای مجموع سبد بالای ${formatToman(storeSettings.freeShippingThreshold)} تومان.`}
+                  </p>
                 </div>
 
                 {/* Inline Installment Preview */}
@@ -1135,12 +1317,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
         </div>
       </div>
 
-      {/* Complementary Accessories */}
+      {/* Complementary Products */}
       {productsLoading && complementaryItems.length === 0 ? (
         <section className="space-y-4" aria-hidden="true">
           <SkeletonBox className="h-6 w-64 rounded-md" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {Array.from({ length: 3 }).map((_, idx) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
                 className="bg-white rounded-xl border border-[#E4E8EE] p-4 flex items-center gap-4"
@@ -1157,20 +1339,51 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
         </section>
       ) : (
         complementaryItems.length > 0 && (
-          <section className="space-y-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">
-              لوازم جانبی پیشنهادی همراه این کالا
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {complementaryItems.map((acc) => (
-                <ComplementaryAccessoryCard
-                  key={acc.id}
-                  acc={acc}
-                  buildHref={buildHref}
-                  handleLinkClick={handleLinkClick}
-                  onAdd={() => addToCart(acc)}
-                />
-              ))}
+          <section className="space-y-4" data-testid="pdp-complementary-products">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div className="space-y-1">
+                <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">
+                  محصولات مکمل و لوازم جانبی پیشنهادی
+                </h2>
+                <p className="text-xs text-[#576071]">
+                  اقلام سازگار و کاربردی برای تکمیل استفاده از {product.nameFa}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {complementaryItems.map((acc) => {
+                const catName =
+                  categories.find((c) => c.id === acc.category || c.slug === acc.category)?.label ??
+                  'محصول مکمل';
+                const accCartItem = findMatchingCartItem(cart, {
+                  productId: acc.id,
+                  colorName: acc.colors[0]?.name ?? acc.colorLabel,
+                  storageLabel: acc.storageOptions[0]?.label ?? acc.specs.storageDefault,
+                  warranty: acc.warranty,
+                });
+                return (
+                  <ComplementaryAccessoryCard
+                    key={acc.id}
+                    acc={acc}
+                    categoryLabel={catName}
+                    cartQty={accCartItem?.qty ?? 0}
+                    buildHref={buildHref}
+                    handleLinkClick={handleLinkClick}
+                    onAdd={() => addToCart(acc)}
+                    onIncrement={
+                      accCartItem ? () => updateCartQty(accCartItem.key, 1) : () => addToCart(acc)
+                    }
+                    onDecrement={
+                      accCartItem
+                        ? () =>
+                            accCartItem.qty <= 1
+                              ? removeCartItem(accCartItem.key)
+                              : updateCartQty(accCartItem.key, -1)
+                        : undefined
+                    }
+                  />
+                );
+              })}
             </div>
           </section>
         )
@@ -1594,11 +1807,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
             aria-label={`گالری تصاویر ${product.nameFa}`}
             data-testid="pdp-lightbox"
             onClick={() => setLightboxOpen(false)}
-            className="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl bg-[#13171F] border border-white/10 rounded-2xl p-4 sm:p-6 space-y-4"
+              className="relative w-full max-w-4xl bg-[#13171F] border border-white/10 rounded-2xl p-3.5 sm:p-5 space-y-3.5"
             >
               <div className="flex items-center justify-between gap-3 text-white">
                 <p className="text-xs sm:text-sm font-semibold line-clamp-1">{product.nameFa}</p>
@@ -1620,13 +1833,18 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 </div>
               </div>
 
-              <div className="relative aspect-square sm:aspect-[16/11] bg-[#0B0E14] rounded-xl overflow-hidden flex items-center justify-center">
+              <div
+                data-testid="pdp-lightbox-stage"
+                className="relative w-full h-[54vh] sm:h-[66vh] min-h-[300px] max-h-[680px] bg-white rounded-xl overflow-hidden flex items-center justify-center"
+              >
                 <SmartImage
                   src={currentGalleryImg}
                   alt={`${product.nameFa} - تصویر بزرگ ${toPersianDigits(activeImageIndex + 1)}`}
                   loading="eager"
-                  optimizeWidth={1080}
-                  className="max-w-full max-h-full object-contain"
+                  optimizeWidth={1200}
+                  sizes="(max-width: 768px) 94vw, 860px"
+                  containerClassName="w-full h-full bg-white flex items-center justify-center"
+                  className="w-full h-full object-contain p-1 sm:p-2 select-none"
                 />
                 {galleryImages.length > 1 && (
                   <>
@@ -1637,7 +1855,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                         setActiveImageIndex((i) => (i - 1 + galleryImages.length) % galleryImages.length)
                       }
                       aria-label="تصویر قبلی در گالری"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg bg-white/90 hover:bg-white text-[#11161E] flex items-center justify-center"
+                      className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white/95 hover:bg-white border border-[#DCE1E8] shadow-sm text-[#11161E] flex items-center justify-center transition-colors"
                     >
                       <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
                     </button>
@@ -1646,13 +1864,45 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       data-testid="pdp-lightbox-next"
                       onClick={() => setActiveImageIndex((i) => (i + 1) % galleryImages.length)}
                       aria-label="تصویر بعدی در گالری"
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg bg-white/90 hover:bg-white text-[#11161E] flex items-center justify-center"
+                      className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white/95 hover:bg-white border border-[#DCE1E8] shadow-sm text-[#11161E] flex items-center justify-center transition-colors"
                     >
                       <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
                     </button>
                   </>
                 )}
               </div>
+
+              {galleryImages.length > 1 && (
+                <div
+                  data-testid="pdp-lightbox-thumbs"
+                  className="flex items-center gap-2 overflow-x-auto pb-0.5"
+                >
+                  {galleryImages.map((imgSrc, idx) => (
+                    <button
+                      key={`lightbox-thumb-${idx}`}
+                      type="button"
+                      onClick={() => setActiveImageIndex(idx)}
+                      aria-label={`انتخاب تصویر ${toPersianDigits(idx + 1)}`}
+                      className={`w-14 h-14 rounded-lg overflow-hidden border shrink-0 bg-white transition-all ${
+                        idx === activeImageIndex
+                          ? 'border-[#1453D6] ring-2 ring-[#1453D6]'
+                          : 'border-white/20 opacity-65 hover:opacity-100'
+                      }`}
+                    >
+                      <SmartImage
+                        src={imgSrc}
+                        alt={`${product.nameFa} - بندانگشتی ${idx + 1}`}
+                        optimizeWidth={160}
+                        sizes="56px"
+                        width={56}
+                        height={56}
+                        containerClassName="w-full h-full bg-white flex items-center justify-center"
+                        className="w-full h-full object-contain p-1"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -1663,59 +1913,129 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
 const ComplementaryAccessoryCard: React.FC<{
   acc: Product;
+  categoryLabel: string;
+  cartQty: number;
   buildHref: (to: string) => string;
   handleLinkClick: (e: React.MouseEvent<HTMLAnchorElement>, to: string) => void;
   onAdd: () => void;
-}> = ({ acc, buildHref, handleLinkClick, onAdd }) => {
+  onIncrement: () => void;
+  onDecrement?: () => void;
+}> = ({
+  acc,
+  categoryLabel,
+  cartQty,
+  buildHref,
+  handleLinkClick,
+  onAdd,
+  onIncrement,
+  onDecrement,
+}) => {
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
 
   return (
-    <div className="card-lift bg-white rounded-xl border border-[#E4E8EE] hover:border-[#C5CEDB] hover:shadow-sm p-4 flex items-center gap-4">
-      <div className="w-20 h-20 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
-        <SmartImage
-          src={acc.image}
-          alt={acc.nameFa}
-          optimizeWidth={160}
-          sizes="80px"
-          width={80}
-          height={80}
-          className="w-full h-full object-cover"
-        />
-      </div>
-      <div className="flex-1 min-w-0 space-y-1">
+    <div
+      data-testid="pdp-complementary-card"
+      className="card-lift bg-white rounded-xl border border-[#E4E8EE] hover:border-[#C5CEDB] hover:shadow-sm p-4 flex flex-col justify-between gap-3.5"
+    >
+      <div className="flex items-start gap-3">
         <a
           href={buildHref(`/product/${acc.slug}`)}
           onClick={(e) => handleLinkClick(e, `/product/${acc.slug}`)}
-          className="text-xs font-semibold text-[#11161E] hover:text-[#1453D6] line-clamp-2 text-right block"
+          className="w-20 h-20 rounded-lg bg-white border border-[#E4E8EE] overflow-hidden shrink-0"
         >
-          {acc.nameFa}
+          <SmartImage
+            src={acc.image}
+            alt={acc.nameFa}
+            optimizeWidth={180}
+            sizes="80px"
+            width={80}
+            height={80}
+            containerClassName="w-full h-full bg-white flex items-center justify-center"
+            className="w-full h-full object-contain p-1.5"
+          />
         </a>
-        <p className="text-xs font-semibold text-[#1453D6] tabular-nums-fa">
-          {formatToman(acc.price)} تومان
-        </p>
+        <div className="flex-1 min-w-0 space-y-1">
+          <span className="inline-block text-[10px] font-medium text-[#576071]">
+            {categoryLabel}
+          </span>
+          <a
+            href={buildHref(`/product/${acc.slug}`)}
+            onClick={(e) => handleLinkClick(e, `/product/${acc.slug}`)}
+            className="text-xs font-semibold text-[#11161E] hover:text-[#1453D6] line-clamp-2 text-right block leading-5"
+          >
+            {acc.nameFa}
+          </a>
+        </div>
       </div>
-      <motion.button
-        type="button"
-        whileTap={{ scale: 0.94 }}
-        onClick={() => {
-          onAdd();
-          triggerAdded();
-        }}
-        className={`px-3 py-2 rounded-lg text-xs font-medium shrink-0 transition-colors inline-flex items-center gap-1 ${
-          recentlyAdded
-            ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
-            : 'bg-[#F1F3F6] hover:bg-[#1453D6] text-[#11161E] hover:text-white'
-        }`}
-      >
-        {recentlyAdded ? (
-          <>
-            <Check className="w-3.5 h-3.5" strokeWidth={2} />
-            <span>اضافه شد</span>
-          </>
+
+      <div className="flex items-center justify-between gap-2 border-t border-[#E4E8EE] pt-3">
+        <div className="min-w-0">
+          {acc.originalPrice && acc.originalPrice > acc.price && (
+            <p className="text-[10px] text-[#576071] line-through tabular-nums-fa">
+              {formatToman(acc.originalPrice)}
+            </p>
+          )}
+          <p className="text-xs font-semibold text-[#11161E] tabular-nums-fa">
+            {formatToman(acc.price)} <span className="text-[10px] font-normal text-[#4A5464]">تومان</span>
+          </p>
+        </div>
+
+        {cartQty > 0 && onDecrement ? (
+          <div className="inline-flex items-center gap-1.5 bg-[#F1F3F6] border border-[#DCE1E8] rounded-lg p-1 shrink-0">
+            <button
+              type="button"
+              onClick={onIncrement}
+              disabled={cartQty >= (acc.stockCount || 10)}
+              aria-label={`افزایش ${acc.nameFa}`}
+              className="w-6 h-6 rounded-md bg-white text-[#11161E] hover:text-[#1453D6] flex items-center justify-center disabled:opacity-45"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+            <span className="min-w-[18px] text-center text-xs font-semibold text-[#11161E] tabular-nums-fa">
+              {toPersianDigits(cartQty)}
+            </span>
+            <button
+              type="button"
+              onClick={onDecrement}
+              aria-label={`کاهش ${acc.nameFa}`}
+              className="w-6 h-6 rounded-md bg-white text-[#11161E] hover:text-[#B42318] flex items-center justify-center"
+            >
+              {cartQty <= 1 ? (
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              ) : (
+                <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
+              )}
+            </button>
+          </div>
         ) : (
-          <span>افزودن</span>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.94 }}
+            onClick={() => {
+              onAdd();
+              triggerAdded();
+            }}
+            className={`h-8 px-3 rounded-lg text-xs font-medium shrink-0 transition-colors inline-flex items-center gap-1 ${
+              recentlyAdded
+                ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
+                : 'bg-[#EEF3FC] hover:bg-[#1453D6] text-[#1453D6] hover:text-white'
+            }`}
+          >
+            {recentlyAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                <span>اضافه شد</span>
+              </>
+            ) : (
+              <>
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>افزودن</span>
+              </>
+            )}
+          </motion.button>
         )}
-      </motion.button>
+      </div>
     </div>
   );
 };
+

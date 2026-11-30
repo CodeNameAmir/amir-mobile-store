@@ -28,6 +28,7 @@ import type {
   UserNotification,
 } from '../types/store';
 import {
+  buildCartItemKey,
   calculateCartSummary,
   DEFAULT_COUPON_RULES,
   evaluateCoupon,
@@ -919,7 +920,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const unitPrice = opts?.unitPrice ?? product.price;
       const originalUnitPrice = opts?.originalUnitPrice ?? product.originalPrice ?? product.price;
       const addQty = Math.max(1, opts?.qty ?? 1);
-      const key = `${product.id}__${opts?.variantId || colorName}__${storageLabel}__${warranty}`;
+      const key = buildCartItemKey({
+        productId: product.id,
+        variantId: opts?.variantId,
+        colorName,
+        storageLabel,
+        warranty,
+      });
 
       const prev = cartRef.current;
       const idx = prev.findIndex((item) => item.key === key);
@@ -1419,7 +1426,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const colorHex = matchedVariant?.colorHex || item.colorHex;
         const storageLabel = matchedVariant?.storage || item.storageLabel;
         const warranty = item.warranty || matchedVariant?.warrantyName || detailedProduct.warranty;
-        const key = `${detailedProduct.id}__${matchedVariant?.id || colorName}__${storageLabel}__${warranty}`;
+        const key = buildCartItemKey({
+          productId: detailedProduct.id,
+          variantId: matchedVariant?.id,
+          colorName,
+          storageLabel,
+          warranty,
+        });
         const addQty = Math.min(availableStock, Math.max(1, item.qty));
 
         const existingIdx = nextCart.findIndex((c) => c.key === key);

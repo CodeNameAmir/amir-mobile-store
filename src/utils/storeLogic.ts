@@ -1285,3 +1285,111 @@ export function normalizeLegacyStoreCopy(raw: string): string {
     .replace(/ناوگان\s+ارسال\s+اختصاصی\s+تهران/g, 'پیک موتوری فوری شهر تهران');
 }
 
+export interface CartKeyParams {
+  productId: string;
+  variantId?: string | null;
+  colorName?: string | null;
+  storageLabel?: string | null;
+  warranty?: string | null;
+}
+
+export function buildCartItemKey(params: CartKeyParams): string {
+  const variantOrColor = params.variantId || params.colorName || '';
+  const storage = params.storageLabel || '';
+  const warranty = params.warranty || '';
+  return `${params.productId}__${variantOrColor}__${storage}__${warranty}`;
+}
+
+export function findMatchingCartItem(cart: CartItem[], params: CartKeyParams): CartItem | undefined {
+  const targetKey = buildCartItemKey(params);
+  return cart.find((item) => item.key === targetKey);
+}
+
+const COMPLEMENTARY_PRIORITY_MAP: Record<string, string[]> = {
+  phones: ['chargers', 'cases', 'audio', 'smartwatches', 'gaming'],
+  'flagship-phones': ['chargers', 'cases', 'audio', 'smartwatches', 'gaming'],
+  tablets: ['chargers', 'audio', 'cases', 'smartwatches', 'gaming'],
+  smartwatches: ['chargers', 'audio', 'cases', 'phones'],
+  audio: ['chargers', 'cases', 'smartwatches', 'gaming'],
+  chargers: ['cases', 'audio', 'smartwatches', 'gaming'],
+  cases: ['chargers', 'audio', 'smartwatches', 'gaming'],
+  gaming: ['chargers', 'audio', 'cases', 'smartwatches'],
+};
+
+export function selectComplementaryProducts(
+  product: Product,
+  allProducts: Product[],
+  limit = 4
+): Product[] {
+  const safeLimit = Math.max(1, limit);
+  const candidates = allProducts.filter(
+    (p) => p.id !== product.id && p.inStock && (typeof p.stockCount !== 'number' || p.stockCount > 0)
+  );
+  if (candidates.length === 0) return [];
+
+  const preferredOrder = COMPLEMENTARY_PRIORITY_MAP[product.category] ?? [
+    'chargers',
+    'cases',
+    'audio',
+    'smartwatches',
+    'gaming',
+  ];
+  const productBrandLow = String(product.brand || '').trim().toLowerCase();
+
+  const sortBucket = (list: Product[]) =>
+    [...list].sort((a, b) => {
+      const aBrandBonus =
+        productBrandLow && String(a.brand || '').trim().toLowerCase() === productBrandLow ? 0 : 1;
+      const bBrandBonus =
+        productBrandLow && String(b.brand || '').trim().toLowerCase() === productBrandLow ? 0 : 1;
+      if (aBrandBonus !== bBrandBonus) return aBrandBonus - bBrandBonus;
+      return (a.salesRank ?? 999) - (b.salesRank ?? 999);
+    });
+
+  // Group strict complementary categories in priority order
+  const buckets = preferredOrder
+    .map((cat) => sortBucket(candidates.filter((p) => p.category === cat)))
+    .filter((bucket) => bucket.length > 0);
+
+  const selected: Product[] = [];
+  const seenIds = new Set<string>();
+
+  // Round-robin pass across preferred complementary categories for variety
+  let round = 0;
+  while (selected.length < safeLimit) {
+    let addedInRound = false;
+    for (const bucket of buckets) {
+      if (round < bucket.length) {
+        const pick = bucket[round];
+        if (!seenIds.has(pick.id)) {
+          selected.push(pick);
+          seenIds.add(pick.id);
+          addedInRound = true;
+          if (selected.length >= safeLimit) break;
+        }
+      }
+    }
+    if (!addedInRound) break;
+    round += 1;
+  }
+
+  // Fallback pad with remaining in-stock products (preferring other categories first)
+  if (selected.length < safeLimit) {
+    const remaining = candidates
+      .filter((p) => !seenIds.has(p.id))
+      .sort((a, b) => {
+        const aSame = a.category === product.category ? 1 : 0;
+        const bSame = b.category === product.category ? 1 : 0;
+        if (aSame !== bSame) return aSame - bSame;
+        return (a.salesRank ?? 999) - (b.salesRank ?? 999);
+      });
+    for (const p of remaining) {
+      selected.push(p);
+      if (selected.length >= safeLimit) break;
+    }
+  }
+
+  return selected;
+}
+
+

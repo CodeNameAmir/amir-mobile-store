@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCartItemKey,
   buildCatalogFacetsClient,
   buildSearchSuggestions,
   calculateCartSummary,
@@ -19,6 +20,7 @@ import {
   extractAvailableStorageOptions,
   extractFirstNumericSpec,
   filterAndSortProducts,
+  findMatchingCartItem,
   formatToman,
   getDescendantCategoryIds,
   getOrderFlowStage,
@@ -31,6 +33,7 @@ import {
   NATIONAL_POST_SHIPPING_FEE,
   paginateItems,
   resolveDeliverySlot,
+  selectComplementaryProducts,
   TEHRAN_EXPRESS_SHIPPING_FEE,
   toEnglishDigits,
   toPersianDigits,
@@ -881,4 +884,134 @@ test('catalog page size is 12, 3-page lazy scroll helper gates properly, and dyn
   const appleCaseAttr = appleWatchFacets.attributes?.find((a) => a.code === 'watch_case_size');
   assert.deepEqual(appleCaseAttr?.options.map((o) => o.value), ['49']);
 });
+
+test('buildCartItemKey and findMatchingCartItem locate active variant in cart', () => {
+  const keyWithVariant = buildCartItemKey({
+    productId: 'p1',
+    variantId: 'v-zaa-512',
+    colorName: 'تیتانیوم کویری',
+    storageLabel: '۵۱۲ گیگابایت',
+    warranty: '۱۸ ماهه مدیا پردازش',
+  });
+  assert.equal(keyWithVariant, 'p1__v-zaa-512__۵۱۲ گیگابایت__۱۸ ماهه مدیا پردازش');
+
+  const keyWithColorFallback = buildCartItemKey({
+    productId: 'p1',
+    colorName: 'تیتانیوم کویری',
+    storageLabel: '۲۵۶ گیگابایت',
+    warranty: '۱۸ ماهه مدیا پردازش',
+  });
+  assert.equal(keyWithColorFallback, 'p1__تیتانیوم کویری__۲۵۶ گیگابایت__۱۸ ماهه مدیا پردازش');
+
+  const cart: CartItem[] = [
+    {
+      key: keyWithVariant,
+      productId: 'p1',
+      variantId: 'v-zaa-512',
+      slug: 'iphone-16-pro-max',
+      nameFa: 'آیفون ۱۶ پرو مکس',
+      brand: 'Apple',
+      image: '',
+      colorName: 'تیتانیوم کویری',
+      colorHex: '#C5B4A0',
+      storageLabel: '۵۱۲ گیگابایت',
+      warranty: '۱۸ ماهه مدیا پردازش',
+      unitPrice: 106_500_000,
+      originalUnitPrice: 110_300_000,
+      qty: 2,
+      stockCount: 5,
+    },
+  ];
+
+  const found = findMatchingCartItem(cart, {
+    productId: 'p1',
+    variantId: 'v-zaa-512',
+    colorName: 'تیتانیوم کویری',
+    storageLabel: '۵۱۲ گیگابایت',
+    warranty: '۱۸ ماهه مدیا پردازش',
+  });
+  assert.equal(found?.qty, 2);
+
+  const missingOtherStorage = findMatchingCartItem(cart, {
+    productId: 'p1',
+    colorName: 'تیتانیوم کویری',
+    storageLabel: '۲۵۶ گیگابایت',
+    warranty: '۱۸ ماهه مدیا پردازش',
+  });
+  assert.equal(missingOtherStorage, undefined);
+});
+
+test('selectComplementaryProducts picks compatible in-stock accessories for phones and accessories', () => {
+  const chargerApple: Product = {
+    ...sampleProducts[0],
+    id: 'acc-charger-apple',
+    slug: 'apple-magsafe',
+    nameFa: 'شارژر مگ‌سیف اپل',
+    brand: 'Apple',
+    category: 'chargers',
+    price: 2_500_000,
+    stockCount: 8,
+    inStock: true,
+    salesRank: 2,
+  };
+  const chargerAnker: Product = {
+    ...sampleProducts[0],
+    id: 'acc-charger-anker',
+    slug: 'anker-gan',
+    nameFa: 'شارژر انکر ۶۵ وات',
+    brand: 'Anker',
+    category: 'chargers',
+    price: 3_100_000,
+    stockCount: 5,
+    inStock: true,
+    salesRank: 1,
+  };
+  const caseApple: Product = {
+    ...sampleProducts[0],
+    id: 'acc-case',
+    slug: 'apple-case',
+    nameFa: 'قاب سیلیکونی آیفون',
+    brand: 'Apple',
+    category: 'cases',
+    price: 1_800_000,
+    stockCount: 6,
+    inStock: true,
+    salesRank: 3,
+  };
+  const airpods: Product = {
+    ...sampleProducts[0],
+    id: 'acc-audio',
+    slug: 'airpods-pro-2',
+    nameFa: 'ایرپاد پرو ۲',
+    brand: 'Apple',
+    category: 'audio',
+    price: 13_900_000,
+    stockCount: 4,
+    inStock: true,
+    salesRank: 1,
+  };
+  const outOfStockCase: Product = {
+    ...caseApple,
+    id: 'acc-oos',
+    inStock: false,
+    stockCount: 0,
+  };
+
+  const catalog = [...sampleProducts, chargerApple, chargerAnker, caseApple, airpods, outOfStockCase];
+  const forPhone = selectComplementaryProducts(sampleProducts[0], catalog, 4);
+  assert.equal(forPhone.length, 4);
+  assert.equal(forPhone.some((p) => p.id === 'acc-oos'), false);
+  // First pass picks 1 from each preferred category (chargers -> cases -> audio), prioritizing same brand
+  assert.equal(forPhone[0].id, 'acc-charger-apple');
+  assert.equal(forPhone[1].id, 'acc-case');
+  assert.equal(forPhone[2].id, 'acc-audio');
+  assert.equal(forPhone[3].id, 'acc-charger-anker');
+
+  // Viewing a charger selects complementary cases and audio rather than itself
+  const forCharger = selectComplementaryProducts(chargerAnker, catalog, 3);
+  assert.equal(forCharger.some((p) => p.id === chargerAnker.id), false);
+  assert.equal(forCharger[0].category, 'cases');
+  assert.equal(forCharger[1].category, 'audio');
+});
+
 
