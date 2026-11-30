@@ -1082,9 +1082,9 @@ export const CatalogPage: React.FC = () => {
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 md:py-8 space-y-6">
+    <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 md:py-8 space-y-4 sm:space-y-6">
       {/* Breadcrumb + Header */}
-      <div className="bg-white rounded-2xl border border-[#E4E8EE] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-[#E4E8EE] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs text-[#576071]">
             <a
@@ -1405,7 +1405,7 @@ export const CatalogPage: React.FC = () => {
               aria-busy="true"
               aria-label="در حال بارگذاری محصولات از انبار"
               data-testid="catalog-products-skeleton"
-              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5"
+              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-5"
             >
               {Array.from({ length: PAGE_SIZE }).map((_, idx) => (
                 <ProductCardSkeleton key={idx} />
@@ -1415,12 +1415,12 @@ export const CatalogPage: React.FC = () => {
             <>
               <div
                 data-testid="catalog-products-grid"
-                className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5 transition-opacity ${
+                className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-5 transition-opacity ${
                   serverPageState.loading ? 'opacity-65' : 'opacity-100'
                 }`}
               >
                 {displayItems.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard key={product.id} product={product} variant="list-mobile" />
                 ))}
                 {serverPageState.loadingMore &&
                   Array.from({ length: 3 }).map((_, idx) => (

@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, CheckCircle2, Info, RotateCcw, X } from 'luci
 import { BackToTopButton } from './components/BackToTopButton';
 import { CompareTray } from './components/CompareTray';
 import { Footer } from './components/Footer';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { Navbar } from './components/Navbar';
 import { RouteTransitionBar } from './components/RouteTransitionBar';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -188,7 +189,7 @@ const ToastStack: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 md:bottom-auto md:top-20 left-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"
+      className="fixed bottom-20 md:bottom-auto md:top-20 left-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"
     >
       <AnimatePresence initial={false} mode="popLayout">
         {toasts.slice(-2).map((toast) => (
@@ -341,7 +342,7 @@ const StoreShell: React.FC = () => {
   return (
     <div
       className={`min-h-screen flex flex-col bg-[#F7F8FA] text-[#11161E] ${
-        showCompareSpacer ? 'pb-20' : ''
+        showCompareSpacer ? 'pb-36 md:pb-20' : 'pb-[72px] md:pb-0'
       }`}
     >
       <RouteTransitionBar />
@@ -358,6 +359,7 @@ const StoreShell: React.FC = () => {
       </main>
       <Footer />
       <CompareTray />
+      <MobileBottomNav />
       <BackToTopButton />
       <ToastStack />
     </div>

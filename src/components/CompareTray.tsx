@@ -21,7 +21,7 @@ export const CompareTray: React.FC = () => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.97 }}
           transition={{ duration: 0.22, ease: UI_EASE }}
-          className="fixed bottom-4 right-4 left-4 md:left-auto md:right-6 md:max-w-xl z-40 no-print"
+          className="fixed bottom-[72px] md:bottom-4 right-3 left-3 md:left-auto md:right-6 md:max-w-xl z-40 no-print"
         >
           <div className="bg-[#13171F] text-white rounded-2xl border border-white/10 p-3.5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">

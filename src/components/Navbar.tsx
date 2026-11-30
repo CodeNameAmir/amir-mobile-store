@@ -275,7 +275,7 @@ export const Navbar: React.FC = () => {
 
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E4E8EE] no-print">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-14 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-12 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
           {/* Right side: Mobile menu toggle + Brand */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
@@ -284,13 +284,13 @@ export const Navbar: React.FC = () => {
                 setMobileSearchFocused(false);
                 setMobileMenuOpen((v) => !v);
               }}
-              className="lg:hidden w-9 h-9 rounded-lg bg-[#F1F3F6] text-[#11161E] hover:bg-[#EAECEF] flex items-center justify-center transition-colors shrink-0"
+              className="lg:hidden w-8 h-8 md:w-9 md:h-9 rounded-lg bg-[#F1F3F6] text-[#11161E] hover:bg-[#EAECEF] flex items-center justify-center transition-colors shrink-0"
               aria-label={mobileMenuOpen ? 'بستن منو' : 'باز کردن منو'}
             >
               {mobileMenuOpen ? (
-                <X className="w-5 h-5" strokeWidth={1.5} />
+                <X className="w-4 h-4 md:w-5 md:h-5" strokeWidth={1.6} />
               ) : (
-                <Menu className="w-5 h-5" strokeWidth={1.5} />
+                <Menu className="w-4 h-4 md:w-5 md:h-5" strokeWidth={1.6} />
               )}
             </button>
 
@@ -304,10 +304,10 @@ export const Navbar: React.FC = () => {
                 alt="لوگوی فروشگاه موبایل امیر"
                 width={44}
                 height={44}
-                className="w-8 h-8 md:w-11 md:h-11 object-contain shrink-0"
+                className="w-7 h-7 md:w-11 md:h-11 object-contain shrink-0"
               />
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-sm md:text-base font-semibold text-[#11161E] whitespace-nowrap">
+                <span className="text-[13px] md:text-base font-semibold text-[#11161E] whitespace-nowrap">
                   فروشگاه موبایل امیر
                 </span>
                 <span className="text-[11px] font-normal text-[#576071] hidden sm:block">
@@ -621,13 +621,13 @@ export const Navbar: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchFocused(false))}
               data-testid="navbar-account-link"
               aria-label={user ? user.fullName : 'حساب کاربری'}
-              className="inline-flex items-center gap-2 h-9 sm:h-10 px-2.5 sm:px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 h-8 md:h-10 px-2 sm:px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
                   alt={user.fullName}
-                  className="w-6 h-6 rounded-full object-cover border border-[#DCE1E8]"
+                  className="w-5 h-5 md:w-6 md:h-6 rounded-full object-cover border border-[#DCE1E8]"
                 />
               ) : (
                 <User className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
@@ -655,7 +655,7 @@ export const Navbar: React.FC = () => {
               }
               whileTap={{ scale: 0.96 }}
               transition={{ duration: 0.36, ease: UI_EASE }}
-              className={`relative inline-flex items-center gap-1.5 sm:gap-2 h-9 sm:h-10 px-2.5 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`relative inline-flex items-center gap-1.5 sm:gap-2 h-8 md:h-10 px-2.5 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 cartPulsing ? 'ring-4 ring-[#1453D6]/25' : ''
               }`}
             >
@@ -669,7 +669,7 @@ export const Navbar: React.FC = () => {
               <span className="hidden sm:inline">سبد خرید</span>
               <span
                 data-testid="cart-badge-count"
-                className="min-w-[20px] h-5 px-1.5 rounded-md bg-white/15 text-white text-xs font-medium inline-flex items-center justify-center tabular-nums-fa overflow-hidden"
+                className="min-w-[18px] md:min-w-[20px] h-4 md:h-5 px-1 md:px-1.5 rounded-md bg-white/15 text-white text-[11px] md:text-xs font-medium inline-flex items-center justify-center tabular-nums-fa overflow-hidden"
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
@@ -839,10 +839,10 @@ export const Navbar: React.FC = () => {
         </AnimatePresence>
       </header>
 
-      {/* Mobile Dedicated Search & Quick Navigation Strip (non-sticky for compact header height) */}
+      {/* Mobile Dedicated Search & Quick Navigation Strip (Digikala-inspired pill search + compact bar) */}
       <div
         data-testid="mobile-search-quick-strip"
-        className="md:hidden bg-white border-b border-[#E4E8EE] px-3 py-2.5 space-y-2 relative z-30 no-print"
+        className="md:hidden bg-white border-b border-[#E4E8EE] px-3 py-2 space-y-2 relative z-30 no-print"
       >
         <div className="relative">
           <form onSubmit={handleSearchSubmit} role="search" className="relative">
@@ -861,17 +861,17 @@ export const Navbar: React.FC = () => {
                 setSearchValue(e.target.value);
                 setMobileSearchFocused(true);
               }}
-              placeholder="جستجوی گوشی، ساعت، برند یا شارژر..."
+              placeholder="جستجو در فروشگاه موبایل امیر..."
               aria-label="جستجوی محصولات در موبایل"
               data-testid="mobile-navbar-search-input"
-              className="w-full h-10 pr-10 pl-10 rounded-lg bg-[#F1F3F6] text-sm text-[#11161E] placeholder:text-[#576071] border border-transparent focus:border-[#1453D6] focus:bg-white focus:outline-none transition-colors"
+              className="w-full h-9.5 pr-9.5 pl-9 rounded-full bg-[#F1F3F6] text-[13px] text-[#11161E] placeholder:text-[#576071] border border-[#E4E8EE] focus:border-[#1453D6] focus:bg-white focus:outline-none transition-colors"
             />
             <button
               type="submit"
               aria-label="اجرای جستجو"
-              className="w-9 h-9 rounded-md flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#1453D6] transition-colors"
+              className="w-9 h-9 rounded-full flex items-center justify-center absolute right-0.5 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#1453D6] transition-colors"
             >
-              <Search className="w-4 h-4" strokeWidth={1.5} />
+              <Search className="w-4 h-4" strokeWidth={1.75} />
             </button>
             {searchValue.trim().length > 0 && (
               <button
@@ -1090,7 +1090,7 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Scrollable Quick Links Bar */}
-        <nav aria-label="دسترسی سریع موبایل" className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+        <nav aria-label="دسترسی سریع موبایل" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <a
             href={buildHref('/catalog?cat=phones')}
             onClick={(e) => {
@@ -1099,7 +1099,7 @@ export const Navbar: React.FC = () => {
                 navigateToCatalog({ category: 'phones' });
               }
             }}
-            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'catalog' && filters.category === 'phones'
                 ? 'bg-[#EEF3FC] text-[#1453D6]'
                 : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
@@ -1115,14 +1115,14 @@ export const Navbar: React.FC = () => {
                 navigateToCatalog({ category: 'offers', discountedOnly: true });
               }
             }}
-            className="px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FDF1E8] text-[#A84500] transition-colors"
+            className="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FEF2F2] text-[#D92D20] transition-colors"
           >
-            پیشنهادات طلایی
+            شگفت‌انگیزها
           </a>
           <a
             href={buildHref('/installments')}
             onClick={(e) => handleLinkClick(e, '/installments')}
-            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'installments'
                 ? 'bg-[#EEF3FC] text-[#1453D6]'
                 : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
@@ -1133,7 +1133,7 @@ export const Navbar: React.FC = () => {
           <a
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
-            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
               route.page === 'compare'
                 ? 'bg-[#EEF3FC] text-[#1453D6]'
                 : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
@@ -1141,7 +1141,7 @@ export const Navbar: React.FC = () => {
           >
             <span>مقایسه</span>
             {compareIds.length > 0 && (
-              <span className="px-1 rounded bg-[#1453D6] text-white text-[10px] tabular-nums-fa">
+              <span className="px-1 rounded-full bg-[#1453D6] text-white text-[10px] tabular-nums-fa">
                 {toPersianDigits(compareIds.length)}
               </span>
             )}
@@ -1149,7 +1149,7 @@ export const Navbar: React.FC = () => {
           <a
             href={buildHref('/tracking')}
             onClick={(e) => handleLinkClick(e, '/tracking')}
-            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'tracking'
                 ? 'bg-[#EEF3FC] text-[#1453D6]'
                 : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
