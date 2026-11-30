@@ -1275,6 +1275,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       const cleanEmail = form.email?.trim() || undefined;
+      const resolvedCarrier =
+        summary.deliverySlot === 'express'
+          ? 'tehran_courier'
+          : form.shippingCarrier === 'tipax'
+          ? 'tipax'
+          : 'pishtaz';
       const draftOrder: OrderRecord = {
         orderCode: code,
         shaparakRef: '',
@@ -1285,6 +1291,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         shippingAddress: form.address.trim(),
         postalCode: toEnglishDigits(form.postalCode.trim()),
         deliverySlot: summary.deliverySlot,
+        shippingCarrier: resolvedCarrier,
+        paymentMethod: form.paymentMethod ?? 'online_demo',
         couponCode: appliedCoupon,
         subtotal: summary.netSubtotal,
         productDiscount: summary.productDiscount,

@@ -21,7 +21,7 @@ const MOCK_WATCH_PRODUCT: Product = {
   inStock: true,
   stockCount: 4,
   expressDelivery: true,
-  warranty: '۱۸ ماهه امیر سرویس',
+  warranty: '۱۸ ماهه داریا همراه پایتخت',
   rating: 4.9,
   reviewCount: 42,
   image: '/assets/audio-wearables.webp',

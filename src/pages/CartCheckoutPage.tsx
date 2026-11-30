@@ -3,8 +3,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
+  Banknote,
   Check,
   CheckCircle2,
+  CreditCard,
+  Info,
   MapPin,
   Minus,
   Plus,
@@ -13,14 +16,18 @@ import {
   Tag,
   Trash2,
   Truck,
+  Wallet,
 } from 'lucide-react';
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
-import type { CheckoutFormData, Product } from '../types/store';
+import type { CheckoutFormData, PaymentMethod, Product, ShippingCarrier } from '../types/store';
 import { UI_EASE } from '../utils/motionHelpers';
 import {
   calculateCartSummary,
+  calculateSnappPayPreview,
   formatToman,
+  getPaymentMethodLabel,
+  getShippingCarrierLabel,
   isTehranCity,
   NATIONAL_POST_SHIPPING_FEE,
   resolveDeliverySlot,
@@ -135,6 +142,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
   const savedAddresses = user?.addresses ?? [];
   const defaultAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
   const initialCity = defaultAddress?.city || 'تهران';
+  const initialTehran = isTehranCity(initialCity);
 
   const [form, setForm] = useState<CheckoutFormData>({
     fullName: defaultAddress?.receiverName || user?.fullName || '',
@@ -143,7 +151,9 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
     city: initialCity,
     address: defaultAddress?.address || '',
     postalCode: defaultAddress?.postalCode || '',
-    deliverySlot: isTehranCity(initialCity) ? 'express' : 'standard',
+    deliverySlot: initialTehran ? 'express' : 'standard',
+    shippingCarrier: initialTehran ? 'tehran_courier' : 'pishtaz',
+    paymentMethod: 'online_demo',
   });
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
     defaultAddress?.id ?? null
@@ -162,12 +172,20 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
     const def = user.addresses?.find((a) => a.isDefault) || user.addresses?.[0];
     setForm((prev) => {
       const nextCity = prev.address.trim() || prev.postalCode.trim() ? prev.city : def?.city || prev.city || 'تهران';
-      const nextSlot = isTehranCity(nextCity) ? prev.deliverySlot : 'standard';
+      const cityIsTehran = isTehranCity(nextCity);
+      const nextSlot = cityIsTehran ? prev.deliverySlot : 'standard';
+      const nextCarrier: ShippingCarrier =
+        nextSlot === 'express'
+          ? 'tehran_courier'
+          : prev.shippingCarrier === 'tipax'
+          ? 'tipax'
+          : 'pishtaz';
       if (prev.address.trim() || prev.postalCode.trim()) {
         return {
           ...prev,
           email: prev.email || user.email || '',
           deliverySlot: nextSlot,
+          shippingCarrier: nextCarrier,
         };
       }
       return {
@@ -179,6 +197,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
         address: def?.address || prev.address,
         postalCode: def?.postalCode || prev.postalCode,
         deliverySlot: nextSlot,
+        shippingCarrier: nextCarrier,
       };
     });
     if (def && !selectedAddressId) {
@@ -188,6 +207,13 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
   const tehranAllowed = isTehranCity(form.city);
   const resolvedSlot = resolveDeliverySlot(form.city, form.deliverySlot);
+  const resolvedCarrier: ShippingCarrier =
+    resolvedSlot === 'express'
+      ? 'tehran_courier'
+      : form.shippingCarrier === 'tipax'
+      ? 'tipax'
+      : 'pishtaz';
+  const selectedPaymentMethod: PaymentMethod = form.paymentMethod || 'online_demo';
   const displaySummary =
     mode === 'checkout'
       ? calculateCartSummary(
@@ -198,6 +224,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
           { city: form.city, deliverySlot: resolvedSlot }
         )
       : cartSummary;
+  const snappPreview = calculateSnappPayPreview(displaySummary.totalPayable);
 
   const crossSellProducts = products
     .filter(
@@ -221,9 +248,18 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextSlot = resolveDeliverySlot(form.city, form.deliverySlot);
+    const nextCarrier: ShippingCarrier =
+      nextSlot === 'express'
+        ? 'tehran_courier'
+        : form.shippingCarrier === 'tipax'
+        ? 'tipax'
+        : 'pishtaz';
     const normalizedForm: CheckoutFormData = {
       ...form,
-      deliverySlot: resolveDeliverySlot(form.city, form.deliverySlot),
+      deliverySlot: nextSlot,
+      shippingCarrier: nextCarrier,
+      paymentMethod: form.paymentMethod || 'online_demo',
     };
     const validationErrors = validateCheckoutForm(normalizedForm);
     setErrors(validationErrors);
@@ -509,15 +545,26 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                           type="button"
                           onClick={() => {
                             setSelectedAddressId(addr.id);
-                            setForm((prev) => ({
-                              ...prev,
-                              fullName: addr.receiverName,
-                              phone: addr.phone,
-                              city: addr.city,
-                              address: addr.address,
-                              postalCode: addr.postalCode,
-                              deliverySlot: isTehranCity(addr.city) ? prev.deliverySlot : 'standard',
-                            }));
+                            setForm((prev) => {
+                              const nextIsTehran = isTehranCity(addr.city);
+                              const nextSlot = nextIsTehran ? prev.deliverySlot : 'standard';
+                              const nextCarrier: ShippingCarrier =
+                                nextSlot === 'express'
+                                  ? 'tehran_courier'
+                                  : prev.shippingCarrier === 'tipax'
+                                  ? 'tipax'
+                                  : 'pishtaz';
+                              return {
+                                ...prev,
+                                fullName: addr.receiverName,
+                                phone: addr.phone,
+                                city: addr.city,
+                                address: addr.address,
+                                postalCode: addr.postalCode,
+                                deliverySlot: nextSlot,
+                                shippingCarrier: nextCarrier,
+                              };
+                            });
                             setErrors({});
                           }}
                           className={`p-3.5 rounded-xl border text-right transition-colors ${
@@ -585,11 +632,22 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     value={form.city}
                     onChange={(e) => {
                       const nextCity = e.target.value;
-                      setForm((p) => ({
-                        ...p,
-                        city: nextCity,
-                        deliverySlot: isTehranCity(nextCity) ? p.deliverySlot : 'standard',
-                      }));
+                      setForm((p) => {
+                        const nextIsTehran = isTehranCity(nextCity);
+                        const nextSlot = nextIsTehran ? p.deliverySlot : 'standard';
+                        const nextCarrier: ShippingCarrier =
+                          nextSlot === 'express'
+                            ? 'tehran_courier'
+                            : p.shippingCarrier === 'tipax'
+                            ? 'tipax'
+                            : 'pishtaz';
+                        return {
+                          ...p,
+                          city: nextCity,
+                          deliverySlot: nextSlot,
+                          shippingCarrier: nextCarrier,
+                        };
+                      });
                     }}
                     placeholder="تهران"
                     className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] focus:bg-white focus:outline-none focus:border-[#1453D6]"
@@ -653,46 +711,81 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 )}
               </div>
 
-              {/* Delivery Slot */}
+              {/* Delivery Slot & Carrier */}
               <div className="space-y-2.5 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#11161E]">انتخاب شیوه و بازه ارسال</p>
+                  <p className="text-xs font-semibold text-[#11161E]">انتخاب شیوه و شرکت ارسال</p>
                   {!tehranAllowed && (
                     <span className="text-[11px] font-medium text-[#B42318]">
-                      ارسال پیک ۳ ساعته فقط برای شهر تهران فعال است
+                      ارسال پیک فوری ۳ ساعته فقط برای شهر تهران فعال است
                     </span>
                   )}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <label
                     data-testid="shipping-express-option"
                     className={`p-4 rounded-xl border flex items-start gap-3 transition-colors ${
                       !tehranAllowed
                         ? 'border-[#E4E8EE] bg-[#F1F3F6] opacity-60 cursor-not-allowed'
-                        : resolvedSlot === 'express'
+                        : resolvedCarrier === 'tehran_courier'
                         ? 'border-[#1453D6] bg-[#EEF3FC] cursor-pointer'
                         : 'border-[#E4E8EE] bg-[#F7F8FA] cursor-pointer'
                     }`}
                   >
                     <input
                       type="radio"
-                      name="deliverySlot"
+                      name="shippingCarrier"
                       disabled={!tehranAllowed}
-                      checked={resolvedSlot === 'express'}
+                      checked={resolvedCarrier === 'tehran_courier'}
                       onChange={() => {
                         if (!tehranAllowed) return;
-                        setForm((p) => ({ ...p, deliverySlot: 'express' }));
+                        setForm((p) => ({
+                          ...p,
+                          deliverySlot: 'express',
+                          shippingCarrier: 'tehran_courier',
+                        }));
                       }}
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div>
                       <p className="text-xs font-semibold text-[#11161E]">
-                        پیک اکسپرس اختصاصی امیر (تهران)
+                        پیک موتوری فوری شهر تهران
                       </p>
-                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa">
+                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa leading-5">
                         {tehranAllowed
                           ? `تحویل امروز (حداکثر ۳ ساعت در تهران) · ${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE)} تومان (رایگان بالای سقف)`
-                          : 'فقط ویژه آدرس‌های شهر تهران — برای سایر شهرها پست پیشتاز انتخاب می‌شود'}
+                          : 'فقط ویژه آدرس‌های شهر تهران — برای سایر شهرها تیپاکس یا پست پیشتاز فعال است'}
+                      </p>
+                    </div>
+                  </label>
+
+                  <label
+                    data-testid="shipping-tipax-option"
+                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                      resolvedCarrier === 'tipax'
+                        ? 'border-[#1453D6] bg-[#EEF3FC]'
+                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="shippingCarrier"
+                      checked={resolvedCarrier === 'tipax'}
+                      onChange={() =>
+                        setForm((p) => ({
+                          ...p,
+                          deliverySlot: 'standard',
+                          shippingCarrier: 'tipax',
+                        }))
+                      }
+                      className="mt-1 accent-[#1453D6]"
+                    />
+                    <div>
+                      <p className="text-xs font-semibold text-[#11161E]">
+                        تیپاکس (ارسال سریع بین‌شهری)
+                      </p>
+                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa leading-5">
+                        تحویل ۱ تا ۲ روز کاری به سراسر کشور با رهگیری آنلاین · {formatToman(NATIONAL_POST_SHIPPING_FEE)} تومان (رایگان بالای سقف)
                       </p>
                     </div>
                   </label>
@@ -700,33 +793,131 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   <label
                     data-testid="shipping-standard-option"
                     className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
-                      resolvedSlot === 'standard'
+                      resolvedCarrier === 'pishtaz'
                         ? 'border-[#1453D6] bg-[#EEF3FC]'
                         : 'border-[#E4E8EE] bg-[#F7F8FA]'
                     }`}
                   >
                     <input
                       type="radio"
-                      name="deliverySlot"
-                      checked={resolvedSlot === 'standard'}
-                      onChange={() => setForm((p) => ({ ...p, deliverySlot: 'standard' }))}
+                      name="shippingCarrier"
+                      checked={resolvedCarrier === 'pishtaz'}
+                      onChange={() =>
+                        setForm((p) => ({
+                          ...p,
+                          deliverySlot: 'standard',
+                          shippingCarrier: 'pishtaz',
+                        }))
+                      }
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div>
-                      <p className="text-xs font-semibold text-[#11161E]">پست پیشتاز ویژه بیمه شده</p>
-                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa">
-                        ارسال ۱ تا ۲ روز کاری به سراسر ایران · {formatToman(NATIONAL_POST_SHIPPING_FEE)} تومان (رایگان بالای سقف)
+                      <p className="text-xs font-semibold text-[#11161E]">
+                        پست پیشتاز شرکت ملی پست
+                      </p>
+                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa leading-5">
+                        بیمه‌شده به تمام شهرها و نقاط ایران · {formatToman(NATIONAL_POST_SHIPPING_FEE)} تومان (رایگان بالای سقف)
                       </p>
                     </div>
                   </label>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F1F3F6] border border-[#E4E8EE] flex items-center gap-3 text-xs text-[#11161E]">
-                <ShieldCheck className="w-5 h-5 text-[#4A5464] shrink-0" strokeWidth={1.5} />
-                <p className="leading-6">
-                  با ثبت سفارش، درخواست شما با وضعیت «در انتظار پرداخت» ثبت شده و موجودی کالاها از انبار کسر می‌شود (درگاه پرداخت آنلاین در حال حاضر غیرفعال است). در صورت انصراف می‌توانید سفارش را پیش از ارسال از بخش پیگیری لغو کنید تا موجودی بازگردانده شود.
-                </p>
+              {/* Demo-only Payment Options */}
+              <div data-testid="checkout-payment-methods" className="space-y-3 pt-2 border-t border-[#E4E8EE]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <p className="text-xs font-semibold text-[#11161E]">انتخاب روش پرداخت</p>
+                  <span className="px-2.5 py-1 rounded-md bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] text-[11px] font-medium">
+                    فقط نمایشی (غیرواقعی)
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex items-start gap-2.5 text-xs text-[#4A5464]">
+                  <Info className="w-4 h-4 text-[#A84500] shrink-0 mt-0.5" strokeWidth={1.5} />
+                  <p className="leading-5">
+                    توجه: گزینه‌های پرداخت زیر صرفاً نمایشی و شبیه‌سازی‌شده هستند؛ هیچ اتصال واقعی به درگاه بانکی شاپرک یا سرویس اعتباری اسنپ‌پی انجام نمی‌شود و وجهی از حساب شما کسر نخواهد شد.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <label
+                    data-testid="payment-method-online_demo"
+                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                      selectedPaymentMethod === 'online_demo'
+                        ? 'border-[#1453D6] bg-[#EEF3FC]'
+                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={selectedPaymentMethod === 'online_demo'}
+                      onChange={() => setForm((p) => ({ ...p, paymentMethod: 'online_demo' }))}
+                      className="mt-1 accent-[#1453D6]"
+                    />
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E]">
+                        <CreditCard className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
+                        <span>پرداخت آنلاین اینترنتی</span>
+                      </div>
+                      <p className="text-[11px] text-[#4A5464] leading-5">
+                        شبیه‌سازی درگاه بانکی عضو شتاب (نمایشی و بدون تراکنش واقعی)
+                      </p>
+                    </div>
+                  </label>
+
+                  <label
+                    data-testid="payment-method-snappay_demo"
+                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                      selectedPaymentMethod === 'snappay_demo'
+                        ? 'border-[#1453D6] bg-[#EEF3FC]'
+                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={selectedPaymentMethod === 'snappay_demo'}
+                      onChange={() => setForm((p) => ({ ...p, paymentMethod: 'snappay_demo' }))}
+                      className="mt-1 accent-[#1453D6]"
+                    />
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E]">
+                        <Wallet className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
+                        <span>اسنپ‌پی (۴ قسط ماهانه)</span>
+                      </div>
+                      <p className="text-[11px] text-[#4A5464] leading-5 tabular-nums-fa">
+                        ۴ قسط {formatToman(snappPreview.perInstallment)} تومان بدون سود · فقط پیش‌نمایش
+                      </p>
+                    </div>
+                  </label>
+
+                  <label
+                    data-testid="payment-method-cod_demo"
+                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                      selectedPaymentMethod === 'cod_demo'
+                        ? 'border-[#1453D6] bg-[#EEF3FC]'
+                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={selectedPaymentMethod === 'cod_demo'}
+                      onChange={() => setForm((p) => ({ ...p, paymentMethod: 'cod_demo' }))}
+                      className="mt-1 accent-[#1453D6]"
+                    />
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E]">
+                        <Banknote className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
+                        <span>پرداخت در محل هنگام تحویل</span>
+                      </div>
+                      <p className="text-[11px] text-[#4A5464] leading-5">
+                        شبیه‌سازی تسویه با کارت‌خوان سیار هنگام تحویل مرسوله (فقط نمایشی)
+                      </p>
+                    </div>
+                  </label>
+                </div>
               </div>
             </form>
           )}
@@ -830,6 +1021,25 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     : `${formatToman(displaySummary.shippingCost)} تومان`}
                 </span>
               </div>
+              {mode === 'checkout' && (
+                <>
+                  <div className="flex items-center justify-between text-[#4A5464] gap-2">
+                    <span className="shrink-0">شیوه ارسال</span>
+                    <span className="font-medium text-[#11161E] text-left">
+                      {getShippingCarrierLabel(resolvedCarrier, resolvedSlot)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[#4A5464] gap-2">
+                    <span className="shrink-0">روش پرداخت</span>
+                    <span
+                      data-testid="summary-payment-method-label"
+                      className="font-medium text-[#11161E] text-left"
+                    >
+                      {getPaymentMethodLabel(selectedPaymentMethod)}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Final Total */}
@@ -844,6 +1054,22 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   <span className="text-xs font-normal text-[#4A5464]">تومان</span>
                 </span>
               </div>
+
+              {mode === 'checkout' && selectedPaymentMethod === 'snappay_demo' && (
+                <div
+                  data-testid="snappay-installment-preview"
+                  className="p-3 rounded-lg bg-[#EEF3FC] border border-[#D4E2FC] text-xs text-[#1453D6] space-y-1 tabular-nums-fa"
+                >
+                  <p className="font-semibold">پیش‌نمایش پرداخت اقساطی اسنپ‌پی (نمایشی)</p>
+                  <p className="text-[11px] text-[#4A5464]">
+                    {toPersianDigits(snappPreview.installmentCount)} قسط ماهانه، هر قسط{' '}
+                    <span className="font-semibold text-[#11161E]">
+                      {formatToman(snappPreview.perInstallment)} تومان
+                    </span>{' '}
+                    (غیرواقعی)
+                  </p>
+                </div>
+              )}
 
               {displaySummary.totalSavings > 0 && (
                 <div className="p-2.5 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] text-xs font-medium flex items-center justify-between">
@@ -873,7 +1099,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   data-testid="submit-demo-order-btn"
                   className="w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
-                  <span>{submitting ? 'در حال ثبت سفارش...' : 'ثبت سفارش (در انتظار پرداخت)'}</span>
+                  <span>{submitting ? 'در حال ثبت سفارش...' : 'ثبت سفارش نمایشی و صدور کد رهگیری'}</span>
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               )}

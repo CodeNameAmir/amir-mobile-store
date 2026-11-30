@@ -62,7 +62,7 @@ export const Navbar: React.FC = () => {
   const [searchValue, setSearchValue] = useState(filters.searchQuery || '');
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
   const [cartPulsing, setCartPulsing] = useState(false);
   const [remoteSearchState, setRemoteSearchState] = useState<{
     query: string;
@@ -71,6 +71,7 @@ export const Navbar: React.FC = () => {
     failed: boolean;
   }>({ query: '', items: [], loading: false, failed: false });
   const blurTimerRef = useRef<number | null>(null);
+  const mobileBlurTimerRef = useRef<number | null>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -84,28 +85,25 @@ export const Navbar: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [cartPulseTick]);
 
-  // Focus mobile search input when opened and close on Escape
+  // Close mobile search dropdown on Escape
   useEffect(() => {
-    if (!mobileSearchOpen) return;
-    const focusTimer = window.setTimeout(() => {
-      mobileSearchInputRef.current?.focus();
-    }, 60);
+    if (!mobileSearchFocused) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMobileSearchOpen(false);
+        setMobileSearchFocused(false);
+        mobileSearchInputRef.current?.blur();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [mobileSearchOpen]);
+  }, [mobileSearchFocused]);
 
   // Debounced server-side quick search query
   useEffect(() => {
     const trimmed = searchValue.trim();
-    if ((!searchFocused && !mobileSearchOpen) || trimmed.length < 2) {
+    if ((!searchFocused && !mobileSearchFocused) || trimmed.length < 2) {
       return;
     }
     let active = true;
@@ -142,7 +140,7 @@ export const Navbar: React.FC = () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [searchFocused, mobileSearchOpen, searchValue]);
+  }, [searchFocused, mobileSearchFocused, searchValue]);
 
   const navLinks = useMemo<NavEntry[]>(() => {
     return [
@@ -203,7 +201,7 @@ export const Navbar: React.FC = () => {
       addRecentSearch(trimmed);
     }
     setSearchFocused(false);
-    setMobileSearchOpen(false);
+    setMobileSearchFocused(false);
     navigateToCatalog({ category: 'all', searchQuery: trimmed });
     setMobileMenuOpen(false);
   };
@@ -221,7 +219,7 @@ export const Navbar: React.FC = () => {
     }
     e.preventDefault();
     setMobileMenuOpen(false);
-    setMobileSearchOpen(false);
+    setMobileSearchFocused(false);
     if (item.category) {
       navigateToCatalog({
         category: item.category,
@@ -277,17 +275,17 @@ export const Navbar: React.FC = () => {
 
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E4E8EE] no-print">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-16 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-14 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
           {/* Right side: Mobile menu toggle + Brand */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => {
-                setMobileSearchOpen(false);
+                setMobileSearchFocused(false);
                 setMobileMenuOpen((v) => !v);
               }}
-              className="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#F1F3F6] text-[#11161E] hover:bg-[#EAECEF] flex items-center justify-center transition-colors shrink-0"
-              aria-label="باز کردن منو"
+              className="lg:hidden w-9 h-9 rounded-lg bg-[#F1F3F6] text-[#11161E] hover:bg-[#EAECEF] flex items-center justify-center transition-colors shrink-0"
+              aria-label={mobileMenuOpen ? 'بستن منو' : 'باز کردن منو'}
             >
               {mobileMenuOpen ? (
                 <X className="w-5 h-5" strokeWidth={1.5} />
@@ -298,7 +296,7 @@ export const Navbar: React.FC = () => {
 
             <a
               href={buildHref('/')}
-              onClick={(e) => handleLinkClick(e, '/', () => setMobileSearchOpen(false))}
+              onClick={(e) => handleLinkClick(e, '/', () => setMobileSearchFocused(false))}
               className="flex items-center gap-2 sm:gap-2.5 min-w-0"
             >
               <img
@@ -306,10 +304,10 @@ export const Navbar: React.FC = () => {
                 alt="لوگوی فروشگاه موبایل امیر"
                 width={44}
                 height={44}
-                className="w-9 h-9 md:w-11 md:h-11 object-contain shrink-0"
+                className="w-8 h-8 md:w-11 md:h-11 object-contain shrink-0"
               />
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-[13px] sm:text-sm md:text-base font-semibold text-[#11161E] whitespace-nowrap truncate">
+                <span className="text-sm md:text-base font-semibold text-[#11161E] whitespace-nowrap">
                   فروشگاه موبایل امیر
                 </span>
                 <span className="text-[11px] font-normal text-[#576071] hidden sm:block">
@@ -618,32 +616,9 @@ export const Navbar: React.FC = () => {
               پیگیری مرسوله
             </a>
 
-            {/* Mobile Search Button (replaces header notifications/messages) */}
-            <button
-              type="button"
-              data-testid="mobile-header-search-btn"
-              aria-label={mobileSearchOpen ? 'بستن جستجو' : 'جستجوی محصولات'}
-              aria-expanded={mobileSearchOpen}
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setMobileSearchOpen((v) => !v);
-              }}
-              className={`md:hidden inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg transition-colors shrink-0 ${
-                mobileSearchOpen
-                  ? 'bg-[#EEF3FC] text-[#1453D6] border border-[#D4E2FC]'
-                  : 'bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E]'
-              }`}
-            >
-              {mobileSearchOpen ? (
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              ) : (
-                <Search className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
-              )}
-            </button>
-
             <a
               href={buildHref('/account')}
-              onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchOpen(false))}
+              onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchFocused(false))}
               data-testid="navbar-account-link"
               aria-label={user ? user.fullName : 'حساب کاربری'}
               className="inline-flex items-center gap-2 h-9 sm:h-10 px-2.5 sm:px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
@@ -671,7 +646,7 @@ export const Navbar: React.FC = () => {
 
             <motion.a
               href={buildHref('/cart')}
-              onClick={(e) => handleLinkClick(e, '/cart', () => setMobileSearchOpen(false))}
+              onClick={(e) => handleLinkClick(e, '/cart', () => setMobileSearchFocused(false))}
               data-testid="nav-cart-btn"
               animate={
                 cartPulsing
@@ -712,230 +687,6 @@ export const Navbar: React.FC = () => {
             </motion.a>
           </div>
         </div>
-
-        {/* Mobile Expandable Header Search Panel */}
-        <AnimatePresence>
-          {mobileSearchOpen && (
-            <motion.div
-              data-testid="mobile-header-search-panel"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.16, ease: UI_EASE }}
-              className="md:hidden border-t border-[#E4E8EE] bg-white px-3 sm:px-4 py-3 space-y-3 shadow-md max-h-[75vh] overflow-y-auto"
-            >
-              <form onSubmit={handleSearchSubmit} role="search" className="relative">
-                <input
-                  ref={mobileSearchInputRef}
-                  type="search"
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  placeholder="جستجوی مدل، برند یا دسته‌بندی"
-                  aria-label="جستجوی محصولات در موبایل"
-                  data-testid="mobile-navbar-search-input"
-                  className="w-full h-10 pr-10 pl-10 rounded-lg bg-[#F1F3F6] text-sm text-[#11161E] placeholder:text-[#576071] border border-transparent focus:border-[#1453D6] focus:bg-white focus:outline-none transition-colors"
-                />
-                <button
-                  type="submit"
-                  aria-label="اجرای جستجو"
-                  className="w-9 h-9 rounded-md flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#1453D6] transition-colors"
-                >
-                  <Search className="w-4 h-4" strokeWidth={1.5} />
-                </button>
-                {searchValue.trim().length > 0 && (
-                  <button
-                    type="button"
-                    aria-label="پاک کردن متن جستجو"
-                    onClick={() => {
-                      setSearchValue('');
-                      mobileSearchInputRef.current?.focus();
-                    }}
-                    className="w-8 h-8 rounded-md flex items-center justify-center absolute left-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#B42318] transition-colors"
-                  >
-                    <X className="w-4 h-4" strokeWidth={1.5} />
-                  </button>
-                )}
-              </form>
-
-              {trimmedQuery.length < 2 ? (
-                <div className="space-y-3">
-                  {recentSearches.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs font-medium text-[#4A5464]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
-                          جستجوهای اخیر
-                        </span>
-                        <button
-                          type="button"
-                          onClick={clearRecentSearches}
-                          className="text-[11px] font-medium text-[#B42318] hover:underline inline-flex items-center gap-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          پاک کردن
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {recentSearches.map((q) => (
-                          <div
-                            key={`mob-recent-${q}`}
-                            className="inline-flex items-center rounded-lg bg-[#F1F3F6] border border-[#E4E8EE] overflow-hidden"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSearchValue(q);
-                                setMobileSearchOpen(false);
-                                navigateToCatalog({ category: 'all', searchQuery: q });
-                              }}
-                              className="px-2.5 py-1 text-xs font-medium text-[#11161E]"
-                            >
-                              {q}
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`حذف ${q} از تاریخچه`}
-                              onClick={() => removeRecentSearch(q)}
-                              className="w-6 h-6 flex items-center justify-center text-[#576071] hover:text-[#B42318]"
-                            >
-                              <X className="w-3 h-3" strokeWidth={1.5} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-medium text-[#4A5464]">جستجوهای پرکاربرد</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {POPULAR_SEARCHES.map((term) => (
-                        <button
-                          key={`mob-pop-${term}`}
-                          type="button"
-                          onClick={() => {
-                            addRecentSearch(term);
-                            setSearchValue(term);
-                            setMobileSearchOpen(false);
-                            navigateToCatalog({ category: 'all', searchQuery: term });
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6]"
-                        >
-                          {term}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-[#E4E8EE] overflow-hidden bg-white">
-                  {(suggestions.brands.length > 0 || suggestions.categories.length > 0) && (
-                    <div className="p-2.5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex flex-wrap gap-1.5">
-                      {suggestions.brands.map((brand) => (
-                        <a
-                          key={`mob-brand-${brand.id}`}
-                          href={buildHref(`/catalog?brand=${encodeURIComponent(brand.name)}`)}
-                          onClick={(e) => {
-                            addRecentSearch(searchValue.trim() || brand.labelFa || brand.name);
-                            if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-                              e.preventDefault();
-                              setMobileSearchOpen(false);
-                              navigateToCatalog({ brand: brand.name });
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6] inline-flex items-center gap-1"
-                        >
-                          <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          برند {brand.labelFa || brand.name}
-                        </a>
-                      ))}
-                      {suggestions.categories.map((cat) => (
-                        <a
-                          key={`mob-cat-${cat.id}`}
-                          href={buildHref(`/catalog?cat=${encodeURIComponent(cat.slug)}`)}
-                          onClick={(e) => {
-                            addRecentSearch(searchValue.trim() || cat.label);
-                            if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-                              e.preventDefault();
-                              setMobileSearchOpen(false);
-                              navigateToCatalog({ category: cat.slug as CategoryId });
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#11161E] inline-flex items-center gap-1"
-                        >
-                          <Layers className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
-                          دسته {cat.label}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-
-                  {searchDropdownLoading && searchDropdownProducts.length === 0 ? (
-                    <p className="p-3 text-xs text-[#4A5464]">در حال جستجو در کاتالوگ فروشگاه...</p>
-                  ) : hasSuggestionResults ? (
-                    searchDropdownProducts.length > 0 && (
-                      <div className="divide-y divide-[#E4E8EE]">
-                        {searchDropdownProducts.map((item) => (
-                          <a
-                            key={`mob-prod-${item.id}`}
-                            href={buildHref(`/product/${item.slug}`)}
-                            onClick={(e) => {
-                              addRecentSearch(searchValue.trim() || item.nameFa);
-                              handleLinkClick(e, `/product/${item.slug}`, () =>
-                                setMobileSearchOpen(false)
-                              );
-                            }}
-                            className="w-full p-2.5 flex items-center gap-2.5 hover:bg-[#F7F8FA] text-right transition-colors"
-                          >
-                            <div className="w-10 h-10 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
-                              <SmartImage
-                                src={item.image}
-                                alt={item.nameFa}
-                                optimizeWidth={160}
-                                sizes="40px"
-                                width={40}
-                                height={40}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold text-[#11161E] truncate">
-                                {item.nameFa}
-                              </p>
-                              <p className="text-[11px] text-[#4A5464] mt-0.5">
-                                {item.brand} · {item.specs.storageDefault}
-                              </p>
-                            </div>
-                            <span className="text-[11px] font-semibold text-[#1453D6] tabular-nums-fa shrink-0">
-                              {item.inStock ? `${formatToman(item.price)} تومان` : 'ناموجود'}
-                            </span>
-                          </a>
-                        ))}
-                      </div>
-                    )
-                  ) : (
-                    <p className="p-3 text-xs text-[#4A5464]">
-                      پیشنهاد مستقیمی یافت نشد؛ برای جستجوی کامل روی دکمه زیر کلیک کنید.
-                    </p>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const trimmed = searchValue.trim();
-                      if (trimmed.length >= 2) addRecentSearch(trimmed);
-                      setMobileSearchOpen(false);
-                      navigateToCatalog({ category: 'all', searchQuery: trimmed });
-                    }}
-                    className="w-full py-2.5 bg-[#F1F3F6] hover:bg-[#EAECEF] text-xs font-semibold text-[#1453D6] transition-colors"
-                  >
-                    مشاهده همه نتایج برای «{searchValue}»
-                  </button>
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Desktop Category Strip */}
         <nav
@@ -1018,13 +769,13 @@ export const Navbar: React.FC = () => {
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
+              data-testid="mobile-nav-drawer"
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18, ease: UI_EASE }}
-              className="lg:hidden border-t border-[#E4E8EE] bg-white px-4 py-4 space-y-4 shadow-md"
+              className="lg:hidden border-t border-[#E4E8EE] bg-white px-4 py-4 space-y-4 shadow-md max-h-[calc(100vh-56px)] overflow-y-auto"
             >
-
               <div className="grid grid-cols-2 gap-2">
                 {navLinks.map((item, idx) => {
                   const isOddTrailing = navLinks.length % 2 === 1 && idx === navLinks.length - 1;
@@ -1087,6 +838,327 @@ export const Navbar: React.FC = () => {
           )}
         </AnimatePresence>
       </header>
+
+      {/* Mobile Dedicated Search & Quick Navigation Strip (non-sticky for compact header height) */}
+      <div
+        data-testid="mobile-search-quick-strip"
+        className="md:hidden bg-white border-b border-[#E4E8EE] px-3 py-2.5 space-y-2 relative z-30 no-print"
+      >
+        <div className="relative">
+          <form onSubmit={handleSearchSubmit} role="search" className="relative">
+            <input
+              ref={mobileSearchInputRef}
+              type="search"
+              value={searchValue}
+              onFocus={() => {
+                if (mobileBlurTimerRef.current) window.clearTimeout(mobileBlurTimerRef.current);
+                setMobileSearchFocused(true);
+              }}
+              onBlur={() => {
+                mobileBlurTimerRef.current = window.setTimeout(() => setMobileSearchFocused(false), 180);
+              }}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                setMobileSearchFocused(true);
+              }}
+              placeholder="جستجوی گوشی، ساعت، برند یا شارژر..."
+              aria-label="جستجوی محصولات در موبایل"
+              data-testid="mobile-navbar-search-input"
+              className="w-full h-10 pr-10 pl-10 rounded-lg bg-[#F1F3F6] text-sm text-[#11161E] placeholder:text-[#576071] border border-transparent focus:border-[#1453D6] focus:bg-white focus:outline-none transition-colors"
+            />
+            <button
+              type="submit"
+              aria-label="اجرای جستجو"
+              className="w-9 h-9 rounded-md flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#1453D6] transition-colors"
+            >
+              <Search className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+            {searchValue.trim().length > 0 && (
+              <button
+                type="button"
+                aria-label="پاک کردن متن جستجو"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setSearchValue('');
+                  setMobileSearchFocused(true);
+                  mobileSearchInputRef.current?.focus();
+                }}
+                className="w-8 h-8 rounded-md flex items-center justify-center absolute left-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#B42318] transition-colors"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            )}
+          </form>
+
+          <AnimatePresence>
+            {mobileSearchFocused && (
+              <motion.div
+                data-testid="mobile-header-search-panel"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: UI_EASE }}
+                className="absolute top-11 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-lg p-3 space-y-3 z-50 max-h-[65vh] overflow-y-auto"
+              >
+                {trimmedQuery.length < 2 ? (
+                  <div className="space-y-3">
+                    {recentSearches.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs font-medium text-[#4A5464]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                            جستجوهای اخیر
+                          </span>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={clearRecentSearches}
+                            className="text-[11px] font-medium text-[#B42318] hover:underline inline-flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            پاک کردن
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {recentSearches.map((q) => (
+                            <div
+                              key={`mob-recent-${q}`}
+                              className="inline-flex items-center rounded-lg bg-[#F1F3F6] border border-[#E4E8EE] overflow-hidden"
+                            >
+                              <button
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setSearchValue(q);
+                                  setMobileSearchFocused(false);
+                                  navigateToCatalog({ category: 'all', searchQuery: q });
+                                }}
+                                className="px-2.5 py-1 text-xs font-medium text-[#11161E]"
+                              >
+                                {q}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`حذف ${q} از تاریخچه`}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => removeRecentSearch(q)}
+                                className="w-6 h-6 flex items-center justify-center text-[#576071] hover:text-[#B42318]"
+                              >
+                                <X className="w-3 h-3" strokeWidth={1.5} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-medium text-[#4A5464]">جستجوهای پرکاربرد</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {POPULAR_SEARCHES.map((term) => (
+                          <button
+                            key={`mob-pop-${term}`}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              addRecentSearch(term);
+                              setSearchValue(term);
+                              setMobileSearchFocused(false);
+                              navigateToCatalog({ category: 'all', searchQuery: term });
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6]"
+                          >
+                            {term}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-[#E4E8EE] overflow-hidden bg-white">
+                    {(suggestions.brands.length > 0 || suggestions.categories.length > 0) && (
+                      <div className="p-2.5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex flex-wrap gap-1.5">
+                        {suggestions.brands.map((brand) => (
+                          <a
+                            key={`mob-brand-${brand.id}`}
+                            href={buildHref(`/catalog?brand=${encodeURIComponent(brand.name)}`)}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                              addRecentSearch(searchValue.trim() || brand.labelFa || brand.name);
+                              if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                                e.preventDefault();
+                                setMobileSearchFocused(false);
+                                navigateToCatalog({ brand: brand.name });
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6] inline-flex items-center gap-1"
+                          >
+                            <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            برند {brand.labelFa || brand.name}
+                          </a>
+                        ))}
+                        {suggestions.categories.map((cat) => (
+                          <a
+                            key={`mob-cat-${cat.id}`}
+                            href={buildHref(`/catalog?cat=${encodeURIComponent(cat.slug)}`)}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={(e) => {
+                              addRecentSearch(searchValue.trim() || cat.label);
+                              if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                                e.preventDefault();
+                                setMobileSearchFocused(false);
+                                navigateToCatalog({ category: cat.slug as CategoryId });
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#11161E] inline-flex items-center gap-1"
+                          >
+                            <Layers className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                            دسته {cat.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+
+                    {searchDropdownLoading && searchDropdownProducts.length === 0 ? (
+                      <p className="p-3 text-xs text-[#4A5464]">در حال جستجو در کاتالوگ فروشگاه...</p>
+                    ) : hasSuggestionResults ? (
+                      searchDropdownProducts.length > 0 && (
+                        <div className="divide-y divide-[#E4E8EE]">
+                          {searchDropdownProducts.map((item) => (
+                            <a
+                              key={`mob-prod-${item.id}`}
+                              href={buildHref(`/product/${item.slug}`)}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={(e) => {
+                                addRecentSearch(searchValue.trim() || item.nameFa);
+                                handleLinkClick(e, `/product/${item.slug}`, () =>
+                                  setMobileSearchFocused(false)
+                                );
+                              }}
+                              className="w-full p-2.5 flex items-center gap-2.5 hover:bg-[#F7F8FA] text-right transition-colors"
+                            >
+                              <div className="w-10 h-10 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
+                                <SmartImage
+                                  src={item.image}
+                                  alt={item.nameFa}
+                                  optimizeWidth={160}
+                                  sizes="40px"
+                                  width={40}
+                                  height={40}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-semibold text-[#11161E] truncate">
+                                  {item.nameFa}
+                                </p>
+                                <p className="text-[11px] text-[#4A5464] mt-0.5">
+                                  {item.brand} · {item.specs.storageDefault}
+                                </p>
+                              </div>
+                              <span className="text-[11px] font-semibold text-[#1453D6] tabular-nums-fa shrink-0">
+                                {item.inStock ? `${formatToman(item.price)} تومان` : 'ناموجود'}
+                              </span>
+                            </a>
+                          ))}
+                        </div>
+                      )
+                    ) : (
+                      <p className="p-3 text-xs text-[#4A5464]">
+                        پیشنهاد مستقیمی یافت نشد؛ برای جستجوی کامل روی دکمه زیر کلیک کنید.
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        const trimmed = searchValue.trim();
+                        if (trimmed.length >= 2) addRecentSearch(trimmed);
+                        setMobileSearchFocused(false);
+                        navigateToCatalog({ category: 'all', searchQuery: trimmed });
+                      }}
+                      className="w-full py-2.5 bg-[#F1F3F6] hover:bg-[#EAECEF] text-xs font-semibold text-[#1453D6] transition-colors"
+                    >
+                      مشاهده همه نتایج برای «{searchValue}»
+                    </button>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Scrollable Quick Links Bar */}
+        <nav aria-label="دسترسی سریع موبایل" className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+          <a
+            href={buildHref('/catalog?cat=phones')}
+            onClick={(e) => {
+              if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                e.preventDefault();
+                navigateToCatalog({ category: 'phones' });
+              }
+            }}
+            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+              route.page === 'catalog' && filters.category === 'phones'
+                ? 'bg-[#EEF3FC] text-[#1453D6]'
+                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+            }`}
+          >
+            گوشی موبایل
+          </a>
+          <a
+            href={buildHref('/catalog?cat=offers')}
+            onClick={(e) => {
+              if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                e.preventDefault();
+                navigateToCatalog({ category: 'offers', discountedOnly: true });
+              }
+            }}
+            className="px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FDF1E8] text-[#A84500] transition-colors"
+          >
+            پیشنهادات طلایی
+          </a>
+          <a
+            href={buildHref('/installments')}
+            onClick={(e) => handleLinkClick(e, '/installments')}
+            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+              route.page === 'installments'
+                ? 'bg-[#EEF3FC] text-[#1453D6]'
+                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+            }`}
+          >
+            خرید اقساطی
+          </a>
+          <a
+            href={buildHref('/compare')}
+            onClick={(e) => handleLinkClick(e, '/compare')}
+            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
+              route.page === 'compare'
+                ? 'bg-[#EEF3FC] text-[#1453D6]'
+                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+            }`}
+          >
+            <span>مقایسه</span>
+            {compareIds.length > 0 && (
+              <span className="px-1 rounded bg-[#1453D6] text-white text-[10px] tabular-nums-fa">
+                {toPersianDigits(compareIds.length)}
+              </span>
+            )}
+          </a>
+          <a
+            href={buildHref('/tracking')}
+            onClick={(e) => handleLinkClick(e, '/tracking')}
+            className={`px-2 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+              route.page === 'tracking'
+                ? 'bg-[#EEF3FC] text-[#1453D6]'
+                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+            }`}
+          >
+            پیگیری سفارش
+          </a>
+        </nav>
+      </div>
     </>
   );
 };

@@ -5,6 +5,7 @@ import {
   buildSearchSuggestions,
   calculateCartSummary,
   calculateInstallmentPlan,
+  calculateSnappPayPreview,
   canLazyLoadNextCatalogPage,
   CATALOG_MAX_SCROLL_PAGES,
   CATALOG_PAGE_SIZE,
@@ -21,7 +22,9 @@ import {
   formatToman,
   getDescendantCategoryIds,
   getOrderFlowStage,
+  getPaymentMethodLabel,
   getPaymentStatusLabel,
+  getShippingCarrierLabel,
   getVariantPrice,
   isTehranCity,
   matchesProductSearch,
@@ -50,7 +53,7 @@ const sampleProducts: Product[] = [
     inStock: true,
     stockCount: 5,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه مدیا پردازش',
     rating: 4.9,
     reviewCount: 142,
     recommendPercent: 96,
@@ -125,7 +128,7 @@ const sampleProducts: Product[] = [
     inStock: false,
     stockCount: 0,
     expressDelivery: false,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه داریا همراه پایتخت',
     rating: 4.7,
     reviewCount: 64,
     recommendPercent: 91,
@@ -291,10 +294,23 @@ test('calculateInstallmentPlan returns accurate figures and getPaymentStatusLabe
   assert.equal(plan.totalInstallmentsAmount, 86_800_000);
   assert.equal(plan.totalPayableWithPlan, 116_800_000);
 
-  assert.match(getPaymentStatusLabel('unpaid'), /پرداخت‌نشده/);
+  assert.match(getPaymentStatusLabel('unpaid'), /نمایشی/);
   assert.equal(getPaymentStatusLabel('paid'), 'پرداخت‌شده');
-  assert.equal(getPaymentStatusLabel('pending_gateway'), 'در انتظار پرداخت آنلاین');
-  assert.equal(getPaymentStatusLabel('not_required'), 'نیاز به پرداخت آنلاین ندارد');
+  assert.match(getPaymentStatusLabel('pending_gateway'), /نمایشی/);
+  assert.match(getPaymentStatusLabel('not_required'), /نمایشی/);
+
+  assert.match(getPaymentMethodLabel('online_demo'), /پرداخت آنلاین/);
+  assert.match(getPaymentMethodLabel('snappay_demo'), /اسنپ‌پی/);
+  assert.match(getPaymentMethodLabel('cod_demo'), /پرداخت در محل/);
+
+  const snapp = calculateSnappPayPreview(40_000_000);
+  assert.equal(snapp.installmentCount, 4);
+  assert.equal(snapp.perInstallment, 10_000_000);
+  assert.equal(snapp.remainingAmount, 30_000_000);
+
+  assert.match(getShippingCarrierLabel('tehran_courier', 'express'), /پیک موتوری/);
+  assert.match(getShippingCarrierLabel('tipax', 'standard'), /تیپاکس/);
+  assert.match(getShippingCarrierLabel('pishtaz', 'standard'), /پست پیشتاز/);
 });
 
 test('evaluateCoupon enforces isActive, startsAt, expiresAt, and usageLimit lifecycle rules', () => {

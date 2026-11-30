@@ -1,5 +1,5 @@
 import type { HomeSlideItem, Product } from '../types/store';
-import { formatToman, toPersianDigits } from './storeLogic';
+import { formatToman, normalizeLegacyStoreCopy, toPersianDigits } from './storeLogic';
 
 export interface ResolvedHomeSlide extends HomeSlideItem {
   linkedProduct?: Product;
@@ -13,7 +13,7 @@ export const DEFAULT_HOME_SLIDES: HomeSlideItem[] = [
     badge: 'پرچمدار جدید اپل · نسخه ZAA',
     title: 'آیفون ۱۸ پرو مکس ZAA با تراشه A20 Pro و نمایشگر ۶.۹ اینچی',
     subtitle:
-      'حافظه ۲۵۶ گیگابایت و رم ۱۲ گیگابایت، دوربین ۴۸ مگاپیکسلی با دیافراگم متغیر و ۱۸ ماه گارانتی امیر سرویس (نات اکتیو بدون کد رجیستری).',
+      'حافظه ۲۵۶ گیگابایت و رم ۱۲ گیگابایت، دوربین ۴۸ مگاپیکسلی با دیافراگم متغیر و ۱۸ ماه گارانتی مدیا پردازش (نات اکتیو بدون کد رجیستری).',
     ctaLabel: 'خرید iPhone 18 Pro Max',
     ctaHref: '/product/iphone-18-pro-max-zaa-256',
     secondaryLabel: 'مشاهده تمام گوشی‌ها',
@@ -70,7 +70,7 @@ export const DEFAULT_HOME_SLIDES: HomeSlideItem[] = [
     badge: 'ساعت هوشمند تیتانیوم · ۴۹ میلی‌متر',
     title: 'اپل واچ اولترا ۲ با بدنه تیتانیوم و ۷۲ ساعت شارژدهی',
     subtitle:
-      'نمایشگر Retina OLED با روشنایی ۳۰۰۰ نیت، GPS دوفرکانسه دقیق، سنسور ECG و مقاومت تا عمق ۱۰۰ متر همراه با گارانتی ۱۸ ماهه امیر سرویس.',
+      'نمایشگر Retina OLED با روشنایی ۳۰۰۰ نیت، GPS دوفرکانسه دقیق، سنسور ECG و مقاومت تا عمق ۱۰۰ متر همراه با گارانتی ۱۸ ماهه داریا همراه پایتخت.',
     ctaLabel: 'خرید Apple Watch Ultra 2',
     ctaHref: '/product/apple-watch-ultra-2',
     secondaryLabel: 'مشاهده ساعت‌های هوشمند',
@@ -175,14 +175,17 @@ export function resolveHomeSlidesForStorefront(
 
       return {
         ...slide,
+        badge: normalizeLegacyStoreCopy(slide.badge || ''),
+        title: normalizeLegacyStoreCopy(slide.title || ''),
+        subtitle: normalizeLegacyStoreCopy(slide.subtitle || ''),
         ctaLabel,
         ctaHref,
         secondaryLabel,
         secondaryHref,
         image: resolvedImage,
         resolvedImage,
-        captionTitle,
-        captionSub,
+        captionTitle: normalizeLegacyStoreCopy(captionTitle),
+        captionSub: normalizeLegacyStoreCopy(captionSub),
         discountBadge,
         linkedProduct,
       };

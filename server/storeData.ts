@@ -384,12 +384,17 @@ export interface BlogPostDTO {
   updatedAt: string;
 }
 
+export type PaymentMethodDTO = 'online_demo' | 'snappay_demo' | 'cod_demo';
+export type ShippingCarrierDTO = 'tehran_courier' | 'tipax' | 'pishtaz';
+
 export interface OrderSummaryDTO {
   orderCode: string;
   status: OrderStatus;
   paymentStatus?: PaymentStatus;
+  paymentMethod?: PaymentMethodDTO;
   expiresAt?: string | null;
   deliverySlot: 'express' | 'standard';
+  shippingCarrier?: ShippingCarrierDTO;
   createdAt: string;
   requiresVerification: true;
   isGuestOrder: boolean;
@@ -531,7 +536,7 @@ export const DEFAULT_DEV_CATEGORIES: CategoryDTO[] = [
     isActive: true,
     image: '',
     seoTitle: 'خرید گوشی موبایل اصل با گارانتی و رجیستری | فروشگاه موبایل امیر',
-    seoDescription: 'جدیدترین گوشی‌های آیفون، سامسونگ، شیائومی و هواوی با گارانتی ۱۸ ماهه امیر سرویس و کد رجیستری همتا.',
+    seoDescription: 'جدیدترین گوشی‌های آیفون، سامسونگ، شیائومی و هواوی با گارانتی ۱۸ ماهه مدیا پردازش و کد رجیستری همتا.',
     sortOrder: 1,
   },
   {
@@ -661,7 +666,7 @@ export const DEFAULT_DEV_HOME_SLIDES: HomeHeroSlideDTO[] = [
     badge: 'پرچمدار جدید اپل · نسخه ZAA',
     title: 'آیفون ۱۸ پرو مکس ZAA با تراشه A20 Pro و نمایشگر ۶.۹ اینچی',
     subtitle:
-      'حافظه ۲۵۶ گیگابایت و رم ۱۲ گیگابایت، دوربین ۴۸ مگاپیکسلی با دیافراگم متغیر و ۱۸ ماه گارانتی امیر سرویس (نات اکتیو بدون کد رجیستری).',
+      'حافظه ۲۵۶ گیگابایت و رم ۱۲ گیگابایت، دوربین ۴۸ مگاپیکسلی با دیافراگم متغیر و ۱۸ ماه گارانتی مدیا پردازش (نات اکتیو بدون کد رجیستری).',
     ctaLabel: 'خرید iPhone 18 Pro Max',
     ctaHref: '/product/iphone-18-pro-max-zaa-256',
     secondaryLabel: 'مشاهده تمام گوشی‌ها',
@@ -718,7 +723,7 @@ export const DEFAULT_DEV_HOME_SLIDES: HomeHeroSlideDTO[] = [
     badge: 'ساعت هوشمند تیتانیوم · ۴۹ میلی‌متر',
     title: 'اپل واچ اولترا ۲ با بدنه تیتانیوم و ۷۲ ساعت شارژدهی',
     subtitle:
-      'نمایشگر Retina OLED با روشنایی ۳۰۰۰ نیت، GPS دوفرکانسه دقیق، سنسور ECG و مقاومت تا عمق ۱۰۰ متر همراه با گارانتی ۱۸ ماهه امیر سرویس.',
+      'نمایشگر Retina OLED با روشنایی ۳۰۰۰ نیت، GPS دوفرکانسه دقیق، سنسور ECG و مقاومت تا عمق ۱۰۰ متر همراه با گارانتی ۱۸ ماهه داریا همراه پایتخت.',
     ctaLabel: 'خرید Apple Watch Ultra 2',
     ctaHref: '/product/apple-watch-ultra-2',
     secondaryLabel: 'مشاهده ساعت‌های هوشمند',
@@ -787,7 +792,7 @@ export const DEFAULT_DEV_PRODUCTS: ProductDTO[] = [
     inStock: true,
     stockCount: 5,
     expressDelivery: true,
-    warranty: '۱۸ ماهه جامع امیر سرویس + کد رجیستری همتا',
+    warranty: '۱۸ ماهه مدیا پردازش + کد رجیستری همتا',
     badgeText: '۴٪ تخفیف · ZAA با شارژر',
     rating: 4.3,
     reviewCount: 3,
@@ -863,7 +868,7 @@ export const DEFAULT_DEV_PRODUCTS: ProductDTO[] = [
     inStock: true,
     stockCount: 4,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس + کد رجیستری همتا',
+    warranty: '۱۸ ماهه داریا همراه پایتخت + کد رجیستری همتا',
     badgeText: 'لنز تلسکوپی XMAGE',
     rating: 4.9,
     reviewCount: 44,
@@ -1063,7 +1068,7 @@ export const DEFAULT_DEV_PRODUCTS: ProductDTO[] = [
     inStock: true,
     stockCount: 6,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه مدیا پردازش',
     badgeText: 'پرفروش',
     rating: 4.8,
     reviewCount: 190,
@@ -1257,7 +1262,7 @@ export const DEFAULT_DEV_PRODUCTS: ProductDTO[] = [
     inStock: true,
     stockCount: 3,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه داریا همراه پایتخت',
     badgeText: '۶٪ تخفیف · تیتانیوم مشکی ۲۰۲۴',
     rating: 4.9,
     reviewCount: 53,
@@ -1390,7 +1395,7 @@ export const DEFAULT_DEV_PRODUCTS: ProductDTO[] = [
     inStock: true,
     stockCount: 4,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه آواژنگ سرویس',
     badgeText: 'تراشه M4',
     rating: 4.9,
     reviewCount: 34,
@@ -1472,7 +1477,7 @@ export const DEFAULT_DEV_PRODUCTS: ProductDTO[] = [
     inStock: true,
     stockCount: 8,
     expressDelivery: true,
-    warranty: '۱۲ ماهه امیر سرویس',
+    warranty: '۱۲ ماهه تسکو سرویس',
     badgeText: '۱۵٪ تخفیف',
     rating: 4.8,
     reviewCount: 29,
@@ -1508,7 +1513,7 @@ export const DEFAULT_DEV_PRODUCTS: ProductDTO[] = [
     inStock: false,
     stockCount: 0,
     expressDelivery: false,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه هماهنگ',
     badgeText: 'ناموجود در انبار',
     rating: 4.8,
     reviewCount: 87,
@@ -1586,8 +1591,8 @@ export const DEFAULT_DEV_ROLES: AuthRoleDTO[] = [
 
 export const DEFAULT_DEV_WARRANTIES: WarrantyDTO[] = [
   {
-    id: 'w-amir-18',
-    providerName: 'امیر سرویس (۱۸ ماهه جامع + کد همتا)',
+    id: 'w-mediapardazesh-18',
+    providerName: 'مدیا پردازش (۱۸ ماهه رسمی + کد همتا)',
     durationMonths: 18,
     coverageFa: '۱۸ ماه گارانتی رسمی شرکتی + تضمین اصالت و کد رجیستری سامانه همتا + ۷ روز ضمانت تعویض سخت‌افزاری',
     termsUrl: null,
@@ -1618,8 +1623,8 @@ export const DEFAULT_DEV_WARRANTIES: WarrantyDTO[] = [
     isActive: true,
   },
   {
-    id: 'w-amir-12',
-    providerName: 'امیر سرویس (۱۲ ماهه طلایی لوازم جانبی)',
+    id: 'w-avajang-12',
+    providerName: 'آواژنگ سرویس (۱۲ ماهه لوازم جانبی)',
     durationMonths: 12,
     coverageFa: '۱۲ ماه ضمانت تعویض و اصالت برای ایرپاد، شارژر GaN و پاوربانک‌های اورجینال',
     termsUrl: null,
@@ -1627,7 +1632,7 @@ export const DEFAULT_DEV_WARRANTIES: WarrantyDTO[] = [
   },
   {
     id: 'w-original',
-    providerName: 'تضمین اصالت اورجینال فروشگاه امیر',
+    providerName: 'تضمین اصالت اورجینال شرکتی',
     durationMonths: 6,
     coverageFa: 'ضمانت اصالت و سلامت فیزیکی کالا در زمان تحویل برای قاب و محافظ صفحه',
     termsUrl: null,
@@ -1742,8 +1747,8 @@ export const DEFAULT_DEV_VARIANTS: ProductVariantDTO[] = [
   {
     id: 'var-16pm-desert-256',
     productId: 'iphone-16-pro-max',
-    warrantyId: 'w-amir-18',
-    warrantyName: 'امیر سرویس (۱۸ ماهه جامع + کد همتا)',
+    warrantyId: 'w-mediapardazesh-18',
+    warrantyName: 'مدیا پردازش (۱۸ ماهه رسمی + کد همتا)',
     warrantyDurationMonths: 18,
     warrantyCoverageFa: '۱۸ ماه گارانتی رسمی شرکتی + تضمین اصالت و کد رجیستری سامانه همتا + ۷ روز ضمانت تعویض سخت‌افزاری',
     sku: 'APL-16PM-256-DSRT-ZAA',
@@ -1765,8 +1770,8 @@ export const DEFAULT_DEV_VARIANTS: ProductVariantDTO[] = [
   {
     id: 'var-16pm-black-256',
     productId: 'iphone-16-pro-max',
-    warrantyId: 'w-amir-18',
-    warrantyName: 'امیر سرویس (۱۸ ماهه جامع + کد همتا)',
+    warrantyId: 'w-mediapardazesh-18',
+    warrantyName: 'مدیا پردازش (۱۸ ماهه رسمی + کد همتا)',
     warrantyDurationMonths: 18,
     warrantyCoverageFa: '۱۸ ماه گارانتی رسمی شرکتی + تضمین اصالت و کد رجیستری سامانه همتا + ۷ روز ضمانت تعویض سخت‌افزاری',
     sku: 'APL-16PM-256-BLK-ZAA',
@@ -1788,8 +1793,8 @@ export const DEFAULT_DEV_VARIANTS: ProductVariantDTO[] = [
   {
     id: 'var-16pm-desert-512',
     productId: 'iphone-16-pro-max',
-    warrantyId: 'w-amir-18',
-    warrantyName: 'امیر سرویس (۱۸ ماهه جامع + کد همتا)',
+    warrantyId: 'w-mediapardazesh-18',
+    warrantyName: 'مدیا پردازش (۱۸ ماهه رسمی + کد همتا)',
     warrantyDurationMonths: 18,
     warrantyCoverageFa: '۱۸ ماه گارانتی رسمی شرکتی + تضمین اصالت و کد رجیستری سامانه همتا + ۷ روز ضمانت تعویض سخت‌افزاری',
     sku: 'APL-16PM-512-DSRT-ZAA',
@@ -1811,8 +1816,8 @@ export const DEFAULT_DEV_VARIANTS: ProductVariantDTO[] = [
   {
     id: 'var-16pm-natural-1tb',
     productId: 'iphone-16-pro-max',
-    warrantyId: 'w-amir-18',
-    warrantyName: 'امیر سرویس (۱۸ ماهه جامع + کد همتا)',
+    warrantyId: 'w-mediapardazesh-18',
+    warrantyName: 'مدیا پردازش (۱۸ ماهه رسمی + کد همتا)',
     warrantyDurationMonths: 18,
     warrantyCoverageFa: '۱۸ ماه گارانتی رسمی شرکتی + تضمین اصالت و کد رجیستری سامانه همتا + ۷ روز ضمانت تعویض سخت‌افزاری',
     sku: 'APL-16PM-1TB-NAT-ZAA',
@@ -1882,8 +1887,8 @@ export const DEFAULT_DEV_VARIANTS: ProductVariantDTO[] = [
   {
     id: 'var-pura70u-white-512',
     productId: 'huawei-pura-70-ultra',
-    warrantyId: 'w-amir-18',
-    warrantyName: 'امیر سرویس (۱۸ ماهه جامع + کد همتا)',
+    warrantyId: 'w-mediapardazesh-18',
+    warrantyName: 'مدیا پردازش (۱۸ ماهه رسمی + کد همتا)',
     warrantyDurationMonths: 18,
     warrantyCoverageFa: '۱۸ ماه گارانتی رسمی شرکتی + تضمین اصالت و کد رجیستری سامانه همتا + ۷ روز ضمانت تعویض سخت‌افزاری',
     sku: 'HUA-P70U-512-WHT-GLB',
@@ -1930,8 +1935,8 @@ export const DEFAULT_DEV_VARIANTS: ProductVariantDTO[] = [
   {
     id: 'var-15p-natural-256',
     productId: 'iphone-15-pro',
-    warrantyId: 'w-amir-18',
-    warrantyName: 'امیر سرویس (۱۸ ماهه جامع + کد همتا)',
+    warrantyId: 'w-mediapardazesh-18',
+    warrantyName: 'مدیا پردازش (۱۸ ماهه رسمی + کد همتا)',
     warrantyDurationMonths: 18,
     warrantyCoverageFa: '۱۸ ماه گارانتی رسمی شرکتی + تضمین اصالت و کد رجیستری سامانه همتا + ۷ روز ضمانت تعویض سخت‌افزاری',
     sku: 'APL-15P-256-NAT-ZAA',
@@ -3322,8 +3327,10 @@ export function toSummaryOrderDTO(
     orderCode: string;
     status: OrderStatus;
     paymentStatus?: PaymentStatus;
+    paymentMethod?: PaymentMethodDTO;
     expiresAt?: string | null;
     deliverySlot: 'express' | 'standard';
+    shippingCarrier?: ShippingCarrierDTO;
     createdAt: string;
   },
   isGuestOrder: boolean
@@ -3332,8 +3339,10 @@ export function toSummaryOrderDTO(
     orderCode: order.orderCode,
     status: order.status,
     ...(order.paymentStatus ? { paymentStatus: order.paymentStatus } : {}),
+    ...(order.paymentMethod ? { paymentMethod: order.paymentMethod } : {}),
     ...(order.expiresAt !== undefined ? { expiresAt: order.expiresAt } : {}),
     deliverySlot: order.deliverySlot,
+    ...(order.shippingCarrier ? { shippingCarrier: order.shippingCarrier } : {}),
     createdAt: order.createdAt,
     requiresVerification: true,
     isGuestOrder,
@@ -3590,7 +3599,7 @@ export const DEFAULT_DEV_BLOG_POSTS: BlogPostDTO[] = [
       '## بررسی پلمپ کارخانه و شماره سریال برند',
       'در آیفون‌های جدید، اپل به جای سلفون پلاستیکی از نوار کاغذی کشیدنی با برچسب امنیتی ماوراءبنفش استفاده می‌کند. همچنین شماره سریال روی جعبه را می‌توانید پیش از فعال‌سازی در وب‌سایت رسمی اپل یا سامسونگ بررسی کنید تا مطمئن شوید دستگاه قبلاً اکتیو نشده است.',
       '## انتقال مالکیت قانونی پس از تحویل',
-      'در فروشگاه موبایل امیر، تمامی گوشی‌ها همراه با کد فعال‌سازی معتبر روی فاکتور رسمی و گارانتی ۱۸ ماهه امیر سرویس ارسال می‌شوند تا پس از دریافت بسته، بلافاصله دستگاه را به نام سیم‌کارت خود فعال کنید.',
+      'در فروشگاه موبایل امیر، تمامی گوشی‌ها همراه با کد فعال‌سازی معتبر روی فاکتور رسمی و گارانتی شرکتی معتبر ۱۸ ماهه (مدیا پردازش، داریا همراه، هماهنگ و صدرتل) ارسال می‌شوند تا پس از دریافت بسته، بلافاصله دستگاه را به نام سیم‌کارت خود فعال کنید.',
     ].join('\n\n'),
     coverImage: 'asset:promoShowcase',
     category: 'آموزش و رجیستری',
@@ -3610,6 +3619,17 @@ export function sanitizeSlideHref(raw: unknown, fallback = '/catalog'): string {
   if (value.startsWith('/')) return value.slice(0, 300);
   if (/^https?:\/\//i.test(value)) return value.slice(0, 500);
   return fallback;
+}
+
+export function normalizeLegacyStoreCopy(raw: string): string {
+  if (!raw) return raw;
+  return raw
+    .replace(/جامع\s+امیر\s+سرویس/g, 'مدیا پردازش')
+    .replace(/امیر\s+سرویس/g, 'مدیا پردازش')
+    .replace(/پیک\s+اکسپرس\s+اختصاصی\s+امیر\s*\(تهران\)/g, 'پیک موتوری فوری شهر تهران')
+    .replace(/پیک\s+اکسپرس\s+اختصاصی\s+امیر/g, 'پیک موتوری فوری شهر تهران')
+    .replace(/ارسال\s+اکسپرس\s+امیر/g, 'ارسال سریع تیپاکس و پست پیشتاز')
+    .replace(/ناوگان\s+ارسال\s+اختصاصی\s+تهران/g, 'پیک موتوری فوری شهر تهران');
 }
 
 export function sanitizeSlideImageUrl(raw: unknown): string {
@@ -3646,8 +3666,8 @@ export function normalizeHomeSlideInput(
       ? rawProductId.trim().slice(0, 120)
       : null;
 
-  const badge = String(obj.badge ?? '').trim().slice(0, 120);
-  const subtitle = String(obj.subtitle ?? '').trim().slice(0, 500);
+  const badge = normalizeLegacyStoreCopy(String(obj.badge ?? '').trim()).slice(0, 120);
+  const subtitle = normalizeLegacyStoreCopy(String(obj.subtitle ?? '').trim()).slice(0, 500);
   const ctaLabel = String(obj.ctaLabel ?? obj.cta_label ?? '').trim().slice(0, 80) || 'مشاهده محصول';
   const defaultProductHref = productId ? `/product/${encodeURIComponent(productId)}` : '/catalog';
   const ctaHref = sanitizeSlideHref(obj.ctaHref ?? obj.cta_href, defaultProductHref);
@@ -3657,8 +3677,9 @@ export function normalizeHomeSlideInput(
   const image = sanitizeSlideImageUrl(obj.image ?? obj.imageUrl ?? obj.image_url);
   const discountRaw = String(obj.discountBadge ?? obj.discount_badge ?? '').trim().slice(0, 60);
   const captionTitle =
-    String(obj.captionTitle ?? obj.caption_title ?? '').trim().slice(0, 120) || title.slice(0, 80);
-  const captionSub = String(obj.captionSub ?? obj.caption_sub ?? '').trim().slice(0, 140);
+    normalizeLegacyStoreCopy(String(obj.captionTitle ?? obj.caption_title ?? '').trim()).slice(0, 120) ||
+    title.slice(0, 80);
+  const captionSub = normalizeLegacyStoreCopy(String(obj.captionSub ?? obj.caption_sub ?? '').trim()).slice(0, 140);
   const sortOrderRaw = Number(obj.sortOrder ?? obj.sort_order ?? index + 1);
   const sortOrder = Number.isFinite(sortOrderRaw) ? Math.max(0, Math.round(sortOrderRaw)) : index + 1;
   const isActive = obj.isActive !== undefined ? Boolean(obj.isActive) : obj.is_active !== undefined ? Boolean(obj.is_active) : true;

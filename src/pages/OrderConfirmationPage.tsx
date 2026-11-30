@@ -23,7 +23,9 @@ import type { OrderLookupResult, OrderRecord } from '../types/store';
 import {
   formatToman,
   getOrderFlowStage,
+  getPaymentMethodLabel,
   getPaymentStatusLabel,
+  getShippingCarrierLabel,
   toPersianDigits,
 } from '../utils/storeLogic';
 
@@ -213,12 +215,12 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
     },
     {
       title: '۲. بررسی انبار و IMEI',
-      desc: 'ثبت سریال دستگاه و فعال‌سازی گارانتی امیر سرویس',
+      desc: 'ثبت سریال دستگاه و فعال‌سازی گارانتی شرکتی ۱۸ ماهه',
       icon: ShieldCheck,
     },
     {
       title: '۳. بسته‌بندی و ارسال',
-      desc: 'پلمپ امنیتی و تحویل به ناوگان ارسال اکسپرس',
+      desc: `پلمپ امنیتی و تحویل به ${getShippingCarrierLabel(order.shippingCarrier, order.deliverySlot)}`,
       icon: PackageCheck,
     },
     {
@@ -278,6 +280,14 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           >
             وضعیت پرداخت: {paymentStatusLabel}
           </span>
+          {order.paymentMethod && (
+            <span
+              data-testid="invoice-payment-method-badge"
+              className="inline-block px-3 py-1 rounded-lg border border-[#E4E8EE] bg-[#F7F8FA] text-[#11161E] text-xs font-medium"
+            >
+              روش انتخابی: {getPaymentMethodLabel(order.paymentMethod)}
+            </span>
+          )}
         </div>
         <h1 className="text-xl sm:text-3xl font-semibold text-[#11161E]">{flow.headlineText}</h1>
         <p className="text-xs sm:text-sm text-[#4A5464] max-w-2xl mx-auto leading-7">
@@ -530,7 +540,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               </div>
             )}
             <div className="flex justify-between text-[#4A5464]">
-              <span>هزینه بسته‌بندی و ارسال:</span>
+              <span>روش ارسال ({getShippingCarrierLabel(order.shippingCarrier, order.deliverySlot)}):</span>
               <span className="font-medium text-[#1453D6]">
                 {order.shippingCost === 0 ? 'رایگان' : `${formatToman(order.shippingCost)} تومان`}
               </span>

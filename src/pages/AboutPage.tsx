@@ -84,7 +84,7 @@ export const AboutPage: React.FC = () => {
           {[
             {
               icon: <ShieldCheck className="w-5 h-5" strokeWidth={1.5} />,
-              title: 'ضمانت ۱۸ ماهه امیر سرویس',
+              title: 'ضمانت معتبر ۱۸ ماهه شرکتی',
               desc: 'پوشش کامل قطعات اصلی، ارائه گوشی جایگزین و شفافیت کامل در خدمات تعمیرات.',
             },
             {

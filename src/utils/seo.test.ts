@@ -25,7 +25,7 @@ const SAMPLE_PRODUCT: Product = {
   inStock: true,
   stockCount: 5,
   expressDelivery: true,
-  warranty: '۱۸ ماهه امیر سرویس',
+  warranty: '۱۸ ماهه مدیا پردازش',
   rating: 4.9,
   reviewCount: 12,
   recommendPercent: 96,

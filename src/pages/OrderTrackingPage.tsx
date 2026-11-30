@@ -18,7 +18,9 @@ import { useStore } from '../context/StoreContext';
 import type { OrderLookupResult, OrderRecord, OrderStatus } from '../types/store';
 import {
   formatToman,
+  getPaymentMethodLabel,
   getPaymentStatusLabel,
+  getShippingCarrierLabel,
   toPersianDigits,
 } from '../utils/storeLogic';
 
@@ -225,8 +227,8 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                 {STATUS_LABELS[lookup.summary.status]}
               </h2>
               <p className="text-xs text-[#4A5464] mt-0.5 tabular-nums-fa">
-                تاریخ ثبت: {toPersianDigits(lookup.summary.createdAt)} · ارسال{' '}
-                {lookup.summary.deliverySlot === 'express' ? 'اکسپرس' : 'پیشتاز'}
+                تاریخ ثبت: {toPersianDigits(lookup.summary.createdAt)} ·{' '}
+                {getShippingCarrierLabel(lookup.summary.shippingCarrier, lookup.summary.deliverySlot)}
               </p>
             </div>
           </div>
@@ -297,6 +299,11 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                   <span className="px-2 py-0.5 rounded-md bg-[#F7F8FA] border border-[#E4E8EE] text-[#4A5464]">
                     پرداخت: {getPaymentStatusLabel(order.paymentStatus)}
                   </span>
+                  {order.paymentMethod && (
+                    <span className="px-2 py-0.5 rounded-md bg-[#F7F8FA] border border-[#E4E8EE] text-[#11161E]">
+                      {getPaymentMethodLabel(order.paymentMethod)}
+                    </span>
+                  )}
                 </div>
                 <h2 className="text-lg font-semibold text-[#11161E] tabular-nums-fa">
                   تحویل‌گیرنده: {order.customerName} — مبلغ کل: {formatToman(order.totalAmount)} تومان
@@ -421,7 +428,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                 {[
                   { title: 'ثبت و تایید سفارش', sub: toPersianDigits(order.createdAt) },
                   { title: 'ثبت IMEI و کنترل کیفیت', sub: 'پردازش انبار مرکزی' },
-                  { title: 'تحویل به سفیر اکسپرس', sub: 'در مسیر ارسال به مقصد' },
+                  { title: 'تحویل به تیپاکس / پست / پیک', sub: 'در مسیر ارسال به مقصد' },
                   { title: 'تحویل نهایی به خریدار', sub: `نشانی: ${order.city || 'تهران'}` },
                 ].map((st, idx) => {
                   const done = idx < currentStage;
@@ -466,11 +473,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                   <span>مسیر ارسال سفارش</span>
                 </h3>
                 <span className="text-xs font-medium text-[#4A5464]">
-                  {order.status === 'shipped' || order.status === 'delivered'
-                    ? order.deliverySlot === 'express'
-                      ? 'ارسال اکسپرس امیر'
-                      : 'پست پیشتاز'
-                    : 'تخصیص پس از تایید و آماده‌سازی'}
+                  {getShippingCarrierLabel(order.shippingCarrier, order.deliverySlot)}
                 </span>
               </div>
 

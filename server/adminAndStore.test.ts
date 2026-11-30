@@ -965,7 +965,7 @@ test('Supabase adapter handles app_users.role, products CRUD, orders status upda
     in_stock: true,
     stock_count: 10,
     express_delivery: true,
-    warranty: '۱۸ ماهه امیر سرویس + کد رجیستری همتا',
+    warranty: '۱۸ ماهه مدیا پردازش + کد رجیستری همتا',
     rating: '4.8',
     review_count: 0,
     specs:
@@ -3226,7 +3226,7 @@ test('Supabase cancelOrderAtomic recovers from SQLSTATE 22001 varchar(160) idemp
   const variantUuid = '22dd76b9-80a8-4ec3-9ab0-e3c1192e507a';
   const warehouseUuid = 'aaaaaaaa-1111-4111-8111-111111111111';
   const longItemKey =
-    `iphone-17-ch-256__${variantUuid}__۲۵۶ گیگابایت__۱۸ ماهه جامع امیر سرویس + کد رجیستری همتا`;
+    `iphone-17-ch-256__${variantUuid}__۲۵۶ گیگابایت__۱۸ ماهه رسمی مدیا پردازش + کد رجیستری همتا`;
 
   const state = {
     orders: [
@@ -3265,7 +3265,7 @@ test('Supabase cancelOrderAtomic recovers from SQLSTATE 22001 varchar(160) idemp
             nameFa: 'آیفون ۱۷',
             colorName: 'بنفش',
             storageLabel: '۲۵۶ گیگابایت',
-            warranty: '۱۸ ماهه جامع امیر سرویس + کد رجیستری همتا',
+            warranty: '۱۸ ماهه رسمی مدیا پردازش + کد رجیستری همتا',
           },
         ],
         created_at: '2026-11-29T10:00:00.000Z',

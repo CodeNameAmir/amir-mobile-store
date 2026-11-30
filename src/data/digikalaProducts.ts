@@ -2443,7 +2443,7 @@ export const DIGIKALA_EXTRA_PRODUCTS: Product[] = [
     "inStock": true,
     "stockCount": 18,
     "expressDelivery": true,
-    "warranty": "۱۸ ماهه جامع امیر سرویس + تضمین اصالت",
+    "warranty": "۱۸ ماهه مدیا پردازش + کد رجیستری همتا",
     "badgeText": "پرچمدار جدید اپل",
     "rating": 4.8,
     "reviewCount": 4,

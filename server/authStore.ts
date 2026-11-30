@@ -23,6 +23,7 @@ import {
   formatAttributeDisplayValue,
   mergeDefaultAttributeDefinitions,
   normalizeHomeSlidesList,
+  normalizeLegacyStoreCopy,
   normalizeOrderStatus,
   normalizePaymentStatus,
   normalizePhone,
@@ -41,6 +42,7 @@ import {
   type CustomSpecItemDTO,
   type HomeHeroSlideDTO,
   type OrderStatus,
+  type PaymentMethodDTO,
   type PaymentStatus,
   type ProductAttributeValueDTO,
   type ProductCategory,
@@ -51,6 +53,7 @@ import {
   type ProductReviewDTO,
   type ProductSpecsDTO,
   type ProductVariantDTO,
+  type ShippingCarrierDTO,
   type StockAlertDTO,
   type StockMovementDTO,
   type StockMovementInput,
@@ -144,6 +147,8 @@ export interface StoredOrderRecord {
   shippingAddress: string;
   postalCode: string;
   deliverySlot: 'express' | 'standard';
+  shippingCarrier?: ShippingCarrierDTO;
+  paymentMethod?: PaymentMethodDTO;
   couponCode: string | null;
   subtotal: number;
   productDiscount: number;
@@ -605,6 +610,16 @@ function mapSupabaseOrderRow(row: Record<string, unknown>): StoredOrderRecord {
     shippingAddress: String(row.shipping_address || ''),
     postalCode: String(row.postal_code || ''),
     deliverySlot: row.delivery_slot === 'standard' ? 'standard' : 'express',
+    ...(row.shipping_carrier === 'tehran_courier' ||
+    row.shipping_carrier === 'tipax' ||
+    row.shipping_carrier === 'pishtaz'
+      ? { shippingCarrier: row.shipping_carrier as ShippingCarrierDTO }
+      : {}),
+    ...(row.payment_method === 'online_demo' ||
+    row.payment_method === 'snappay_demo' ||
+    row.payment_method === 'cod_demo'
+      ? { paymentMethod: row.payment_method as PaymentMethodDTO }
+      : {}),
     couponCode: row.coupon_code ? String(row.coupon_code) : null,
     subtotal,
     productDiscount,
@@ -733,7 +748,7 @@ function mapSupabaseProductRow(row: Record<string, unknown>): ProductDTO {
     nameFa: String(row.name_fa || ''),
     nameEn: String(row.name_en || ''),
     modelName: row.model_name ? String(row.model_name) : undefined,
-    descriptionFa: row.description_fa ? String(row.description_fa) : undefined,
+    descriptionFa: row.description_fa ? normalizeLegacyStoreCopy(String(row.description_fa)) : undefined,
     editorialReview:
       typeof row.editorial_review === 'string' && row.editorial_review.trim()
         ? row.editorial_review.trim()
@@ -754,7 +769,9 @@ function mapSupabaseProductRow(row: Record<string, unknown>): ProductDTO {
     inStock,
     stockCount,
     expressDelivery: row.express_delivery !== false && String(row.express_delivery) !== 'false',
-    warranty: String(row.warranty || '۱۸ ماهه امیر سرویس + کد رجیستری همتا'),
+    warranty: normalizeLegacyStoreCopy(
+      String(row.warranty || '۱۸ ماهه مدیا پردازش + کد رجیستری همتا')
+    ),
     warrantyId: row.warranty_id ? String(row.warranty_id) : undefined,
     badgeText:
       typeof row.badge_text === 'string' && row.badge_text.trim() ? row.badge_text : undefined,
@@ -958,7 +975,7 @@ function normalizeStoredCartItems(items: StoredCartItemRecord[]): StoredCartItem
     const colorName = String(raw.colorName || '').trim() || 'مشکی';
     const colorHex = String(raw.colorHex || '#1e293b').trim() || '#1e293b';
     const storageLabel = String(raw.storageLabel || '').trim() || '۲۵۶ گیگابایت';
-    const warranty = String(raw.warranty || '').trim() || '۱۸ ماهه امیر سرویس';
+    const warranty = String(raw.warranty || '').trim() || '۱۸ ماهه مدیا پردازش';
     const key =
       String(raw.key || '').trim() ||
       `${productId}__${raw.variantId || colorName}__${storageLabel}__${warranty}`;
@@ -1428,6 +1445,8 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         coupon_discount: order.couponDiscount,
         customer_email: order.customerEmail ?? null,
         payment_status: order.paymentStatus ?? 'unpaid',
+        payment_method: order.paymentMethod ?? 'online_demo',
+        shipping_carrier: order.shippingCarrier ?? null,
         idempotency_key: order.idempotencyKey ?? null,
         stock_restored: Boolean(order.stockRestored),
       };
@@ -1489,6 +1508,12 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         couponDiscount: usedColumnFallback ? order.couponDiscount : mapped.couponDiscount,
         customerEmail: mapped.customerEmail || order.customerEmail,
         paymentStatus: order.paymentStatus ?? mapped.paymentStatus,
+        ...(mapped.paymentMethod || order.paymentMethod
+          ? { paymentMethod: mapped.paymentMethod ?? order.paymentMethod }
+          : {}),
+        ...(mapped.shippingCarrier || order.shippingCarrier
+          ? { shippingCarrier: mapped.shippingCarrier ?? order.shippingCarrier }
+          : {}),
         ...(order.idempotencyKey ? { idempotencyKey: order.idempotencyKey } : {}),
       };
     },
@@ -1601,8 +1626,17 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       }
 
       const payload = data as { deduplicated?: boolean; order: Record<string, unknown> };
+      const mapped = mapSupabaseOrderRow(payload.order);
       return {
-        order: mapSupabaseOrderRow(payload.order),
+        order: {
+          ...mapped,
+          ...(mapped.paymentMethod || order.paymentMethod
+            ? { paymentMethod: mapped.paymentMethod ?? order.paymentMethod }
+            : {}),
+          ...(mapped.shippingCarrier || order.shippingCarrier
+            ? { shippingCarrier: mapped.shippingCarrier ?? order.shippingCarrier }
+            : {}),
+        },
         deduplicated: Boolean(payload.deduplicated),
       };
     },
@@ -2506,7 +2540,10 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         ? normalizeHomeSlidesList(rawSlides).filter((s) => s.isActive !== false)
         : DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
       return {
-        announcementText: typeof ann === 'string' ? ann : DEFAULT_DEV_SETTINGS.announcementText,
+        announcementText:
+          typeof ann === 'string'
+            ? normalizeLegacyStoreCopy(ann)
+            : DEFAULT_DEV_SETTINGS.announcementText,
         freeShippingThreshold:
           typeof threshold === 'number' && threshold > 0
             ? threshold
@@ -3230,9 +3267,9 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         if (!error && Array.isArray(data) && data.length > 0) {
           return data.map((r: Record<string, unknown>) => ({
             id: String(r.id),
-            providerName: String(r.provider_name || ''),
+            providerName: normalizeLegacyStoreCopy(String(r.provider_name || '')),
             durationMonths: Number(r.duration_months ?? 18),
-            coverageFa: String(r.coverage_fa || ''),
+            coverageFa: normalizeLegacyStoreCopy(String(r.coverage_fa || '')),
             termsUrl: r.terms_url ? String(r.terms_url) : null,
             isActive: r.is_active !== false,
           }));

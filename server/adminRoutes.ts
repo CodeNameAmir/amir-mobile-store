@@ -175,7 +175,7 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         inStock,
         stockCount,
         expressDelivery: body.expressDelivery !== false,
-        warranty: String(body.warranty || '۱۸ ماهه امیر سرویس + کد رجیستری همتا').trim(),
+        warranty: String(body.warranty || '۱۸ ماهه مدیا پردازش + کد رجیستری همتا').trim(),
         badgeText: body.badgeText ? String(body.badgeText).trim() : undefined,
         rating: Number.isFinite(Number(body.rating)) ? Number(body.rating) : 4.8,
         reviewCount: Math.max(0, Math.floor(Number(body.reviewCount ?? 0))),

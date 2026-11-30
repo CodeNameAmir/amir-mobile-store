@@ -11,8 +11,10 @@ import type {
   FilterState,
   InstallmentPlan,
   OrderStatus,
+  PaymentMethod,
   PaymentStatus,
   Product,
+  ShippingCarrier,
 } from '../types/store';
 
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
@@ -760,17 +762,59 @@ export interface OrderStageDisplay {
   summaryText: string;
 }
 
+export function getPaymentMethodLabel(method?: PaymentMethod): string {
+  switch (method) {
+    case 'snappay_demo':
+      return 'اسنپ‌پی — ۴ قسط ماهانه (نمایشی)';
+    case 'cod_demo':
+      return 'پرداخت در محل هنگام تحویل (نمایشی)';
+    case 'online_demo':
+    default:
+      return 'پرداخت آنلاین اینترنتی (نمایشی)';
+  }
+}
+
+export function calculateSnappPayPreview(totalAmount: number): {
+  totalAmount: number;
+  installmentCount: number;
+  perInstallment: number;
+  remainingAmount: number;
+} {
+  const safeTotal = Math.max(0, Math.round(totalAmount));
+  const installmentCount = 4;
+  const perInstallment = Math.round(safeTotal / installmentCount);
+  const remainingAmount = Math.max(0, safeTotal - perInstallment);
+  return {
+    totalAmount: safeTotal,
+    installmentCount,
+    perInstallment,
+    remainingAmount,
+  };
+}
+
+export function getShippingCarrierLabel(
+  carrier?: ShippingCarrier,
+  deliverySlot?: 'express' | 'standard'
+): string {
+  if (carrier === 'tehran_courier') return 'پیک موتوری فوری شهر تهران';
+  if (carrier === 'tipax') return 'ارسال سریع تیپاکس (سراسر کشور)';
+  if (carrier === 'pishtaz') return 'پست پیشتاز شرکت ملی پست';
+  return deliverySlot === 'express'
+    ? 'پیک موتوری فوری شهر تهران'
+    : 'ارسال با تیپاکس / پست پیشتاز';
+}
+
 export function getPaymentStatusLabel(status?: PaymentStatus): string {
   switch (status) {
     case 'paid':
       return 'پرداخت‌شده';
     case 'pending_gateway':
-      return 'در انتظار پرداخت آنلاین';
+      return 'در انتظار تایید پرداخت (نمایشی)';
     case 'not_required':
-      return 'نیاز به پرداخت آنلاین ندارد';
+      return 'پرداخت در محل هنگام تحویل (نمایشی)';
     case 'unpaid':
     default:
-      return 'پرداخت‌نشده (درگاه پرداخت غیرفعال)';
+      return 'ثبت سفارش نمایشی (بدون تراکنش بانکی واقعی)';
   }
 }
 
@@ -813,9 +857,9 @@ export function getOrderFlowStage(status: OrderStatus): OrderStageDisplay {
         isCancelled: false,
         isExpired: false,
         isDelivered: false,
-        badgeLabel: 'تحویل به پیک / در مسیر ارسال',
+        badgeLabel: 'تحویل به تیپاکس / پست پیشتاز / پیک',
         headlineText: 'مرسوله شما ارسال شده و در مسیر تحویل به شماست',
-        summaryText: 'بسته تحویل ناوگان ارسال شده و به‌زودی با کد تحویل اختصاصی به دست شما می‌رسد.',
+        summaryText: 'بسته تحویل شرکت حمل‌ونقل منتخب شده و به‌زودی با کد تحویل اختصاصی به دست شما می‌رسد.',
       };
     case 'delivered':
       return {
@@ -825,7 +869,7 @@ export function getOrderFlowStage(status: OrderStatus): OrderStageDisplay {
         isDelivered: true,
         badgeLabel: 'تحویل‌شده به مشتری',
         headlineText: 'مرسوله شما با موفقیت تحویل داده شد',
-        summaryText: 'این سفارش با موفقیت تحویل خریدار گردیده و گارانتی ۱۸ ماهه امیر سرویس فعال است.',
+        summaryText: 'این سفارش با موفقیت تحویل خریدار گردیده و گارانتی شرکتی معتبر ۱۸ ماهه به همراه کد همتا فعال است.',
       };
     case 'cancelled':
       return {
@@ -1229,3 +1273,15 @@ export function computeCompareWinners(products: Product[]): Record<string, strin
 
   return winners;
 }
+
+export function normalizeLegacyStoreCopy(raw: string): string {
+  if (!raw) return raw;
+  return raw
+    .replace(/جامع\s+امیر\s+سرویس/g, 'مدیا پردازش')
+    .replace(/امیر\s+سرویس/g, 'مدیا پردازش')
+    .replace(/پیک\s+اکسپرس\s+اختصاصی\s+امیر\s*\(تهران\)/g, 'پیک موتوری فوری شهر تهران')
+    .replace(/پیک\s+اکسپرس\s+اختصاصی\s+امیر/g, 'پیک موتوری فوری شهر تهران')
+    .replace(/ارسال\s+اکسپرس\s+امیر/g, 'ارسال سریع تیپاکس و پست پیشتاز')
+    .replace(/ناوگان\s+ارسال\s+اختصاصی\s+تهران/g, 'پیک موتوری فوری شهر تهران');
+}
+

@@ -1,4 +1,5 @@
 import type { BrandItem, CategoryItem, OrderRecord, Product, ProductReview } from '../types/store';
+import { normalizeLegacyStoreCopy } from '../utils/storeLogic';
 import { STORE_ASSETS } from './assets';
 
 export const CATEGORY_ITEMS: CategoryItem[] = [
@@ -11,7 +12,7 @@ export const CATEGORY_ITEMS: CategoryItem[] = [
     isActive: true,
     image: STORE_ASSETS.heroIphone,
     seoTitle: 'خرید گوشی موبایل اصل با گارانتی و رجیستری | فروشگاه موبایل امیر',
-    seoDescription: 'جدیدترین گوشی‌های آیفون، سامسونگ، شیائومی و هواوی با گارانتی ۱۸ ماهه امیر سرویس و کد رجیستری همتا.',
+    seoDescription: 'جدیدترین گوشی‌های آیفون، سامسونگ، شیائومی و هواوی با گارانتی ۱۸ ماهه مدیا پردازش و کد رجیستری همتا.',
     sortOrder: 1,
   },
   {
@@ -136,7 +137,7 @@ export const CORE_SEED_PRODUCTS: Product[] = [
     inStock: true,
     stockCount: 5,
     expressDelivery: true,
-    warranty: '۱۸ ماهه جامع امیر سرویس + کد رجیستری همتا',
+    warranty: '۱۸ ماهه مدیا پردازش + کد رجیستری همتا',
     badgeText: '۴٪ تخفیف · ZAA با شارژر',
     rating: 4.3,
     reviewCount: 3,
@@ -212,7 +213,7 @@ export const CORE_SEED_PRODUCTS: Product[] = [
     inStock: true,
     stockCount: 4,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس + کد رجیستری همتا',
+    warranty: '۱۸ ماهه داریا همراه پایتخت + کد رجیستری همتا',
     badgeText: 'لنز تلسکوپی XMAGE',
     rating: 4.9,
     reviewCount: 44,
@@ -415,7 +416,7 @@ export const CORE_SEED_PRODUCTS: Product[] = [
     inStock: true,
     stockCount: 6,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه مدیا پردازش',
     badgeText: 'پرفروش',
     rating: 4.8,
     reviewCount: 190,
@@ -611,7 +612,7 @@ export const CORE_SEED_PRODUCTS: Product[] = [
     inStock: true,
     stockCount: 3,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه داریا همراه پایتخت',
     badgeText: '۶٪ تخفیف · تیتانیوم مشکی ۲۰۲۴',
     rating: 4.9,
     reviewCount: 53,
@@ -744,7 +745,7 @@ export const CORE_SEED_PRODUCTS: Product[] = [
     inStock: true,
     stockCount: 4,
     expressDelivery: true,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه آواژنگ سرویس',
     badgeText: 'تراشه M4',
     rating: 4.9,
     reviewCount: 34,
@@ -826,7 +827,7 @@ export const CORE_SEED_PRODUCTS: Product[] = [
     inStock: true,
     stockCount: 8,
     expressDelivery: true,
-    warranty: '۱۲ ماهه امیر سرویس',
+    warranty: '۱۲ ماهه تسکو سرویس',
     badgeText: '۱۵٪ تخفیف',
     rating: 4.8,
     reviewCount: 29,
@@ -862,7 +863,7 @@ export const CORE_SEED_PRODUCTS: Product[] = [
     inStock: false,
     stockCount: 0,
     expressDelivery: false,
-    warranty: '۱۸ ماهه امیر سرویس',
+    warranty: '۱۸ ماهه هماهنگ',
     badgeText: 'ناموجود در انبار',
     rating: 4.8,
     reviewCount: 87,
@@ -976,7 +977,7 @@ export const CUSTOMER_TESTIMONIALS = [
     name: 'پویا کیانی',
     role: 'خریدار شارژر انکر · شیراز',
     quote:
-      '«پاوربانک GaN انکر واقعاً غولیه واسه شارژ لپ‌تاپ و گوشی. گارانتی امیر سرویس خیال آدم رو از لوازم جانبی گرون‌قیمت راحت می‌کنه.»',
+      '«پاوربانک GaN انکر واقعاً غولیه واسه شارژ لپ‌تاپ و گوشی. گارانتی ۱۸ ماهه تعویض آواژنگ خیال آدم رو از لوازم جانبی گرون‌قیمت راحت می‌کنه.»',
   },
 ];
 
@@ -1011,7 +1012,7 @@ export const DEMO_SAMPLE_ORDER: OrderRecord = {
       colorName: 'تیتانیوم کویری (Desert Titanium)',
       colorHex: '#C5B4A0',
       storageLabel: '۲۵۶ گیگابایت',
-      warranty: '۱۸ ماهه امیر سرویس',
+      warranty: '۱۸ ماهه مدیا پردازش',
       unitPrice: 94_200_000,
       originalUnitPrice: 98_000_000,
       qty: 1,
@@ -1083,6 +1084,10 @@ export function hydrateProduct(product: Product): Product {
   const mergedImages = Array.from(new Set([primary, ...rawGallery].map((u) => String(u || '').trim()).filter(Boolean)));
   return {
     ...product,
+    warranty: normalizeLegacyStoreCopy(product.warranty || ''),
+    descriptionFa: product.descriptionFa
+      ? normalizeLegacyStoreCopy(product.descriptionFa)
+      : product.descriptionFa,
     image: primary,
     images: mergedImages.length > 0 ? mergedImages : [primary],
     customSpecs: product.customSpecs ?? seed?.customSpecs,

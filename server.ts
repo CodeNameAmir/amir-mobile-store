@@ -2625,6 +2625,23 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
       const recipientEmail = auth?.user.email || guestEmail || undefined;
 
+      const rawPaymentMethod = String(body.paymentMethod || '').trim();
+      const paymentMethod =
+        rawPaymentMethod === 'snappay_demo' ||
+        rawPaymentMethod === 'cod_demo' ||
+        rawPaymentMethod === 'online_demo'
+          ? rawPaymentMethod
+          : undefined;
+      const rawCarrier = String(body.shippingCarrier || '').trim();
+      const shippingCarrier =
+        totals.deliverySlot === 'express'
+          ? rawCarrier === 'tehran_courier'
+            ? 'tehran_courier'
+            : undefined
+          : rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
+          ? rawCarrier
+          : undefined;
+
       const orderPayload: StoredOrderRecord = {
         orderCode,
         userId: auth?.user.id ?? null,
@@ -2636,6 +2653,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         shippingAddress,
         postalCode,
         deliverySlot: totals.deliverySlot,
+        ...(shippingCarrier ? { shippingCarrier } : {}),
+        ...(paymentMethod ? { paymentMethod } : {}),
         couponCode: totals.couponCode,
         subtotal: totals.subtotal,
         productDiscount: totals.productDiscount,

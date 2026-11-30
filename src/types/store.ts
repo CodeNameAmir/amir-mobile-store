@@ -308,6 +308,9 @@ export interface PaginatedProductsResponse {
   facets?: CatalogFacets;
 }
 
+export type PaymentMethod = 'online_demo' | 'snappay_demo' | 'cod_demo';
+export type ShippingCarrier = 'tehran_courier' | 'tipax' | 'pishtaz';
+
 export interface CheckoutFormData {
   fullName: string;
   phone: string;
@@ -316,6 +319,8 @@ export interface CheckoutFormData {
   address: string;
   postalCode: string;
   deliverySlot: 'express' | 'standard';
+  shippingCarrier?: ShippingCarrier;
+  paymentMethod?: PaymentMethod;
 }
 
 export type OrderStatus =
@@ -339,6 +344,8 @@ export interface OrderRecord {
   shippingAddress: string;
   postalCode: string;
   deliverySlot: 'express' | 'standard';
+  shippingCarrier?: ShippingCarrier;
+  paymentMethod?: PaymentMethod;
   couponCode: string | null;
   subtotal: number;
   productDiscount: number;
@@ -361,7 +368,9 @@ export interface OrderSummary {
   orderCode: string;
   status: OrderStatus;
   paymentStatus?: PaymentStatus;
+  paymentMethod?: PaymentMethod;
   deliverySlot: 'express' | 'standard';
+  shippingCarrier?: ShippingCarrier;
   expiresAt?: string | null;
   createdAt: string;
   requiresVerification: true;
