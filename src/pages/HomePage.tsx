@@ -20,6 +20,7 @@ import {
   Watch,
   Zap,
 } from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
 import { ProductCard } from '../components/ProductCard';
 import { ProductCardSkeleton } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
@@ -34,7 +35,6 @@ import {
 import { storeApi } from '../lib/authApi';
 import type { BlogPostItem, BrandId, CategoryId } from '../types/store';
 import { resolveHomeSlidesForStorefront } from '../utils/homeSlider';
-import { formatOfferCountdownParts, getDailyOfferRemainingSeconds } from '../utils/mobileNav';
 import { UI_EASE } from '../utils/motionHelpers';
 import {
   extractAvailableBrands,
@@ -69,22 +69,7 @@ export const HomePage: React.FC = () => {
   const [hasInteractedWithSlider, setHasInteractedWithSlider] = useState(false);
   const [sliderPaused, setSliderPaused] = useState(false);
   const [blogPosts, setBlogPosts] = useState<BlogPostItem[]>([]);
-  const [offerSecondsLeft, setOfferSecondsLeft] = useState<number>(() =>
-    getDailyOfferRemainingSeconds()
-  );
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      setOfferSecondsLeft(getDailyOfferRemainingSeconds());
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, []);
-
-  const offerCountdown = useMemo(
-    () => formatOfferCountdownParts(offerSecondsLeft),
-    [offerSecondsLeft]
-  );
 
   useEffect(() => {
     let active = true;
@@ -507,42 +492,24 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Amazing Deals Shelf (Digikala Incredible Offers Horizontal Strip on Mobile, Neutral Grid on Desktop) */}
-      <section className="max-w-[1440px] mx-auto px-0 md:px-4 lg:px-8">
+      {/* Amazing Deals Shelf */}
+      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div
           data-testid="home-amazing-deals-shelf"
-          className="bg-[#D92D20] md:bg-[#F1F3F6] md:border md:border-[#E4E8EE] md:rounded-2xl px-3 py-4 sm:p-6 md:p-8 space-y-3.5 md:space-y-6"
+          className="bg-[#F1F3F6] border border-[#E4E8EE] rounded-2xl p-4 sm:p-6 md:p-8 space-y-4 md:space-y-6"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="hidden md:flex w-11 h-11 rounded-xl bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] items-center justify-center shrink-0">
-                <Tag className="w-5 h-5" strokeWidth={1.5} />
+              <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] flex items-center justify-center shrink-0">
+                <Tag className="w-4 h-4 md:w-5 md:h-5" strokeWidth={1.6} />
               </div>
-              <div className="flex items-center gap-2 md:block min-w-0">
-                <span className="md:hidden w-7 h-7 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0">
-                  <Percent className="w-4 h-4" strokeWidth={2} />
-                </span>
-                <div>
-                  <h2 className="text-[15px] sm:text-xl md:text-2xl font-bold md:font-semibold text-white md:text-[#11161E] truncate">
-                    پیشنهاد شگفت‌انگیز
-                  </h2>
-                  <p className="hidden md:block text-xs sm:text-sm text-[#4A5464] mt-0.5">
-                    تخفیف‌های محدود روی گوشی‌های پرچمدار و تجهیزات جانبی اورجینال
-                  </p>
-                </div>
-              </div>
-
-              {/* Digikala-style live countdown on mobile */}
-              <div
-                dir="ltr"
-                aria-label="زمان باقی‌مانده پیشنهاد شگفت‌انگیز"
-                className="flex md:hidden items-center gap-1 text-[11px] font-bold text-[#11161E] tabular-nums-fa shrink-0"
-              >
-                <span className="bg-white rounded px-1.5 py-0.5 leading-none">{offerCountdown.hours}</span>
-                <span className="text-white">:</span>
-                <span className="bg-white rounded px-1.5 py-0.5 leading-none">{offerCountdown.minutes}</span>
-                <span className="text-white">:</span>
-                <span className="bg-white rounded px-1.5 py-0.5 leading-none">{offerCountdown.seconds}</span>
+              <div className="min-w-0">
+                <h2 className="text-[15px] sm:text-xl md:text-2xl font-semibold text-[#11161E] truncate">
+                  پیشنهاد شگفت‌انگیز
+                </h2>
+                <p className="hidden md:block text-xs sm:text-sm text-[#4A5464] mt-0.5">
+                  تخفیف‌های محدود روی گوشی‌های پرچمدار و تجهیزات جانبی اورجینال
+                </p>
               </div>
             </div>
 
@@ -554,9 +521,9 @@ export const HomePage: React.FC = () => {
                   navigateToCatalog({ category: 'offers', discountedOnly: true });
                 }
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg bg-white/15 md:bg-white border border-white/25 md:border-[#E4E8EE] md:hover:border-[#1453D6] text-white md:text-[#11161E] md:hover:text-[#1453D6] text-[11px] sm:text-xs md:text-sm font-semibold md:font-medium transition-colors shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 md:px-4 md:py-2 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#1453D6] text-[#11161E] hover:text-[#1453D6] text-[11px] sm:text-xs md:text-sm font-medium transition-colors shrink-0 whitespace-nowrap"
             >
-              <span className="md:hidden">همه</span>
+              <span className="md:hidden">مشاهده همه</span>
               <span className="hidden md:inline">مشاهده همه تخفیف‌ها</span>
               <ArrowLeft className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={1.6} />
             </a>
@@ -578,7 +545,7 @@ export const HomePage: React.FC = () => {
                     key={product.id}
                     product={product}
                     compact
-                    className="w-[164px] sm:w-[205px] shrink-0 snap-start md:w-auto border-transparent md:border-[#E4E8EE]"
+                    className="w-[164px] sm:w-[205px] shrink-0 snap-start md:w-auto"
                   />
                 ))}
           </div>
@@ -718,24 +685,13 @@ export const HomePage: React.FC = () => {
                     navigateToCatalog({ brand: brand.name });
                   }
                 }}
-                className="group w-[108px] shrink-0 snap-start md:w-auto bg-white rounded-xl border border-[#E4E8EE] hover:border-[#1453D6] hover:shadow-sm p-3 sm:p-4 flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 transition-colors"
+                className="group w-[112px] shrink-0 snap-start md:w-auto bg-white rounded-xl border border-[#E4E8EE] hover:border-[#1453D6] hover:shadow-sm p-3 sm:p-4 flex flex-col items-center justify-center text-center gap-2 transition-colors"
               >
-                {brand.logoUrl ? (
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-[#F3F5F8] border border-[#E4E8EE] overflow-hidden flex items-center justify-center shrink-0">
-                    <SmartImage
-                      src={brand.logoUrl}
-                      alt={brand.labelFa || brand.name}
-                      optimizeWidth={120}
-                      width={44}
-                      height={44}
-                      className="w-full h-full object-contain p-1.5"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-[#F3F5F8] group-hover:bg-[#EEF3FC] border border-[#E4E8EE] group-hover:border-[#D4E2FC] text-[#11161E] group-hover:text-[#1453D6] flex items-center justify-center font-mono text-xs font-semibold tracking-wide transition-colors shrink-0">
-                    {brand.name.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
+                <BrandLogo
+                  brandName={brand.name}
+                  labelFa={brand.labelFa}
+                  logoUrl={brand.logoUrl}
+                />
                 <div className="min-w-0 w-full space-y-0.5">
                   <p className="text-xs sm:text-sm font-semibold text-[#11161E] group-hover:text-[#1453D6] truncate transition-colors">
                     {brand.labelFa || brand.name}

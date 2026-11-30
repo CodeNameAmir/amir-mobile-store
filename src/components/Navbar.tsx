@@ -4,7 +4,6 @@ import {
   Calculator,
   Clock,
   Layers,
-  Menu,
   PackageSearch,
   Scale,
   Search,
@@ -61,7 +60,6 @@ export const Navbar: React.FC = () => {
   } = useStore();
   const [searchValue, setSearchValue] = useState(filters.searchQuery || '');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
   const [cartPulsing, setCartPulsing] = useState(false);
   const [remoteSearchState, setRemoteSearchState] = useState<{
@@ -203,7 +201,6 @@ export const Navbar: React.FC = () => {
     setSearchFocused(false);
     setMobileSearchFocused(false);
     navigateToCatalog({ category: 'all', searchQuery: trimmed });
-    setMobileMenuOpen(false);
   };
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, item: NavEntry) => {
@@ -218,7 +215,6 @@ export const Navbar: React.FC = () => {
       return;
     }
     e.preventDefault();
-    setMobileMenuOpen(false);
     setMobileSearchFocused(false);
     if (item.category) {
       navigateToCatalog({
@@ -276,24 +272,8 @@ export const Navbar: React.FC = () => {
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 bg-white border-b border-[#E4E8EE] no-print">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-12 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
-          {/* Right side: Mobile menu toggle + Brand */}
+          {/* Right side: Brand */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileSearchFocused(false);
-                setMobileMenuOpen((v) => !v);
-              }}
-              className="lg:hidden w-8 h-8 md:w-9 md:h-9 rounded-lg bg-[#F1F3F6] text-[#11161E] hover:bg-[#EAECEF] flex items-center justify-center transition-colors shrink-0"
-              aria-label={mobileMenuOpen ? 'بستن منو' : 'باز کردن منو'}
-            >
-              {mobileMenuOpen ? (
-                <X className="w-4 h-4 md:w-5 md:h-5" strokeWidth={1.6} />
-              ) : (
-                <Menu className="w-4 h-4 md:w-5 md:h-5" strokeWidth={1.6} />
-              )}
-            </button>
-
             <a
               href={buildHref('/')}
               onClick={(e) => handleLinkClick(e, '/', () => setMobileSearchFocused(false))}
@@ -688,10 +668,10 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Desktop Category Strip */}
+        {/* Desktop & Tablet Category Strip */}
         <nav
           aria-label="دسته‌بندی محصولات"
-          className="hidden lg:block border-t border-[#E4E8EE] bg-white"
+          className="hidden md:block border-t border-[#E4E8EE] bg-white"
         >
           <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-11 flex items-center justify-between gap-3">
             <ul className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
@@ -733,7 +713,7 @@ export const Navbar: React.FC = () => {
               })}
             </ul>
 
-            <div className="flex items-center gap-3 text-xs font-medium text-[#4A5464] shrink-0">
+            <div className="hidden lg:flex items-center gap-3 text-xs font-medium text-[#4A5464] shrink-0">
               <a
                 href={buildHref('/terms')}
                 onClick={(e) => handleLinkClick(e, '/terms')}
@@ -764,79 +744,6 @@ export const Navbar: React.FC = () => {
             </div>
           </div>
         </nav>
-
-        {/* Mobile Drawer */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              data-testid="mobile-nav-drawer"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.18, ease: UI_EASE }}
-              className="lg:hidden border-t border-[#E4E8EE] bg-white px-4 py-4 space-y-4 shadow-md max-h-[calc(100vh-56px)] overflow-y-auto"
-            >
-              <div className="grid grid-cols-2 gap-2">
-                {navLinks.map((item, idx) => {
-                  const isOddTrailing = navLinks.length % 2 === 1 && idx === navLinks.length - 1;
-                  return (
-                    <a
-                      key={item.key}
-                      href={buildHref(item.href)}
-                      onClick={(e) => handleNavClick(e, item)}
-                      className={`text-right px-3 py-2.5 rounded-lg text-xs font-medium transition-colors ${
-                        isOddTrailing ? 'col-span-2' : ''
-                      } ${
-                        isNavItemActive(item)
-                          ? 'bg-[#1453D6] text-white'
-                          : item.accent
-                          ? 'bg-[#FDF1E8] text-[#A84500]'
-                          : 'bg-[#F1F3F6] text-[#11161E]'
-                      }`}
-                    >
-                      {item.label}
-                    </a>
-                  );
-                })}
-                {user?.role === 'admin' && (
-                  <a
-                    href="https://admin-panel-ams.codenameamir.ir/#/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-right px-3 py-2.5 rounded-lg text-xs font-medium bg-[#FDF1E8] text-[#A84500] col-span-2"
-                  >
-                    پنل مدیریت فروشگاه
-                  </a>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E4E8EE] text-xs font-medium text-[#4A5464]">
-                <a
-                  href={buildHref('/terms')}
-                  onClick={(e) => handleLinkClick(e, '/terms', () => setMobileMenuOpen(false))}
-                  className="py-1.5 inline-flex items-center"
-                >
-                  شرایط گارانتی
-                </a>
-                <a
-                  href={buildHref('/about')}
-                  onClick={(e) => handleLinkClick(e, '/about', () => setMobileMenuOpen(false))}
-                  className="py-1.5 inline-flex items-center"
-                >
-                  درباره فروشگاه
-                </a>
-                <a
-                  href={buildHref('/contact')}
-                  onClick={(e) => handleLinkClick(e, '/contact', () => setMobileMenuOpen(false))}
-                  className="py-1.5 inline-flex items-center"
-                >
-                  پشتیبانی و تماس
-                </a>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </header>
 
       {/* Mobile Dedicated Search & Quick Navigation Strip (Digikala-inspired pill search + compact bar) */}

@@ -165,6 +165,18 @@ export function getOrderTrackingToken(orderCode: string): string | null {
   }
 }
 
+export class CartSyncError extends Error {
+  status: number;
+  items?: CartItem[];
+
+  constructor(message: string, status: number, items?: CartItem[]) {
+    super(message);
+    this.name = 'CartSyncError';
+    this.status = status;
+    this.items = items;
+  }
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(buildApiUrl(path), {
     ...init,
@@ -726,6 +738,40 @@ export const storeApi = {
     return {
       ...res.question,
       pendingApproval: res.pendingApproval ?? !res.question?.isApproved,
+    };
+  },
+
+  async syncCart(
+    items: CartItem[],
+    strict = true
+  ): Promise<{ items: CartItem[]; expiresAt?: number | null }> {
+    const res = await fetch(buildApiUrl('/api/cart/sync'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify({ items, strict }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as {
+      items?: CartItem[];
+      expiresAt?: number | null;
+      error?: string;
+    };
+
+    if (!res.ok) {
+      throw new CartSyncError(
+        data.error || `خطا در بررسی موجودی سبد خرید (${res.status})`,
+        res.status,
+        Array.isArray(data.items) ? data.items : undefined
+      );
+    }
+
+    return {
+      items: Array.isArray(data.items) ? data.items : [],
+      expiresAt: typeof data.expiresAt === 'number' ? data.expiresAt : null,
     };
   },
 

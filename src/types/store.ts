@@ -132,6 +132,7 @@ export interface ProductVariant {
   priceToman: number;
   originalPriceToman?: number | null;
   availableStock?: number;
+  reservedInCartCount?: number;
   isPublished: boolean;
 }
 
@@ -197,6 +198,7 @@ export interface Product {
   discountPercent?: number;
   inStock: boolean;
   stockCount: number;
+  reservedInCartCount?: number;
   expressDelivery: boolean;
   warranty: string;
   warrantyId?: string | null;

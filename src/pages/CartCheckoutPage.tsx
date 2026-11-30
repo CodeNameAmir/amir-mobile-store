@@ -39,7 +39,7 @@ import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 
 interface CrossSellCardProps {
   product: Product;
-  onAdd: (product: Product) => void;
+  onAdd: (product: Product) => Promise<boolean> | boolean | void;
 }
 
 const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
@@ -67,12 +67,15 @@ const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
       <motion.button
         type="button"
         whileTap={{ scale: 0.94 }}
+        disabled={!product.inStock}
         data-added={recentlyAdded ? 'true' : undefined}
-        onClick={() => {
-          onAdd(product);
-          triggerAdded();
+        onClick={async () => {
+          const added = await onAdd(product);
+          if (added !== false) {
+            triggerAdded();
+          }
         }}
-        className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors shrink-0 min-w-[72px] inline-flex items-center justify-center gap-1 ${
+        className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors shrink-0 min-w-[72px] inline-flex items-center justify-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
           recentlyAdded
             ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]'
             : 'bg-white border-[#E4E8EE] hover:bg-[#1453D6] hover:text-white hover:border-[#1453D6]'
@@ -453,9 +456,10 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                           <motion.button
                             type="button"
                             whileTap={{ scale: 0.9 }}
+                            disabled={item.qty >= Math.max(item.qty, item.stockCount || 0)}
                             onClick={() => updateCartQty(item.key, 1)}
                             aria-label="افزایش تعداد"
-                            className="w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6] transition-colors"
+                            className="w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6] disabled:opacity-45 disabled:pointer-events-none transition-colors"
                           >
                             <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </motion.button>

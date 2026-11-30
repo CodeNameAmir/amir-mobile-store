@@ -106,9 +106,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   );
 
   // Always verify live stock, price, and specs from the database when entering a product page
+  // and silently refresh variant availability whenever cart or live catalog changes.
   useEffect(() => {
     let active = true;
-    setLiveLookup({ slug, product: null, loading: true });
+    setLiveLookup((prev) =>
+      prev.slug === slug && prev.product
+        ? { ...prev, loading: false }
+        : { slug, product: null, loading: true }
+    );
     storeApi
       .getProductBySlug(slug)
       .then((res) => {
@@ -119,17 +124,38 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       })
       .catch(() => {
         if (!active) return;
-        setLiveLookup({ slug, product: null, loading: false });
+        setLiveLookup((prev) =>
+          prev.slug === slug && prev.product
+            ? { ...prev, loading: false }
+            : { slug, product: null, loading: false }
+        );
       });
     return () => {
       active = false;
     };
-  }, [slug, upsertProduct]);
+  }, [slug, upsertProduct, cart.length, cart.reduce((s, i) => s + i.qty, 0)]);
 
   const isCurrentSlugLookup = liveLookup.slug === slug;
   const liveStockChecking = !isCurrentSlugLookup || liveLookup.loading;
   const liveProduct = isCurrentSlugLookup ? liveLookup.product : null;
-  const product = liveProduct || (!productsLoading ? productFromList : null);
+  const baseProduct = liveProduct || (!productsLoading ? productFromList : null);
+  const product = useMemo(() => {
+    if (!baseProduct) return null;
+    if (
+      productFromList &&
+      productFromList.id === baseProduct.id &&
+      (productFromList.stockCount !== baseProduct.stockCount ||
+        productFromList.inStock !== baseProduct.inStock)
+    ) {
+      return {
+        ...baseProduct,
+        stockCount: productFromList.stockCount,
+        inStock: productFromList.inStock,
+        reservedInCartCount: productFromList.reservedInCartCount,
+      };
+    }
+    return baseProduct;
+  }, [baseProduct, productFromList]);
   const productId = product?.id ?? null;
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -374,10 +400,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     storageLabel: selectedStorage,
     warranty: effectiveWarranty,
   });
-  const maxCartStock = Math.max(
-    1,
-    matchingCartItem?.stockCount ?? (effectiveStockCount > 0 ? effectiveStockCount : product.stockCount || 1)
-  );
+  const maxCartStock = matchingCartItem
+    ? Math.max(matchingCartItem.qty, matchingCartItem.stockCount ?? 0, matchingCartItem.qty + Math.max(0, effectiveStockCount))
+    : Math.max(1, effectiveStockCount || product.stockCount || 1);
   const freeShippingQualifies = effectiveUnitPrice >= storeSettings.freeShippingThreshold;
 
   const installmentPreview = calculateInstallmentPlan(effectiveUnitPrice, 30, 12);
@@ -413,8 +438,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     }
   };
 
-  const handleAddToCart = (goToCart = false) => {
-    addToCart(product, {
+  const handleAddToCart = async (goToCart = false) => {
+    const added = await addToCart(product, {
       variantId: activeVariant?.id,
       sku: activeVariant?.sku,
       partNumber: activeVariant?.partNumber || undefined,
@@ -428,6 +453,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       stockCount: effectiveStockCount,
       qty,
     });
+    if (!added) return;
     if (!goToCart) {
       triggerAdded();
     } else {
@@ -989,7 +1015,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
             <div className="min-h-[340px] space-y-3">
             {liveStockChecking ? (
               <ProductBuyBoxSkeleton />
-            ) : effectiveInStock ? (
+            ) : effectiveInStock || Boolean(matchingCartItem) ? (
               <>
                 <div className="space-y-1">
                   {effectiveOriginalPrice > effectiveUnitPrice && (
@@ -1009,9 +1035,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     {formatToman(effectiveUnitPrice)}{' '}
                     <span className="text-xs font-normal text-[#4A5464]">تومان</span>
                   </p>
-                  <p className="text-[11px] font-medium text-[#067647]">
-                    موجود در انبار امیر ({toPersianDigits(effectiveStockCount)} عدد آماده ارسال)
-                  </p>
+                  {effectiveStockCount > 0 ? (
+                    <p className="text-[11px] font-medium text-[#067647]">
+                      موجود در انبار امیر ({toPersianDigits(effectiveStockCount)} عدد آماده ارسال)
+                    </p>
+                  ) : (
+                    <p className="text-[11px] font-medium text-[#1453D6]">
+                      آخرین موجودی این کالا در سبد خرید شما رزرو شده است
+                    </p>
+                  )}
                   <p
                     data-testid="pdp-price-updated-at"
                     className="text-[11px] text-[#576071] inline-flex items-center gap-1 pt-1 tabular-nums-fa"
@@ -1917,7 +1949,7 @@ const ComplementaryAccessoryCard: React.FC<{
   cartQty: number;
   buildHref: (to: string) => string;
   handleLinkClick: (e: React.MouseEvent<HTMLAnchorElement>, to: string) => void;
-  onAdd: () => void;
+  onAdd: () => Promise<boolean> | boolean | void;
   onIncrement: () => void;
   onDecrement?: () => void;
 }> = ({
@@ -1931,6 +1963,7 @@ const ComplementaryAccessoryCard: React.FC<{
   onDecrement,
 }) => {
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
+  const maxAccStock = cartQty + Math.max(0, acc.stockCount || 0);
 
   return (
     <div
@@ -1985,7 +2018,7 @@ const ComplementaryAccessoryCard: React.FC<{
             <button
               type="button"
               onClick={onIncrement}
-              disabled={cartQty >= (acc.stockCount || 10)}
+              disabled={cartQty >= maxAccStock}
               aria-label={`افزایش ${acc.nameFa}`}
               className="w-6 h-6 rounded-md bg-white text-[#11161E] hover:text-[#1453D6] flex items-center justify-center disabled:opacity-45"
             >
@@ -2011,11 +2044,14 @@ const ComplementaryAccessoryCard: React.FC<{
           <motion.button
             type="button"
             whileTap={{ scale: 0.94 }}
-            onClick={() => {
-              onAdd();
-              triggerAdded();
+            disabled={!acc.inStock}
+            onClick={async () => {
+              const res = await onAdd();
+              if (res !== false) {
+                triggerAdded();
+              }
             }}
-            className={`h-8 px-3 rounded-lg text-xs font-medium shrink-0 transition-colors inline-flex items-center gap-1 ${
+            className={`h-8 px-3 rounded-lg text-xs font-medium shrink-0 transition-colors inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
               recentlyAdded
                 ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
                 : 'bg-[#EEF3FC] hover:bg-[#1453D6] text-[#1453D6] hover:text-white'
@@ -2029,7 +2065,7 @@ const ComplementaryAccessoryCard: React.FC<{
             ) : (
               <>
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>افزودن</span>
+                <span>{acc.inStock ? 'افزودن' : 'ناموجود'}</span>
               </>
             )}
           </motion.button>

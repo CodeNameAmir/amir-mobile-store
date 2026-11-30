@@ -138,6 +138,7 @@ export interface ProductVariantDTO {
   originalPriceToman?: number | null;
   costPriceToman?: number | null;
   availableStock?: number;
+  reservedInCartCount?: number;
   isPublished: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -239,6 +240,7 @@ export interface ProductDTO {
   discountPercent?: number;
   inStock: boolean;
   stockCount: number;
+  reservedInCartCount?: number;
   expressDelivery: boolean;
   warranty: string;
   warrantyId?: string | null;

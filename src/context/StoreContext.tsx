@@ -7,7 +7,7 @@ import {
   hydrateProduct,
   resolveProductImage,
 } from '../data/catalog';
-import { authApi, storeApi } from '../lib/authApi';
+import { authApi, CartSyncError, storeApi } from '../lib/authApi';
 import { localStore } from '../lib/localStore';
 import type {
   BrandItem,
@@ -233,10 +233,10 @@ interface StoreContextValue {
       stockCount?: number;
       qty?: number;
     }
-  ) => void;
-  updateCartQty: (key: string, delta: number) => void;
+  ) => Promise<boolean>;
+  updateCartQty: (key: string, delta: number) => Promise<boolean>;
   removeCartItem: (key: string) => void;
-  clearCart: () => void;
+  clearCart: (skipRemoteSync?: boolean) => void;
   appliedCoupon: string | null;
   applyCoupon: (code: string) => Promise<{ valid: boolean; message: string }>;
   removeCoupon: () => void;
@@ -390,21 +390,88 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }));
   }, []);
 
-  const syncAuthenticatedCart = useCallback(
-    (nextCart: CartItem[]) => {
-      cartMutationQueueRef.current = cartMutationQueueRef.current
-        .catch(() => undefined)
-        .then(async () => {
-          if (!userRef.current) return;
-          const res = await authApi.replaceCart(nextCart);
-          const hydrated = hydrateCartList(res.items || []);
-          cartRef.current = hydrated;
-          setCart(hydrated);
-          localStore.saveCart(hydrated);
-        })
-        .catch(() => undefined);
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      tone: ToastItem['tone'] = 'success',
+      meta?: { image?: string; actionLabel?: string; actionHref?: string }
+    ) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [...prev.slice(-2), { id, message, tone, ...meta }]);
+      window.setTimeout(() => {
+        dismissToast(id);
+      }, 4200);
     },
-    [hydrateCartList]
+    [dismissToast]
+  );
+
+  const broadcastCartSync = useCallback(() => {
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
+    try {
+      const ch = new BroadcastChannel('amir_cart_sync');
+      ch.postMessage({ type: 'cart_updated', at: Date.now() });
+      ch.close();
+    } catch {
+      // Ignore BroadcastChannel errors
+    }
+  }, []);
+
+  const refreshProducts = useCallback(async () => {
+    try {
+      const fetched = await storeApi.getProducts();
+      setProducts(fetched.map(hydrateProduct));
+    } catch {
+      // Keep current products if backend is temporarily unreachable
+    }
+  }, []);
+
+  const syncCartWithServer = useCallback(
+    (
+      nextCart: CartItem[],
+      prevCartSnapshot: CartItem[],
+      opts?: { strict?: boolean }
+    ): Promise<boolean> => {
+      const strict = opts?.strict ?? true;
+      const run = cartMutationQueueRef.current
+        .catch(() => undefined)
+        .then(async (): Promise<boolean> => {
+          try {
+            const res = await storeApi.syncCart(nextCart, strict);
+            const hydrated = hydrateCartList(res.items || []);
+            cartRef.current = hydrated;
+            setCart(hydrated);
+            localStore.saveCart(hydrated);
+            if (!userRef.current) {
+              localStore.setGuestCartDirty(hydrated.length > 0);
+            }
+            broadcastCartSync();
+            void refreshProducts();
+            return true;
+          } catch (err) {
+            if (err instanceof CartSyncError) {
+              const fallback = Array.isArray(err.items)
+                ? hydrateCartList(err.items)
+                : prevCartSnapshot;
+              cartRef.current = fallback;
+              setCart(fallback);
+              localStore.saveCart(fallback);
+              showToast(err.message, 'error');
+              void refreshProducts();
+              return false;
+            }
+            // Network/offline fallback keeps local cart until reachable
+            return true;
+          }
+        });
+
+      cartMutationQueueRef.current = run;
+      return run;
+    },
+    [broadcastCartSync, hydrateCartList, refreshProducts, showToast]
   );
 
   const hydrateAuthenticatedSession = useCallback(
@@ -442,6 +509,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCart(hydrated);
         localStore.saveCart(hydrated);
         localStore.setGuestCartDirty(false);
+        broadcastCartSync();
+        void refreshProducts();
       } catch {
         // Keep existing local cart if offline
       }
@@ -463,7 +532,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       return nextUser;
     },
-    [hydrateCartList]
+    [broadcastCartSync, hydrateCartList, refreshProducts]
   );
 
   const refreshNotifications = useCallback(async () => {
@@ -516,25 +585,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [notifications]
   );
 
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const showToast = useCallback(
-    (
-      message: string,
-      tone: ToastItem['tone'] = 'success',
-      meta?: { image?: string; actionLabel?: string; actionHref?: string }
-    ) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      setToasts((prev) => [...prev.slice(-2), { id, message, tone, ...meta }]);
-      window.setTimeout(() => {
-        dismissToast(id);
-      }, 4200);
-    },
-    [dismissToast]
-  );
-
   const addRecentSearch = useCallback((q: string) => {
     const clean = q.trim();
     if (clean.length < 2) return;
@@ -557,15 +607,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const clearRecentSearches = useCallback(() => {
     setRecentSearches([]);
     saveStoredRecentSearches([]);
-  }, []);
-
-  const refreshProducts = useCallback(async () => {
-    try {
-      const fetched = await storeApi.getProducts();
-      setProducts(fetched.map(hydrateProduct));
-    } catch {
-      // Keep current products if backend is temporarily unreachable
-    }
   }, []);
 
   const upsertProduct = useCallback((fresh: Product) => {
@@ -633,6 +674,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             setNotifications([]);
             setOrdersState({ userId: null, list: [], loading: false });
             localStore.saveUser(null);
+            if (cartRef.current.length > 0) {
+              void syncCartWithServer(cartRef.current, cartRef.current, { strict: false });
+            }
           }
         }
         setAuthLoading(false);
@@ -678,21 +722,49 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     });
 
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible' && Date.now() - lastRefreshAt > 30_000) {
-        lastRefreshAt = Date.now();
+    let lastProductRefreshAt = Date.now();
+    let lastMetaRefreshAt = Date.now();
+
+    const handleLiveStockSync = () => {
+      const now = Date.now();
+      if (document.visibilityState !== 'hidden' && now - lastProductRefreshAt > 2_000) {
+        lastProductRefreshAt = now;
         void refreshProducts();
-        void refreshCatalogMetadata();
-        void refreshHomeSlides();
+        if (now - lastMetaRefreshAt > 30_000) {
+          lastMetaRefreshAt = now;
+          void refreshCatalogMetadata();
+          void refreshHomeSlides();
+        }
       }
     };
-    document.addEventListener('visibilitychange', handleVisibility);
+    document.addEventListener('visibilitychange', handleLiveStockSync);
+    window.addEventListener('focus', handleLiveStockSync);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
+      try {
+        channel = new BroadcastChannel('amir_cart_sync');
+        channel.onmessage = () => {
+          void refreshProducts();
+        };
+      } catch {
+        channel = null;
+      }
+    }
 
     return () => {
       active = false;
-      document.removeEventListener('visibilitychange', handleVisibility);
+      document.removeEventListener('visibilitychange', handleLiveStockSync);
+      window.removeEventListener('focus', handleLiveStockSync);
+      channel?.close();
     };
-  }, [hydrateAuthenticatedSession, refreshCatalogMetadata, refreshHomeSlides, refreshProducts]);
+  }, [
+    hydrateAuthenticatedSession,
+    refreshCatalogMetadata,
+    refreshHomeSlides,
+    refreshProducts,
+    syncCartWithServer,
+  ]);
 
   useEffect(() => {
     const uid = user?.id ?? null;
@@ -889,7 +961,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const addToCart = useCallback(
-    (
+    async (
       product: Product,
       opts?: {
         variantId?: string;
@@ -905,12 +977,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         stockCount?: number;
         qty?: number;
       }
-    ) => {
-      const effectiveStock = opts?.stockCount ?? product.stockCount;
-      if (!product.inStock || effectiveStock <= 0) {
-        showToast('این کالا در حال حاضر ناموجود است.', 'info');
-        return;
-      }
+    ): Promise<boolean> => {
+      const remainingShelfStock = Math.max(0, opts?.stockCount ?? product.stockCount);
       const color = product.colors[0];
       const storage = product.storageOptions[0];
       const colorName = opts?.colorName ?? color?.name ?? product.colorLabel;
@@ -930,11 +998,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const prev = cartRef.current;
       const idx = prev.findIndex((item) => item.key === key);
+
+      if (idx === -1 && (!product.inStock || remainingShelfStock <= 0)) {
+        showToast('این کالا در حال حاضر ناموجود است.', 'info');
+        return false;
+      }
+      if (idx >= 0 && remainingShelfStock <= 0) {
+        showToast('تمامی موجودی قابل عرضه این کالا هم‌اکنون در سبد خرید شماست.', 'info');
+        return false;
+      }
+
       let updated: CartItem[];
       if (idx >= 0) {
         updated = prev.map((item, i) =>
           i === idx
-            ? { ...item, qty: Math.min(effectiveStock || 10, item.qty + addQty) }
+            ? {
+                ...item,
+                qty: item.qty + Math.min(remainingShelfStock, addQty),
+                stockCount: Math.max(item.stockCount, item.qty + remainingShelfStock),
+              }
             : item
         );
       } else {
@@ -957,8 +1039,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             warranty,
             unitPrice,
             originalUnitPrice,
-            qty: Math.min(effectiveStock || 10, addQty),
-            stockCount: effectiveStock,
+            qty: Math.min(remainingShelfStock, addQty),
+            stockCount: remainingShelfStock,
           },
         ];
       }
@@ -966,75 +1048,90 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       cartRef.current = updated;
       setCart(updated);
       localStore.saveCart(updated);
-      if (userRef.current) {
-        syncAuthenticatedCart(updated);
-      } else {
+      if (!userRef.current) {
         localStore.setGuestCartDirty(true);
       }
 
-      setCartPulseTick((n) => n + 1);
+      const synced = await syncCartWithServer(updated, prev, { strict: true });
+      if (!synced) {
+        return false;
+      }
 
+      setCartPulseTick((n) => n + 1);
       showToast(`«${product.nameFa}» به سبد خرید اضافه شد.`, 'success', {
         image: product.image,
         actionLabel: 'مشاهده سبد',
         actionHref: '/cart',
       });
+      return true;
     },
-    [showToast, syncAuthenticatedCart]
+    [showToast, syncCartWithServer]
   );
 
   const updateCartQty = useCallback(
-    (key: string, delta: number) => {
-      const updated = cartRef.current
+    async (key: string, delta: number): Promise<boolean> => {
+      const prev = cartRef.current;
+      const target = prev.find((item) => item.key === key);
+      if (!target) return false;
+      const maxAllowed = Math.max(target.qty, target.stockCount || 0);
+      if (delta > 0 && target.qty >= maxAllowed) {
+        showToast('حداکثر موجودی قابل رزرو این کالا در سبد خرید شماست.', 'info');
+        return false;
+      }
+
+      const updated = prev
         .map((item) => {
           if (item.key !== key) return item;
           const nextQty = item.qty + delta;
           if (nextQty <= 0) return null;
-          return { ...item, qty: Math.min(item.stockCount || 10, nextQty) };
+          return { ...item, qty: Math.min(maxAllowed || 10, nextQty) };
         })
         .filter((x): x is CartItem => x !== null);
       checkoutIdempotencyKeyRef.current = null;
       cartRef.current = updated;
       setCart(updated);
       localStore.saveCart(updated);
-      if (userRef.current) {
-        syncAuthenticatedCart(updated);
-      } else {
-        localStore.setGuestCartDirty(true);
+      if (!userRef.current) {
+        localStore.setGuestCartDirty(updated.length > 0);
       }
+      return syncCartWithServer(updated, prev, { strict: delta > 0 });
     },
-    [syncAuthenticatedCart]
+    [showToast, syncCartWithServer]
   );
 
   const removeCartItem = useCallback(
     (key: string) => {
-      const updated = cartRef.current.filter((item) => item.key !== key);
+      const prev = cartRef.current;
+      const updated = prev.filter((item) => item.key !== key);
       checkoutIdempotencyKeyRef.current = null;
       cartRef.current = updated;
       setCart(updated);
       localStore.saveCart(updated);
-      if (userRef.current) {
-        syncAuthenticatedCart(updated);
-      } else {
-        localStore.setGuestCartDirty(true);
+      if (!userRef.current) {
+        localStore.setGuestCartDirty(updated.length > 0);
       }
+      void syncCartWithServer(updated, prev, { strict: false });
       showToast('کالا از سبد خرید حذف شد.', 'info');
     },
-    [showToast, syncAuthenticatedCart]
+    [showToast, syncCartWithServer]
   );
 
-  const clearCart = useCallback(() => {
-    checkoutIdempotencyKeyRef.current = null;
-    cartRef.current = [];
-    setCart([]);
-    setAppliedCoupon(null);
-    localStore.saveCart([]);
-    localStore.saveAppliedCoupon(null);
-    localStore.setGuestCartDirty(false);
-    if (userRef.current) {
-      syncAuthenticatedCart([]);
-    }
-  }, [syncAuthenticatedCart]);
+  const clearCart = useCallback(
+    (skipRemoteSync = false) => {
+      const prev = cartRef.current;
+      checkoutIdempotencyKeyRef.current = null;
+      cartRef.current = [];
+      setCart([]);
+      setAppliedCoupon(null);
+      localStore.saveCart([]);
+      localStore.saveAppliedCoupon(null);
+      localStore.setGuestCartDirty(false);
+      if (!skipRemoteSync) {
+        void syncCartWithServer([], prev, { strict: false });
+      }
+    },
+    [syncCartWithServer]
+  );
 
   const cartSummary = useMemo(
     () =>
@@ -1334,7 +1431,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         });
       }
 
-      clearCart();
+      clearCart(true);
       void refreshProducts();
       showToast(`سفارش ${saved.orderCode} با موفقیت ثبت شد.`, 'success');
       return saved;
@@ -1477,31 +1574,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       if (addedCount > 0) {
+        const prev = cartRef.current;
         cartRef.current = nextCart;
         setCart(nextCart);
         localStore.saveCart(nextCart);
-        if (userRef.current) {
-          syncAuthenticatedCart(nextCart);
-        } else {
+        if (!userRef.current) {
           localStore.setGuestCartDirty(true);
         }
-        setCartPulseTick((n) => n + 1);
-        if (skippedCount > 0) {
-          showToast(
-            `${toPersianDigits(addedCount)} کالا به سبد خرید اضافه شد (${toPersianDigits(skippedCount)} کالا ناموجود بود).`,
-            'info'
-          );
-        } else {
-          showToast('کالاهای این سفارش با موجودی روز به سبد خرید اضافه شدند.', 'success');
+        const synced = await syncCartWithServer(nextCart, prev, { strict: false });
+        if (synced) {
+          setCartPulseTick((n) => n + 1);
+          if (skippedCount > 0) {
+            showToast(
+              `${toPersianDigits(addedCount)} کالا به سبد خرید اضافه شد (${toPersianDigits(skippedCount)} کالا ناموجود بود).`,
+              'info'
+            );
+          } else {
+            showToast('کالاهای این سفارش با موجودی روز به سبد خرید اضافه شدند.', 'success');
+          }
+          navigate('/cart');
         }
-        navigate('/cart');
       } else {
         showToast('متاسفانه کالاهای این سفارش در حال حاضر موجود نیستند.', 'error');
       }
 
       return { addedCount, skippedCount };
     },
-    [navigate, products, showToast, syncAuthenticatedCart]
+    [navigate, products, showToast, syncCartWithServer]
   );
 
   const lookupOrder = useCallback(async (code: string): Promise<OrderLookupResult> => {

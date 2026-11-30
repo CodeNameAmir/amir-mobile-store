@@ -24,6 +24,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const {
     buildHref,
     handleLinkClick,
+    cart,
     addToCart,
     wishlist,
     toggleWishlist,
@@ -38,12 +39,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const isWishlisted = wishlist.includes(product.id);
   const isCompared = compareIds.includes(product.id);
   const isAlerted = stockAlerts.includes(product.id);
+  const inCartQty = cart
+    .filter((item) => item.productId === product.id)
+    .reduce((sum, item) => sum + item.qty, 0);
 
   const productPath = `/product/${product.slug}`;
   const productHref = buildHref(productPath);
 
   const badge = !product.inStock
-    ? { label: 'ناموجود', style: 'bg-[#13171F] text-white border border-[#13171F]' }
+    ? inCartQty > 0
+      ? {
+          label: 'در سبد شما',
+          fullLabel: 'رزرو در سبد شما',
+          style: 'bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]',
+        }
+      : { label: 'ناموجود', style: 'bg-[#13171F] text-white border border-[#13171F]' }
     : product.discountPercent && product.discountPercent > 0
     ? {
         label: `${toPersianDigits(product.discountPercent)}٪`,
@@ -61,9 +71,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const isListMobile = variant === 'list-mobile';
   const isDigikalaStatic = product.image.includes('dkstatics-public.digikala.com');
 
-  const handleCardBuy = () => {
-    addToCart(product);
-    triggerAdded();
+  const handleCardBuy = async () => {
+    const added = await addToCart(product);
+    if (added) {
+      triggerAdded();
+    }
   };
 
   return (
@@ -219,7 +231,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </p>
             )}
             <p className="text-[13px] sm:text-base font-semibold text-[#11161E] tabular-nums-fa whitespace-nowrap">
-              {product.inStock ? (
+              {product.inStock || inCartQty > 0 ? (
                 <>
                   {formatToman(product.price)}{' '}
                   <span className="text-[10px] sm:text-[11px] font-normal text-[#4A5464]">تومان</span>
@@ -265,6 +277,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </span>
               )}
             </motion.button>
+          ) : inCartQty > 0 ? (
+            <a
+              href={buildHref('/cart')}
+              onClick={(e) => handleLinkClick(e, '/cart')}
+              className={`${
+                isListMobile ? '' : 'w-full sm:w-auto'
+              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] hover:bg-[#D1FADF] text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors shrink-0 tabular-nums-fa`}
+            >
+              <Check className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>در سبد ({toPersianDigits(inCartQty)})</span>
+            </a>
           ) : (
             <motion.button
               type="button"

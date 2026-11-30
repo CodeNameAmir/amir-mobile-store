@@ -63,7 +63,14 @@ import {
   toSummaryOrderDTO,
   validateUsernameServer,
   type ProductQueryParams,
+  type ProductVariantDTO,
 } from './server/storeData.ts';
+import {
+  CART_SESSION_COOKIE_NAME,
+  CartReservationStore,
+  signCartSessionId,
+  verifyCartSessionCookie,
+} from './server/cartReservations.ts';
 
 import {
   createAdminPhaseRouter,
@@ -138,6 +145,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   const corsCfg = resolveCorsConfig(configEnv);
   const storage = options.storage || createDefaultAuthStorage(configEnv);
   const authService = new AuthService(storage, sessionSecret);
+  const cartReservations = new CartReservationStore();
   const dispatchEmail = options.sendEmail || sendEmailWithResend;
 
   // In standalone dev-memory mode (not automated unit tests passing options.storage),
@@ -412,6 +420,59 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   ): Promise<{ user: StoredUserRecord; sessionId: string } | null> => {
     const cookies = parseCookies(req.headers.cookie);
     return authService.verifySessionToken(cookies[SESSION_COOKIE_NAME]);
+  };
+
+  const resolveCartHolder = async (
+    req: Request,
+    res?: Response,
+    issueGuestCookie = false
+  ): Promise<{
+    holderKey: string | null;
+    userId: string | null;
+    guestHolderKey: string | null;
+  }> => {
+    const auth = await getAuthFromRequest(req);
+    const cookies = parseCookies(req.headers.cookie);
+    const guestSid = verifyCartSessionCookie(cookies[CART_SESSION_COOKIE_NAME], sessionSecret);
+    const guestHolderKey = guestSid ? `guest:${guestSid}` : null;
+
+    if (auth) {
+      return {
+        holderKey: `user:${auth.user.id}`,
+        userId: auth.user.id,
+        guestHolderKey,
+      };
+    }
+
+    if (guestHolderKey) {
+      return {
+        holderKey: guestHolderKey,
+        userId: null,
+        guestHolderKey: null,
+      };
+    }
+
+    if (issueGuestCookie && res) {
+      const newSid = crypto.randomUUID();
+      const signed = signCartSessionId(newSid, sessionSecret);
+      res.cookie(
+        CART_SESSION_COOKIE_NAME,
+        signed,
+        getSessionCookieOptions({
+          isProd,
+          isHttpsRequest: isHttpsRequest(req),
+          maxAgeMs: SESSION_MAX_AGE_MS,
+          cookieDomain: isAiStudioRuntime ? undefined : env.COOKIE_DOMAIN,
+        })
+      );
+      return {
+        holderKey: `guest:${newSid}`,
+        userId: null,
+        guestHolderKey: null,
+      };
+    }
+
+    return { holderKey: null, userId: null, guestHolderKey: null };
   };
 
   const requireAuth = async (
@@ -1239,9 +1300,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   app.post('/api/auth/logout', async (req, res, next) => {
     try {
       const auth = await getAuthFromRequest(req);
+      const cookies = parseCookies(req.headers.cookie);
+      const guestSid = verifyCartSessionCookie(cookies[CART_SESSION_COOKIE_NAME], sessionSecret);
       const allDevices = Boolean(req.body?.allDevices);
       if (auth) {
+        cartReservations.releaseHolder(`user:${auth.user.id}`);
         await authService.revokeSession(auth.user.id, auth.sessionId, allDevices);
+      }
+      if (guestSid) {
+        cartReservations.releaseHolder(`guest:${guestSid}`);
       }
       clearSessionCookie(req, res);
       res.json({ ok: true });
@@ -1758,7 +1825,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     return out.slice(0, 50);
   }
 
-  async function hydrateStoredCartItems(records: StoredCartItemRecord[]): Promise<StoredOrderItem[]> {
+  async function hydrateStoredCartItems(
+    records: StoredCartItemRecord[],
+    holderKey?: string | null
+  ): Promise<StoredOrderItem[]> {
     if (records.length === 0) return [];
     const catalogProducts = await storage.listProducts().catch(() => []);
     const byIdOrSlug = new Map<string, (typeof catalogProducts)[number]>();
@@ -1806,10 +1876,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           .trim() ||
         matchedVariant?.warrantyName ||
         product.warranty;
-      const stockCount =
-        typeof matchedVariant?.availableStock === 'number'
-          ? matchedVariant.availableStock
-          : product.stockCount;
+
+      const prodProj = cartReservations.getProductProjection(product, holderKey);
+      let stockCount = prodProj.holderMaxStock;
+      if (matchedVariant && typeof matchedVariant.availableStock === 'number') {
+        const varReservedByOthers = cartReservations.getReservedQtyForVariant(
+          matchedVariant.id,
+          holderKey
+        );
+        const varMax = Math.max(0, matchedVariant.availableStock - varReservedByOthers);
+        stockCount = Math.min(prodProj.holderMaxStock, varMax);
+      }
 
       hydrated.push({
         key: rec.key,
@@ -1844,11 +1921,150 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     return hydrated;
   }
 
+  async function loadProductsAndVariantsMap(productIds?: Set<string>) {
+    const productsList = await storage.listProducts().catch(() => []);
+    const variantsMap = new Map<string, ProductVariantDTO[]>();
+    const targetProducts = productIds
+      ? productsList.filter((p) => productIds.has(p.id) || productIds.has(p.slug))
+      : productsList;
+    await Promise.all(
+      targetProducts.map(async (p) => {
+        const vars = await storage.listProductVariants(p.id, false).catch(() => []);
+        if (vars.length > 0) {
+          variantsMap.set(p.id, vars);
+        }
+      })
+    );
+    return { productsList, variantsMap };
+  }
+
+  function applyAcceptedQuantities(
+    sanitized: StoredCartItemRecord[],
+    accepted: Array<{ key: string; qty: number }>
+  ): StoredCartItemRecord[] {
+    const qtyByKey = new Map(accepted.map((a) => [a.key, a.qty]));
+    return sanitized
+      .filter((item) => (qtyByKey.get(item.key) || 0) > 0)
+      .map((item) => ({
+        ...item,
+        qty: qtyByKey.get(item.key)!,
+      }));
+  }
+
+  app.post('/api/cart/sync', async (req, res, next) => {
+    try {
+      const rawItems = Array.isArray(req.body?.items) ? (req.body.items as unknown[]) : null;
+      if (!rawItems) {
+        res.status(400).json({ error: 'لیست اقلام سبد خرید باید به‌صورت آرایه ارسال شود.' });
+        return;
+      }
+      const strict = req.body?.strict !== false;
+      const sanitized = sanitizeIncomingCartItems(rawItems);
+      const holder = await resolveCartHolder(req, res, true);
+      const holderKey = holder.holderKey!;
+
+      const result = await cartReservations.runExclusive(async () => {
+        const refIds = new Set(sanitized.map((i) => i.productId));
+        const { productsList, variantsMap } = await loadProductsAndVariantsMap(refIds);
+        const syncRes = cartReservations.syncHolderReservations({
+          holderKey,
+          items: sanitized.map((i) => ({
+            key: i.key,
+            productId: i.productId,
+            variantId: i.variantId,
+            sku: i.sku,
+            qty: i.qty,
+          })),
+          products: productsList,
+          variantsByProduct: variantsMap,
+          strict,
+        });
+
+        if (!syncRes.ok) {
+          const existingStored = holder.userId
+            ? await authService.getUserCart(holder.userId)
+            : [];
+          const currentMap = new Map(syncRes.currentItems.map((c) => [c.key, c]));
+          const fallbackRecords: StoredCartItemRecord[] =
+            existingStored.length > 0
+              ? existingStored
+              : syncRes.currentItems.map((c) => {
+                  const fromReq = sanitized.find((s) => s.key === c.key);
+                  return {
+                    key: c.key,
+                    productId: c.productId,
+                    variantId: c.variantId,
+                    sku: c.sku,
+                    colorName: fromReq?.colorName || 'مشکی',
+                    colorHex: fromReq?.colorHex || '#1e293b',
+                    storageLabel: fromReq?.storageLabel || '۲۵۶ گیگابایت',
+                    warranty: fromReq?.warranty || '۱۸ ماهه',
+                    qty: currentMap.get(c.key)?.qty || c.qty,
+                  };
+                });
+          const hydratedCurrent = await hydrateStoredCartItems(fallbackRecords, holderKey);
+          return {
+            ok: false as const,
+            statusCode: syncRes.statusCode,
+            error: syncRes.error,
+            items: hydratedCurrent,
+          };
+        }
+
+        const nextRecords = applyAcceptedQuantities(sanitized, syncRes.items);
+        if (holder.userId) {
+          await authService.replaceUserCart(holder.userId, nextRecords);
+        }
+        const hydrated = await hydrateStoredCartItems(nextRecords, holderKey);
+        return {
+          ok: true as const,
+          items: hydrated,
+          expiresAt: syncRes.expiresAt,
+        };
+      });
+
+      if (!result.ok) {
+        res.status(result.statusCode).json({ error: result.error, items: result.items });
+        return;
+      }
+      res.json({ items: result.items, expiresAt: result.expiresAt });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get('/api/auth/cart', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
       const currentUser = req.authUser!;
-      const stored = await authService.getUserCart(currentUser.id);
-      const items = await hydrateStoredCartItems(stored);
+      const holderKey = `user:${currentUser.id}`;
+      const items = await cartReservations.runExclusive(async () => {
+        const stored = await authService.getUserCart(currentUser.id);
+        if (stored.length > 0) {
+          const refIds = new Set(stored.map((i) => i.productId));
+          const { productsList, variantsMap } = await loadProductsAndVariantsMap(refIds);
+          const syncRes = cartReservations.syncHolderReservations({
+            holderKey,
+            items: stored.map((i) => ({
+              key: i.key,
+              productId: i.productId,
+              variantId: i.variantId,
+              sku: i.sku,
+              qty: i.qty,
+            })),
+            products: productsList,
+            variantsByProduct: variantsMap,
+            strict: false,
+          });
+          if (syncRes.ok) {
+            const adjusted = applyAcceptedQuantities(stored, syncRes.items);
+            if (adjusted.length !== stored.length) {
+              await authService.replaceUserCart(currentUser.id, adjusted);
+            }
+            return hydrateStoredCartItems(adjusted, holderKey);
+          }
+        }
+        return hydrateStoredCartItems(stored, holderKey);
+      });
       res.json({ items });
     } catch (err) {
       next(err);
@@ -1858,15 +2074,52 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   app.put('/api/auth/cart', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
       const currentUser = req.authUser!;
+      const holderKey = `user:${currentUser.id}`;
       const rawItems = Array.isArray(req.body?.items) ? (req.body.items as unknown[]) : null;
       if (!rawItems) {
         res.status(400).json({ error: 'لیست اقلام سبد خرید باید به‌صورت آرایه ارسال شود.' });
         return;
       }
+      const strict = Boolean(req.body?.strict);
       const sanitized = sanitizeIncomingCartItems(rawItems);
-      const saved = await authService.replaceUserCart(currentUser.id, sanitized);
-      const items = await hydrateStoredCartItems(saved);
-      res.json({ items });
+      const outcome = await cartReservations.runExclusive(async () => {
+        const refIds = new Set(sanitized.map((i) => i.productId));
+        const { productsList, variantsMap } = await loadProductsAndVariantsMap(refIds);
+        const syncRes = cartReservations.syncHolderReservations({
+          holderKey,
+          items: sanitized.map((i) => ({
+            key: i.key,
+            productId: i.productId,
+            variantId: i.variantId,
+            sku: i.sku,
+            qty: i.qty,
+          })),
+          products: productsList,
+          variantsByProduct: variantsMap,
+          strict,
+        });
+        if (!syncRes.ok) {
+          const prevStored = await authService.getUserCart(currentUser.id);
+          return {
+            ok: false as const,
+            statusCode: syncRes.statusCode,
+            error: syncRes.error,
+            items: await hydrateStoredCartItems(prevStored, holderKey),
+          };
+        }
+        const adjusted = applyAcceptedQuantities(sanitized, syncRes.items);
+        const saved = await authService.replaceUserCart(currentUser.id, adjusted);
+        return {
+          ok: true as const,
+          items: await hydrateStoredCartItems(saved, holderKey),
+        };
+      });
+
+      if (!outcome.ok) {
+        res.status(outcome.statusCode).json({ error: outcome.error, items: outcome.items });
+        return;
+      }
+      res.json({ items: outcome.items });
     } catch (err) {
       next(err);
     }
@@ -1875,14 +2128,43 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   app.post('/api/auth/cart/merge', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
       const currentUser = req.authUser!;
+      const holderKey = `user:${currentUser.id}`;
+      const cookies = parseCookies(req.headers.cookie);
+      const guestSid = verifyCartSessionCookie(cookies[CART_SESSION_COOKIE_NAME], sessionSecret);
+      const guestHolderKey = guestSid ? `guest:${guestSid}` : null;
+
       const rawItems = Array.isArray(req.body?.items) ? (req.body.items as unknown[]) : null;
       if (!rawItems) {
         res.status(400).json({ error: 'لیست اقلام سبد خرید باید به‌صورت آرایه ارسال شود.' });
         return;
       }
       const sanitized = sanitizeIncomingCartItems(rawItems);
-      const merged = await authService.mergeUserCart(currentUser.id, sanitized);
-      const items = await hydrateStoredCartItems(merged);
+      const items = await cartReservations.runExclusive(async () => {
+        if (guestHolderKey) {
+          cartReservations.transferHolder(guestHolderKey, holderKey);
+        }
+        const merged = await authService.mergeUserCart(currentUser.id, sanitized);
+        const refIds = new Set(merged.map((i) => i.productId));
+        const { productsList, variantsMap } = await loadProductsAndVariantsMap(refIds);
+        const syncRes = cartReservations.syncHolderReservations({
+          holderKey,
+          items: merged.map((i) => ({
+            key: i.key,
+            productId: i.productId,
+            variantId: i.variantId,
+            sku: i.sku,
+            qty: i.qty,
+          })),
+          products: productsList,
+          variantsByProduct: variantsMap,
+          strict: false,
+        });
+        const adjusted = syncRes.ok ? applyAcceptedQuantities(merged, syncRes.items) : merged;
+        if (adjusted.length !== merged.length || adjusted.some((a, i) => a.qty !== merged[i]?.qty)) {
+          await authService.replaceUserCart(currentUser.id, adjusted);
+        }
+        return hydrateStoredCartItems(adjusted, holderKey);
+      });
       res.json({ items });
     } catch (err) {
       next(err);
@@ -1976,11 +2258,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       }
 
       const allAttributes = await storage.listAttributes().catch(() => [...DEFAULT_DEV_ATTRIBUTES]);
-      const allProducts = await storage.listProducts({
+      const rawProducts = await storage.listProducts({
         includeAttributes: true,
         allAttributes,
         categories,
       });
+      const holder = await resolveCartHolder(req);
+      const allProducts = cartReservations.projectProductsForStorefront(
+        rawProducts,
+        holder.holderKey
+      );
 
       const queryParams: ProductQueryParams = {
         category: categoryParam,
@@ -2080,19 +2367,28 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         res.status(404).json({ error: 'محصول مورد نظر یافت نشد.' });
         return;
       }
-      const [reviews, rawVariants, rawAttributeValues, allAttributes] = await Promise.all([
+      const [reviews, rawVariants, rawAttributeValues, allAttributes, holder] = await Promise.all([
         storage.listProductReviews(product.id),
         storage.listProductVariants(product.id, false).catch(() => []),
         storage.listProductAttributes(product.id).catch(() => []),
         storage.listAttributes(product.category).catch(() => [...DEFAULT_DEV_ATTRIBUTES]),
+        resolveCartHolder(req),
       ]);
       const attributeValues =
         rawAttributeValues.length > 0
           ? rawAttributeValues
           : deriveProductAttributeValues(product, allAttributes);
+      const [projectedProduct] = cartReservations.projectProductsForStorefront(
+        [
+          {
+            ...product,
+            variants: rawVariants.map(stripPrivateVariantFields),
+          },
+        ],
+        holder.holderKey
+      );
       const enrichedProduct = {
-        ...product,
-        variants: rawVariants.map(stripPrivateVariantFields),
+        ...projectedProduct,
         attributeValues,
       };
       res.json({ product: enrichedProduct, reviews });
@@ -2555,130 +2851,164 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const idempotencyKeyRaw = String(headerIdemp || body.idempotencyKey || '').trim();
       const idempotencyKey = idempotencyKeyRaw ? idempotencyKeyRaw.slice(0, 128) : undefined;
 
-      const [catalogProducts, activeCoupons, storeSettings, couponRedemptions] = await Promise.all([
-        storage.listProducts(),
-        storage.listActiveCoupons(),
-        storage.getStoreSettings(),
-        rawCouponCode
-          ? storage.getCouponRedemptionCount(rawCouponCode.toUpperCase(), {
-              userId: auth?.user.id ?? null,
-              customerPhone,
-            })
-          : Promise.resolve(0),
-      ]);
+      const holder = await resolveCartHolder(req);
+      const orderExecution = await cartReservations.runExclusive(async () => {
+        const [catalogProducts, activeCoupons, storeSettings, couponRedemptions] = await Promise.all([
+          storage.listProducts(),
+          storage.listActiveCoupons(),
+          storage.getStoreSettings(),
+          rawCouponCode
+            ? storage.getCouponRedemptionCount(rawCouponCode.toUpperCase(), {
+                userId: auth?.user.id ?? null,
+                customerPhone,
+              })
+            : Promise.resolve(0),
+        ]);
 
-      // Enrich referenced products with live published variants when variantId/sku is supplied
-      const referencedIds = new Set<string>(
-        items
-          .map((item: { productId?: unknown; slug?: unknown }) => [
-            String(item?.productId || '').trim(),
-            String(item?.slug || '').trim(),
-          ])
-          .flat()
-          .filter(Boolean)
-      );
-      const productsWithVariants = await Promise.all(
-        catalogProducts.map(async (prod) => {
-          if (!referencedIds.has(prod.id) && !referencedIds.has(prod.slug)) {
-            return prod;
-          }
-          const variants = await storage.listProductVariants(prod.id, false).catch(() => []);
-          return variants.length > 0 ? { ...prod, variants } : prod;
-        })
-      );
-
-      const totals = calculateOrderTotalsServer({
-        items,
-        products: productsWithVariants,
-        couponCode: rawCouponCode || null,
-        couponRules: activeCoupons,
-        couponContext: rawCouponCode
-          ? {
-              now: new Date(),
-              userRedemptionCountByCode: {
-                [rawCouponCode.toUpperCase()]: couponRedemptions,
-              },
+        // Enrich referenced products with live published variants when variantId/sku is supplied
+        const referencedIds = new Set<string>(
+          items
+            .map((item: { productId?: unknown; slug?: unknown }) => [
+              String(item?.productId || '').trim(),
+              String(item?.slug || '').trim(),
+            ])
+            .flat()
+            .filter(Boolean)
+        );
+        const productsWithVariants = await Promise.all(
+          catalogProducts.map(async (prod) => {
+            if (!referencedIds.has(prod.id) && !referencedIds.has(prod.slug)) {
+              return prod;
             }
-          : undefined,
-        strictCouponValidation: Boolean(rawCouponCode),
-        freeShippingThreshold: storeSettings.freeShippingThreshold,
-        city,
-        deliverySlot: body.deliverySlot === 'standard' ? 'standard' : 'express',
+            const variants = await storage.listProductVariants(prod.id, false).catch(() => []);
+            return variants.length > 0 ? { ...prod, variants } : prod;
+          })
+        );
+
+        const effectiveProductsForBuyer = cartReservations.projectProductsForOrderValidation(
+          productsWithVariants,
+          holder.holderKey
+        );
+
+        const totals = calculateOrderTotalsServer({
+          items,
+          products: effectiveProductsForBuyer,
+          couponCode: rawCouponCode || null,
+          couponRules: activeCoupons,
+          couponContext: rawCouponCode
+            ? {
+                now: new Date(),
+                userRedemptionCountByCode: {
+                  [rawCouponCode.toUpperCase()]: couponRedemptions,
+                },
+              }
+            : undefined,
+          strictCouponValidation: Boolean(rawCouponCode),
+          freeShippingThreshold: storeSettings.freeShippingThreshold,
+          city,
+          deliverySlot: body.deliverySlot === 'standard' ? 'standard' : 'express',
+        });
+
+        if (!totals.ok) {
+          return {
+            ok: false as const,
+            statusCode: totals.statusCode,
+            error: totals.error,
+          };
+        }
+
+        let orderCode = String(body.orderCode || '')
+          .trim()
+          .toUpperCase()
+          .replace(/^#/, '');
+        if (!/^AMIR-[A-Z0-9]{4,12}$/.test(orderCode)) {
+          orderCode = `AMIR-${crypto.randomInt(10000, 99999)}`;
+        }
+        const existingOrder = await authService.findOrderByCode(orderCode);
+        if (existingOrder) {
+          orderCode = `AMIR-${crypto.randomInt(100000, 999999)}`;
+        }
+
+        const recipientEmail = auth?.user.email || guestEmail || undefined;
+
+        const rawPaymentMethod = String(body.paymentMethod || '').trim();
+        const paymentMethod =
+          rawPaymentMethod === 'snappay_demo' ||
+          rawPaymentMethod === 'cod_demo' ||
+          rawPaymentMethod === 'online_demo'
+            ? rawPaymentMethod
+            : undefined;
+        const rawCarrier = String(body.shippingCarrier || '').trim();
+        const shippingCarrier =
+          totals.deliverySlot === 'express'
+            ? rawCarrier === 'tehran_courier'
+              ? 'tehran_courier'
+              : undefined
+            : rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
+            ? rawCarrier
+            : undefined;
+
+        const orderPayload: StoredOrderRecord = {
+          orderCode,
+          userId: auth?.user.id ?? null,
+          shaparakRef: '',
+          customerName,
+          customerPhone,
+          ...(recipientEmail ? { customerEmail: recipientEmail } : {}),
+          city,
+          shippingAddress,
+          postalCode,
+          deliverySlot: totals.deliverySlot,
+          ...(shippingCarrier ? { shippingCarrier } : {}),
+          ...(paymentMethod ? { paymentMethod } : {}),
+          couponCode: totals.couponCode,
+          subtotal: totals.subtotal,
+          productDiscount: totals.productDiscount,
+          couponDiscount: totals.couponDiscount,
+          shippingCost: totals.shippingCost,
+          totalAmount: totals.totalAmount,
+          status: 'pending_payment',
+          paymentStatus: 'unpaid',
+          ...(idempotencyKey ? { idempotencyKey } : {}),
+          stockRestored: false,
+          expiresAt: null,
+          expiredAt: null,
+          deliveryPin: String(crypto.randomInt(1000, 9999)),
+          imeiSample: '',
+          items: totals.items,
+          createdAt: new Date().toISOString(),
+        };
+
+        const atomicResult = await storage.placeOrderAtomic({
+          userId: auth?.user.id ?? null,
+          idempotencyKey: idempotencyKey ?? null,
+          order: orderPayload,
+          stockDecrements: totals.stockDecrements,
+        });
+
+        if (holder.holderKey && !atomicResult.deduplicated) {
+          cartReservations.releaseHolder(holder.holderKey);
+          if (holder.guestHolderKey) {
+            cartReservations.releaseHolder(holder.guestHolderKey);
+          }
+          if (auth?.user.id) {
+            await authService.replaceUserCart(auth.user.id, []).catch(() => undefined);
+          }
+        }
+
+        return {
+          ok: true as const,
+          atomicResult,
+          recipientEmail,
+        };
       });
 
-      if (!totals.ok) {
-        res.status(totals.statusCode).json({ error: totals.error });
+      if (!orderExecution.ok) {
+        res.status(orderExecution.statusCode).json({ error: orderExecution.error });
         return;
       }
 
-      let orderCode = String(body.orderCode || '')
-        .trim()
-        .toUpperCase()
-        .replace(/^#/, '');
-      if (!/^AMIR-[A-Z0-9]{4,12}$/.test(orderCode)) {
-        orderCode = `AMIR-${crypto.randomInt(10000, 99999)}`;
-      }
-      const existingOrder = await authService.findOrderByCode(orderCode);
-      if (existingOrder) {
-        orderCode = `AMIR-${crypto.randomInt(100000, 999999)}`;
-      }
-
-      const recipientEmail = auth?.user.email || guestEmail || undefined;
-
-      const rawPaymentMethod = String(body.paymentMethod || '').trim();
-      const paymentMethod =
-        rawPaymentMethod === 'snappay_demo' ||
-        rawPaymentMethod === 'cod_demo' ||
-        rawPaymentMethod === 'online_demo'
-          ? rawPaymentMethod
-          : undefined;
-      const rawCarrier = String(body.shippingCarrier || '').trim();
-      const shippingCarrier =
-        totals.deliverySlot === 'express'
-          ? rawCarrier === 'tehran_courier'
-            ? 'tehran_courier'
-            : undefined
-          : rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
-          ? rawCarrier
-          : undefined;
-
-      const orderPayload: StoredOrderRecord = {
-        orderCode,
-        userId: auth?.user.id ?? null,
-        shaparakRef: '',
-        customerName,
-        customerPhone,
-        ...(recipientEmail ? { customerEmail: recipientEmail } : {}),
-        city,
-        shippingAddress,
-        postalCode,
-        deliverySlot: totals.deliverySlot,
-        ...(shippingCarrier ? { shippingCarrier } : {}),
-        ...(paymentMethod ? { paymentMethod } : {}),
-        couponCode: totals.couponCode,
-        subtotal: totals.subtotal,
-        productDiscount: totals.productDiscount,
-        couponDiscount: totals.couponDiscount,
-        shippingCost: totals.shippingCost,
-        totalAmount: totals.totalAmount,
-        status: 'pending_payment',
-        paymentStatus: 'unpaid',
-        ...(idempotencyKey ? { idempotencyKey } : {}),
-        stockRestored: false,
-        expiresAt: null,
-        expiredAt: null,
-        deliveryPin: String(crypto.randomInt(1000, 9999)),
-        imeiSample: '',
-        items: totals.items,
-        createdAt: new Date().toISOString(),
-      };
-
-      const atomicResult = await storage.placeOrderAtomic({
-        userId: auth?.user.id ?? null,
-        idempotencyKey: idempotencyKey ?? null,
-        order: orderPayload,
-        stockDecrements: totals.stockDecrements,
-      });
+      const { atomicResult, recipientEmail } = orderExecution;
       const saved = atomicResult.order;
       const trackingToken = issueOrderTrackingToken(saved.orderCode);
 
