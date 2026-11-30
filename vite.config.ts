@@ -206,8 +206,12 @@ export default defineConfig(() => {
     },
     server: {
       allowedHosts: true as const,
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      ws: process.env.ENABLE_HMR === 'true' && process.env.DISABLE_HMR !== 'true' ? undefined : false,
+      hmr: process.env.ENABLE_HMR === 'true' && process.env.DISABLE_HMR !== 'true',
+      watch:
+        process.env.ENABLE_HMR === 'true' && process.env.DISABLE_HMR !== 'true'
+          ? {}
+          : null,
     },
   };
 });

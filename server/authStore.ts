@@ -795,7 +795,7 @@ function mapSupabaseProductRow(row: Record<string, unknown>): ProductDTO {
   };
 }
 
-function toSupabaseProductRow(p: ProductDTO, includeExtendedColumns = false): Record<string, unknown> {
+export function toSupabaseProductRow(p: ProductDTO, includeExtendedColumns = false): Record<string, unknown> {
   const cleanImages = Array.isArray(p.images)
     ? Array.from(new Set([p.image, ...p.images].map((u) => String(u || '').trim()).filter(Boolean)))
     : [];
@@ -848,6 +848,13 @@ function toSupabaseProductRow(p: ProductDTO, includeExtendedColumns = false): Re
     baseRow.custom_specs = cleanCustomSpecs;
     baseRow.price_updated_at = p.priceUpdatedAt || new Date().toISOString();
     baseRow.editorial_review = p.editorialReview ? p.editorialReview.trim() : null;
+    if (p.modelName !== undefined) {
+      baseRow.model_name = p.modelName && p.modelName.trim() ? p.modelName.trim() : null;
+    }
+    if (p.descriptionFa !== undefined) {
+      baseRow.description_fa =
+        p.descriptionFa && p.descriptionFa.trim() ? p.descriptionFa.trim() : null;
+    }
   }
 
   return baseRow;

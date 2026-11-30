@@ -10,6 +10,7 @@ import {
   createSupabaseAuthStorage,
   hashPassword,
   StoreOperationError,
+  toSupabaseProductRow,
 } from './authStore.ts';
 import {
   parseCorsOrigins,
@@ -21,8 +22,11 @@ import {
   DEFAULT_DEV_PRODUCTS,
   DEFAULT_DEV_VARIANTS,
   formatAttributeDisplayValue,
+  productNeedsDigikalaFiveSync,
   sanitizeAuditDetails,
   stripPrivateVariantFields,
+  syncUpdatedDigikalaFiveProducts,
+  UPDATED_DIGIKALA_FIVE_SLUGS,
 } from './storeData.ts';
 
 const TEST_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef';
@@ -3711,6 +3715,71 @@ test('catalog dynamic cross-filtering facets, category-specific attributes, and 
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('Updated 5 Digikala products: seed integrity, idempotent sync, and Supabase extended row mapping', async () => {
+  const expectedDkpBySlug: Record<string, string> = {
+    'xiaomi-14-ultra': 'DKP-15744927',
+    'airpods-pro-2-usbc': 'DKP-12946785',
+    'apple-watch-ultra-2': 'DKP-18123659',
+    'galaxy-s24-ultra': 'DKP-13714776',
+    'iphone-16-pro-max': 'DKP-17457865',
+  };
+
+  for (const slug of UPDATED_DIGIKALA_FIVE_SLUGS) {
+    const prod = DEFAULT_DEV_PRODUCTS.find((p) => p.id === slug);
+    assert.ok(prod, `Expected product ${slug} in DEFAULT_DEV_PRODUCTS`);
+    assert.ok(prod.image.includes('dkstatics-public.digikala.com'), `${slug} should have Digikala image`);
+    assert.ok((prod.images?.length ?? 0) >= 1, `${slug} should have gallery images`);
+    assert.ok(prod.modelName && prod.modelName.trim().length > 0, `${slug} should have modelName`);
+    assert.ok(prod.descriptionFa && prod.descriptionFa.trim().length > 20, `${slug} should have descriptionFa`);
+    assert.ok(prod.editorialReview && prod.editorialReview.trim().length > 50, `${slug} should have editorialReview`);
+    assert.equal(prod.inStock, true);
+    assert.ok(prod.stockCount > 0);
+    const dkpSpec = prod.customSpecs?.find((s) => s.label === 'کد مرجع دیجی‌کالا');
+    assert.equal(dkpSpec?.value, expectedDkpBySlug[slug]);
+  }
+
+  // Verify toSupabaseProductRow preserves extended columns when includeExtendedColumns=true
+  const iphone = DEFAULT_DEV_PRODUCTS.find((p) => p.id === 'iphone-16-pro-max')!;
+  const row = toSupabaseProductRow(iphone, true);
+  assert.equal(row.model_name, iphone.modelName);
+  assert.equal(row.description_fa, iphone.descriptionFa);
+  assert.equal(row.editorial_review, iphone.editorialReview);
+  assert.ok(Array.isArray(row.images) && (row.images as string[]).length > 10);
+  assert.ok(Array.isArray(row.custom_specs) && (row.custom_specs as Array<{ value: string }>).some((s) => s.value === 'DKP-17457865'));
+
+  // Simulate legacy seeded products lacking Digikala CDN images and DKP reference
+  const storage = createMemoryAuthStorage();
+  for (const slug of UPDATED_DIGIKALA_FIVE_SLUGS) {
+    await storage.updateProduct(slug, {
+      image: '/legacy-placeholder.png',
+      images: ['/legacy-placeholder.png'],
+      customSpecs: [],
+      price: 1_000_000,
+    });
+    const legacy = await storage.findProductByIdOrSlug(slug);
+    assert.ok(legacy);
+    assert.equal(productNeedsDigikalaFiveSync(legacy), true);
+  }
+
+  // First sync updates all 5 legacy products
+  const firstRun = await syncUpdatedDigikalaFiveProducts(storage);
+  assert.equal(firstRun.updatedIds.length, 5);
+  assert.equal(firstRun.createdIds.length, 0);
+  assert.equal(firstRun.skippedIds.length, 0);
+
+  // Admin edits price & stock on one product; second sync must skip all 5 and preserve admin edits
+  await storage.updateProduct('galaxy-s24-ultra', { price: 412_500_000, stockCount: 9 });
+  const secondRun = await syncUpdatedDigikalaFiveProducts(storage);
+  assert.equal(secondRun.updatedIds.length, 0);
+  assert.equal(secondRun.createdIds.length, 0);
+  assert.equal(secondRun.skippedIds.length, 5);
+
+  const edited = await storage.findProductByIdOrSlug('galaxy-s24-ultra');
+  assert.equal(edited?.price, 412_500_000);
+  assert.equal(edited?.stockCount, 9);
+});
+
 
 
 

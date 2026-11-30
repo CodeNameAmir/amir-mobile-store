@@ -59,6 +59,7 @@ import {
   normalizeRole,
   normalizeUsernameServer,
   stripPrivateVariantFields,
+  syncUpdatedDigikalaFiveProducts,
   toSummaryOrderDTO,
   validateUsernameServer,
   type ProductQueryParams,
@@ -160,6 +161,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         username: 'amiradmin',
       }));
     }
+  }
+
+  // Idempotently replace the 5 legacy test-era products in live Supabase with
+  // authentic Digikala data/images while preserving any subsequent admin edits.
+  if (!options.storage && storage.mode === 'supabase' && env.NODE_ENV !== 'test') {
+    await syncUpdatedDigikalaFiveProducts(storage).catch((err) => {
+      console.error(
+        'Non-fatal Digikala 5-product sync skipped:',
+        err instanceof Error ? err.message : err
+      );
+    });
   }
 
   const app = express();
@@ -2985,13 +2997,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   serveCrawlerStaticFile('/sitemap.xml', 'sitemap.xml', 'application/xml; charset=utf-8');
   serveCrawlerStaticFile('/llms.txt', 'llms.txt', 'text/plain; charset=utf-8');
 
+  const enableHmr = env.ENABLE_HMR === 'true' && env.DISABLE_HMR !== 'true';
   if (!isProd && !options.disableVite) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
         allowedHosts: true,
-        hmr: env.DISABLE_HMR !== 'true',
+        ws: enableHmr ? undefined : false,
+        hmr: enableHmr,
+        watch: enableHmr ? {} : null,
       },
       appType: 'spa',
     });
@@ -3030,7 +3045,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       server: {
         middlewareMode: true,
         allowedHosts: true,
-        hmr: env.DISABLE_HMR !== 'true',
+        ws: false,
+        hmr: false,
+        watch: null,
       },
       appType: 'spa',
     });
@@ -3064,12 +3081,29 @@ const isEntrypoint =
   Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isEntrypoint) {
-  const port = Number(process.env.PORT || 3000);
+  const portArgIdx = process.argv.indexOf('--port');
+  const cliPort =
+    portArgIdx >= 0 && process.argv[portArgIdx + 1]
+      ? Number(process.argv[portArgIdx + 1])
+      : NaN;
+  const isAiStudioContainer = Boolean(process.env.APPLET_ID) && !process.env.RENDER;
+  const port =
+    Number.isFinite(cliPort) && cliPort > 0
+      ? cliPort
+      : isAiStudioContainer
+      ? 3000
+      : Number(process.env.PORT || 3000);
   createServerApp()
     .then((app) => {
-      app.listen(port, '0.0.0.0', () => {
+      const server = app.listen(port, '0.0.0.0', () => {
         console.log(`Amir Mobile Store server running on http://0.0.0.0:${port}`);
       });
+      const shutdown = () => {
+        server.close(() => process.exit(0));
+        setTimeout(() => process.exit(0), 2000).unref();
+      };
+      process.once('SIGTERM', shutdown);
+      process.once('SIGINT', shutdown);
     })
     .catch((err) => {
       console.error(err instanceof Error ? err.message : err);
