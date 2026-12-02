@@ -18,7 +18,7 @@ interface AuthenticatedRequest extends Request {
 }
 
 export function apiNotFoundJsonHandler(_req: Request, res: Response): void {
-  res.status(404).json({ error: 'مسیر API درخواست‌شده در سرور یافت نشد.' });
+  res.status(404).json({ error: 'مسیر API درخواست‌شده در سرور یافت نشد. ' });
 }
 
 export function createAdminPhaseRouter(deps: {
