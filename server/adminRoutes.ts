@@ -1325,49 +1325,6 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
     }
   });
 
-  // Product Q&A Moderation & Answer
-  router.patch('/questions/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
-    try {
-      const questionId = String(req.params.id || '').trim();
-      if (!questionId) {
-        res.status(400).json({ error: 'شناسه پرسش معتبر نیست.' });
-        return;
-      }
-      const answer =
-        req.body?.answer !== undefined
-          ? req.body.answer
-            ? String(req.body.answer).trim()
-            : null
-          : undefined;
-      const isApproved =
-        typeof req.body?.isApproved === 'boolean' ? req.body.isApproved : undefined;
-      const updated = await storage.answerProductQuestion(questionId, {
-        ...(answer !== undefined ? { answer } : {}),
-        ...(isApproved !== undefined ? { isApproved } : {}),
-      });
-      if (!updated) {
-        res.status(404).json({ error: 'پرسش مورد نظر یافت نشد.' });
-        return;
-      }
-      const admin = req.authUser!;
-      await storage.createAuditLog({
-        adminUserId: admin.id,
-        adminEmail: admin.email,
-        action: 'question.answer',
-        entityType: 'product_question',
-        entityId: updated.id,
-        details: sanitizeAuditDetails({
-          productId: updated.productId,
-          hasAnswer: Boolean(updated.answer),
-          isApproved: updated.isApproved,
-        }),
-      });
-      res.json({ question: updated });
-    } catch (err) {
-      next(err);
-    }
-  });
-
   // Homepage Hero Slider Management
   router.get('/home-slides', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
     try {
