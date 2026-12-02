@@ -60,12 +60,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         fullLabel: `${toPersianDigits(product.discountPercent)}٪ تخفیف`,
         style: 'bg-[#D92D20] text-white border border-[#D92D20]',
       }
-    : product.badgeText
-    ? {
-        label: product.badgeText,
-        fullLabel: product.badgeText,
-        style: 'bg-[#EEF3FC] text-[#1453D6] border border-[#D4E2FA]',
-      }
     : null;
 
   const isListMobile = variant === 'list-mobile';
