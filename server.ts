@@ -3253,7 +3253,18 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           autoRefreshToken: false,
         },
       });
-      adminRouter.use(createAdminPhaseRouter({ supabase }));
+      adminRouter.use(
+        createAdminPhaseRouter({
+          supabase,
+          sendEmail: (params) =>
+            dispatchEmail({
+              ...params,
+              idempotencyKey:
+                params.idempotencyKey ??
+                `admin-${crypto.createHash('sha256').update(JSON.stringify(params)).digest('hex')}`,
+            }),
+        })
+      );
     }
   }
   app.use('/api/admin', requireAuth, requireAdmin, adminRouter);
