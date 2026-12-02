@@ -556,18 +556,18 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
     }
   });
 
-  router.get('/customers/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
-    try {
-      const result = await storage.getCustomerByIdWithOrders(String(req.params.id || ''));
-      if (!result) {
-        res.status(404).json({ error: 'کاربر یافت نشد.' });
-        return;
-      }
-      res.json(result);
-    } catch (err) {
-      next(err);
-    }
-  });
+  // router.get('/customers/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+  //   try {
+  //     const result = await storage.getCustomerByIdWithOrders(String(req.params.id || ''));
+  //     if (!result) {
+  //       res.status(404).json({ error: 'کاربر یافت نشد.' });
+  //       return;
+  //     }
+  //     res.json(result);
+  //   } catch (err) {
+  //     next(err);
+  //   }
+  // });
 
   router.get('/audit-logs', async (req: AdminAuthenticatedRequest, res: Response, next) => {
     try {
@@ -741,14 +741,15 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
   // ============================================================================
   // V3 Enterprise Schema Admin APIs: Roles, Warranties, Attributes, Variants, Warehouses & Stock Ledger
   // ============================================================================
-  router.get('/roles', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
-    try {
-      const roles = await storage.listRoles();
-      res.json({ roles });
-    } catch (err) {
-      next(err);
-    }
-  });
+  
+  // router.get('/roles', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+  //   try {
+  //     const roles = await storage.listRoles();
+  //     res.json({ roles });
+  //   } catch (err) {
+  //     next(err);
+  //   }
+  // });
 
   // Warranties
   router.get('/warranties', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
