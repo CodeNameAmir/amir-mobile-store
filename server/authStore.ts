@@ -321,6 +321,10 @@ export interface AuthStorageAdapter {
     couponCode: string,
     params: { userId?: string | null; customerPhone?: string }
   ): Promise<number>;
+  hasCustomerPriorOrder(params: {
+    userId?: string | null;
+    customerPhone?: string;
+  }): Promise<boolean>;
   getStoreSettings(): Promise<StoreSettingsDTO>;
   listHomeSlides(): Promise<HomeHeroSlideDTO[]>;
   saveHomeSlides(slides: HomeHeroSlideDTO[]): Promise<HomeHeroSlideDTO[]>;
@@ -2585,6 +2589,10 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
             ? Number(row.per_user_limit)
             : null,
         usedCount: row.used_count !== null && row.used_count !== undefined ? Number(row.used_count) : 0,
+        firstPurchaseOnly: Boolean(row.first_purchase_only),
+        allowedUserIds: Array.isArray(row.allowed_user_ids)
+          ? row.allowed_user_ids.map((id: unknown) => String(id).trim()).filter(Boolean)
+          : undefined,
         descriptionFa: row.description_fa ? String(row.description_fa) : undefined,
       }));
     },
@@ -2617,6 +2625,42 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       } catch {
         return 0;
       }
+    },
+
+    async hasCustomerPriorOrder(params: {
+      userId?: string | null;
+      customerPhone?: string;
+    }) {
+      const cleanPhone = params.customerPhone ? normalizePhone(params.customerPhone) : '';
+      if (!params.userId && !cleanPhone) return false;
+      try {
+        if (params.userId && isUuid(params.userId)) {
+          const { data } = await supabase
+            .from('orders')
+            .select('status')
+            .eq('user_id', params.userId)
+            .not('status', 'in', '(cancelled,expired,returned)')
+            .limit(1);
+          if (Array.isArray(data) && data.length > 0) return true;
+        }
+        if (cleanPhone) {
+          const { data } = await supabase
+            .from('orders')
+            .select('status, customer_phone')
+            .ilike('customer_phone', `%${cleanPhone.slice(-10)}`)
+            .not('status', 'in', '(cancelled,expired,returned)')
+            .limit(10);
+          if (
+            Array.isArray(data) &&
+            data.some((row: Record<string, unknown>) => normalizePhone(String(row.customer_phone || '')) === cleanPhone)
+          ) {
+            return true;
+          }
+        }
+      } catch {
+        // Non-fatal
+      }
+      return false;
     },
 
     async getStoreSettings() {
@@ -6243,6 +6287,20 @@ export function createMemoryAuthStorage(options?: {
           ((params.userId && r.userId === params.userId) ||
             (cleanPhone && normalizePhone(r.customerPhone) === cleanPhone))
       ).length;
+    },
+
+    async hasCustomerPriorOrder(params: {
+      userId?: string | null;
+      customerPhone?: string;
+    }) {
+      const cleanPhone = params.customerPhone ? normalizePhone(params.customerPhone) : '';
+      if (!params.userId && !cleanPhone) return false;
+      return orders.some((entry) => {
+        if (entry.order.status === 'cancelled' || entry.order.status === 'expired') return false;
+        if (params.userId && entry.userId === params.userId) return true;
+        if (cleanPhone && normalizePhone(entry.order.customerPhone) === cleanPhone) return true;
+        return false;
+      });
     },
 
     async getStoreSettings() {

@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Bell,
@@ -34,14 +33,13 @@ import {
   ProductBuyBoxSkeleton,
   ProductDetailSkeleton,
   ReviewCardSkeleton,
-  SkeletonBox,
 } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
+import { consumePrefetchedProduct } from '../lib/routePrefetch';
 import type { CategoryId, Product, ProductQuestion, ProductReview } from '../types/store';
-import { UI_EASE } from '../utils/motionHelpers';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 import {
   calculateInstallmentPlan,
@@ -117,8 +115,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
         ? { ...prev, loading: false }
         : { slug, product: null, loading: true }
     );
-    storeApi
-      .getProductBySlug(slug)
+    const prefetched = consumePrefetchedProduct(slug);
+    (prefetched ?? storeApi.getProductBySlug(slug))
       .then((res) => {
         if (!active) return;
         const hydrated = hydrateProduct(res.product);
@@ -210,30 +208,34 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     setReviewsLoading(true);
     setQuestions([]);
     setQuestionsLoading(true);
-    storeApi
-      .getProductReviews(productId)
-      .then((fetched) => {
-        if (!mounted) return;
-        setReviews(fetched);
-        setReviewsLoading(false);
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setReviewsLoading(false);
-      });
-    storeApi
-      .getProductQuestions(productId)
-      .then((fetched) => {
-        if (!mounted) return;
-        setQuestions(fetched);
-        setQuestionsLoading(false);
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setQuestionsLoading(false);
-      });
+    const fetchTimer = window.setTimeout(() => {
+      if (!mounted) return;
+      storeApi
+        .getProductReviews(productId)
+        .then((fetched) => {
+          if (!mounted) return;
+          setReviews(fetched);
+          setReviewsLoading(false);
+        })
+        .catch(() => {
+          if (!mounted) return;
+          setReviewsLoading(false);
+        });
+      storeApi
+        .getProductQuestions(productId)
+        .then((fetched) => {
+          if (!mounted) return;
+          setQuestions(fetched);
+          setQuestionsLoading(false);
+        })
+        .catch(() => {
+          if (!mounted) return;
+          setQuestionsLoading(false);
+        });
+    }, 80);
     return () => {
       mounted = false;
+      window.clearTimeout(fetchTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, markProductViewed]);
@@ -595,100 +597,89 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
         {/* Col 1: Product Multi-Image Gallery Slider */}
         <div className="lg:col-span-4 min-w-0 space-y-3">
           <div className="relative aspect-square rounded-xl bg-white border border-[#E4E8EE] overflow-hidden p-4 sm:p-5">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.button
-                type="button"
-                key={currentGalleryImg}
-                initial={{ opacity: 0.35, scale: 0.985 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0.35, scale: 0.985 }}
-                transition={{ duration: 0.2, ease: UI_EASE }}
-                onClick={() => setLightboxOpen(true)}
-                aria-label="بزرگ‌نمایی تصویر محصول"
-                className="w-full h-full block cursor-zoom-in focus:outline-none"
-              >
-                <SmartImage
-                  src={currentGalleryImg}
-                  alt={`${product.nameFa} - تصویر ${toPersianDigits(activeImageIndex + 1)}`}
-                  loading="eager"
-                  fetchPriority="high"
-                  optimizeWidth={800}
-                  sizes="(max-width: 1024px) 92vw, 420px"
-                  width={640}
-                  height={640}
-                  data-testid="pdp-main-image"
-                  containerClassName="w-full h-full bg-white flex items-center justify-center"
-                  className="w-full h-full object-contain rounded-lg"
-                />
-              </motion.button>
-            </AnimatePresence>
+            <button
+              type="button"
+              key={currentGalleryImg}
+              onClick={() => setLightboxOpen(true)}
+              aria-label="بزرگ‌نمایی تصویر محصول"
+              className="ui-fade w-full h-full block cursor-zoom-in focus:outline-none"
+            >
+              <SmartImage
+                src={currentGalleryImg}
+                alt={`${product.nameFa} - تصویر ${toPersianDigits(activeImageIndex + 1)}`}
+                loading="eager"
+                fetchPriority="high"
+                optimizeWidth={640}
+                sizes="(max-width: 1024px) 92vw, 420px"
+                width={640}
+                height={640}
+                data-testid="pdp-main-image"
+                containerClassName="w-full h-full bg-white flex items-center justify-center"
+                className="w-full h-full object-contain rounded-lg"
+              />
+            </button>
             {product.discountPercent && product.inStock && (
               <span className="absolute top-4 right-4 px-2.5 py-1 rounded-md bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] text-xs font-medium tabular-nums-fa">
                 {toPersianDigits(product.discountPercent)}٪ تخفیف ویژه
               </span>
             )}
             <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
-              <motion.button
+              <button
                 type="button"
-                whileTap={{ scale: 0.88 }}
                 data-testid="pdp-gallery-wishlist-btn"
                 onClick={() => toggleWishlist(product.id)}
                 aria-label="افزودن به علاقه‌مندی‌ها"
-                className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
+                className={`btn-tap w-9 h-9 rounded-lg border flex items-center justify-center ${
                   isWishlisted
                     ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
                     : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#B42318]'
                 }`}
               >
-                <motion.span
+                <span
                   key={isWishlisted ? 'liked' : 'unliked'}
-                  initial={isWishlisted ? { scale: 0.55 } : false}
-                  animate={{ scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 480, damping: 18 }}
-                  className="inline-flex items-center justify-center"
+                  className={`inline-flex items-center justify-center ${
+                    isWishlisted ? 'heart-pop' : ''
+                  }`}
                 >
                   <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.5} />
-                </motion.span>
-              </motion.button>
-              <motion.button
+                </span>
+              </button>
+              <button
                 type="button"
-                whileTap={{ scale: 0.88 }}
                 data-testid="pdp-compare-toggle"
                 onClick={() => toggleCompare(product.id)}
                 aria-label="افزودن به مقایسه"
                 title="مقایسه محصول"
-                className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
+                className={`btn-tap w-9 h-9 rounded-lg border flex items-center justify-center ${
                   isCompared
                     ? 'bg-[#1453D6] border-[#1453D6] text-white'
                     : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6]'
                 }`}
               >
                 <Scale className="w-4 h-4" strokeWidth={1.5} />
-              </motion.button>
-              <motion.button
+              </button>
+              <button
                 type="button"
-                whileTap={{ scale: 0.88 }}
                 data-testid="pdp-share-btn"
                 onClick={handleShareProduct}
                 aria-label="اشتراک‌گذاری محصول"
                 title="اشتراک‌گذاری محصول"
-                className="w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center transition-colors"
+                className="btn-tap w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
               >
                 <Share2 className="w-4 h-4" strokeWidth={1.5} />
-              </motion.button>
+              </button>
             </div>
 
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.88 }}
               data-testid="pdp-open-lightbox-btn"
               onClick={() => setLightboxOpen(true)}
               aria-label="بزرگ‌نمایی گالری تصاویر"
               title="بزرگ‌نمایی تصویر"
-              className="absolute bottom-3 right-3 z-10 w-9 h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center transition-colors"
+              className="btn-tap absolute bottom-3 right-3 z-10 w-9 h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
             >
               <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
-            </motion.button>
+            </button>
 
             {galleryImages.length > 1 && (
               <>
@@ -782,7 +773,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               </a>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#11161E] tabular-nums-fa">
                 <Star className="w-4 h-4 text-[#A84500] fill-[#A84500]" strokeWidth={1.5} />
-                {toPersianDigits(product.rating)} از ۵ ({toPersianDigits(reviews.length)} دیدگاه)
+                {toPersianDigits(product.rating)} از ۵ (
+                {toPersianDigits(reviewsLoading && product.reviewCount > 0 ? product.reviewCount : reviews.length)} دیدگاه)
               </span>
             </div>
 
@@ -797,13 +789,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 {toPersianDigits(product.recommendPercent)}٪ از خریداران این کالا را پیشنهاد کرده‌اند
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.96 }}
                   data-testid="pdp-wishlist-btn"
                   aria-pressed={isWishlisted}
                   onClick={() => toggleWishlist(product.id)}
-                  className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                  className={`btn-tap h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${
                     isWishlisted
                       ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
                       : 'bg-[#F7F8FA] border-[#E4E8EE] text-[#11161E] hover:border-[#C5CEDB]'
@@ -811,7 +802,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 >
                   <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.5} />
                   <span>{isWishlisted ? 'در لیست علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}</span>
-                </motion.button>
+                </button>
                 <button
                   type="button"
                   data-testid="pdp-price-alert-btn"
@@ -875,15 +866,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               {product.colors.map((color) => {
                 const selected = color.id === activeColor?.id;
                 return (
-                  <motion.button
+                  <button
                     key={color.id}
                     type="button"
-                    whileTap={{ scale: 0.95 }}
                     onClick={() => {
                       setSelectedColorId(color.id);
                       setSelectedVariantId('');
                     }}
-                    className={`px-3 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-2 transition-colors ${
+                    className={`btn-tap px-3 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-2 ${
                       selected
                         ? 'border-[#1453D6] bg-[#EEF3FC] text-[#1453D6] ring-1 ring-[#1453D6]/20'
                         : 'border-[#E4E8EE] bg-white text-[#4A5464] hover:border-[#C5CEDB]'
@@ -894,7 +884,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       style={{ backgroundColor: color.hex }}
                     />
                     <span>{color.name}</span>
-                  </motion.button>
+                  </button>
                 );
               })}
             </div>
@@ -907,16 +897,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               {product.storageOptions.map((opt) => {
                 const selected = opt.label === selectedStorage;
                 return (
-                  <motion.button
+                  <button
                     key={opt.label}
                     type="button"
-                    whileTap={{ scale: 0.97 }}
                     data-testid={`variant-storage-${opt.label}`}
                     onClick={() => {
                       setSelectedStorage(opt.label);
                       setSelectedVariantId('');
                     }}
-                    className={`p-3 rounded-lg border text-right transition-colors ${
+                    className={`btn-tap p-3 rounded-lg border text-right ${
                       selected
                         ? 'border-[#1453D6] bg-[#EEF3FC] text-[#1453D6] ring-1 ring-[#1453D6]/20'
                         : 'border-[#E4E8EE] bg-white text-[#11161E] hover:border-[#C5CEDB]'
@@ -924,7 +913,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   >
                     <p className="text-xs font-semibold">{opt.label}</p>
                     <p className="text-[11px] text-[#4A5464] mt-0.5">{opt.subtitle}</p>
-                  </motion.button>
+                  </button>
                 );
               })}
             </div>
@@ -1075,7 +1064,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               </div>
             </div>
 
-            <div className="min-h-[340px] space-y-3">
+            <div className="min-h-[480px] space-y-3">
             {liveStockChecking ? (
               <ProductBuyBoxSkeleton />
             ) : effectiveInStock || Boolean(matchingCartItem) ? (
@@ -1138,43 +1127,33 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     </div>
 
                     <div className="flex items-center justify-between bg-[#F7F8FA] rounded-lg border border-[#E4E8EE] p-1.5">
-                      <motion.button
+                      <button
                         type="button"
-                        whileTap={{ scale: 0.9 }}
                         data-testid="pdp-cart-increment"
                         disabled={matchingCartItem.qty >= maxCartStock}
                         onClick={() => updateCartQty(matchingCartItem.key, 1)}
                         aria-label="افزایش تعداد در سبد خرید"
-                        className="w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center hover:border-[#1453D6] hover:text-[#1453D6] disabled:opacity-45 disabled:pointer-events-none transition-colors"
+                        className="btn-tap w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center hover:border-[#1453D6] hover:text-[#1453D6] disabled:opacity-45 disabled:pointer-events-none"
                       >
                         <Plus className="w-4 h-4" strokeWidth={1.5} />
-                      </motion.button>
+                      </button>
 
                       <div className="text-center px-2">
                         <span
                           data-testid="pdp-cart-qty"
                           className="text-sm font-semibold text-[#11161E] tabular-nums-fa inline-flex items-center justify-center"
                         >
-                          <AnimatePresence mode="popLayout" initial={false}>
-                            <motion.span
-                              key={matchingCartItem.qty}
-                              initial={{ y: -6, opacity: 0 }}
-                              animate={{ y: 0, opacity: 1 }}
-                              exit={{ y: 6, opacity: 0 }}
-                              transition={{ duration: 0.14, ease: UI_EASE }}
-                            >
-                              {toPersianDigits(matchingCartItem.qty)} عدد
-                            </motion.span>
-                          </AnimatePresence>
+                          <span key={matchingCartItem.qty} className="ui-pop inline-block">
+                            {toPersianDigits(matchingCartItem.qty)} عدد
+                          </span>
                         </span>
                         {matchingCartItem.qty >= maxCartStock && (
                           <p className="text-[10px] text-[#A84500] mt-0.5">حداکثر موجودی</p>
                         )}
                       </div>
 
-                      <motion.button
+                      <button
                         type="button"
-                        whileTap={{ scale: 0.9 }}
                         data-testid="pdp-cart-decrement"
                         onClick={() =>
                           matchingCartItem.qty <= 1
@@ -1186,7 +1165,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                             ? 'حذف از سبد خرید'
                             : 'کاهش تعداد در سبد خرید'
                         }
-                        className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors ${
+                        className={`btn-tap w-9 h-9 rounded-lg border flex items-center justify-center ${
                           matchingCartItem.qty <= 1
                             ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318] hover:bg-[#FEE4E2]'
                             : 'bg-white border-[#E4E8EE] text-[#11161E] hover:border-[#1453D6] hover:text-[#1453D6]'
@@ -1197,7 +1176,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                         ) : (
                           <Minus className="w-4 h-4" strokeWidth={1.5} />
                         )}
-                      </motion.button>
+                      </button>
                     </div>
 
                     <a
@@ -1217,86 +1196,62 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     <div className="flex items-center justify-between bg-white rounded-lg border border-[#E4E8EE] p-2">
                       <span className="text-xs font-medium text-[#4A5464] pr-2">تعداد</span>
                       <div className="flex items-center gap-2">
-                        <motion.button
+                        <button
                           type="button"
-                          whileTap={{ scale: 0.9 }}
                           onClick={() => setQty((q) => Math.max(1, q - 1))}
                           aria-label="کاهش تعداد"
-                          className="w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
+                          className="btn-tap w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
                         >
                           <Minus className="w-4 h-4" strokeWidth={1.5} />
-                        </motion.button>
+                        </button>
                         <span className="w-6 text-center text-sm font-semibold tabular-nums-fa overflow-hidden inline-flex items-center justify-center">
-                          <AnimatePresence mode="popLayout" initial={false}>
-                            <motion.span
-                              key={qty}
-                              initial={{ y: -8, opacity: 0 }}
-                              animate={{ y: 0, opacity: 1 }}
-                              exit={{ y: 8, opacity: 0 }}
-                              transition={{ duration: 0.14, ease: UI_EASE }}
-                            >
-                              {toPersianDigits(qty)}
-                            </motion.span>
-                          </AnimatePresence>
+                          <span key={qty} className="ui-pop inline-block">
+                            {toPersianDigits(qty)}
+                          </span>
                         </span>
-                        <motion.button
+                        <button
                           type="button"
-                          whileTap={{ scale: 0.9 }}
                           onClick={() => setQty((q) => Math.min(effectiveStockCount || 5, q + 1))}
                           aria-label="افزایش تعداد"
-                          className="w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
+                          className="btn-tap w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
                         >
                           <Plus className="w-4 h-4" strokeWidth={1.5} />
-                        </motion.button>
+                        </button>
                       </div>
                     </div>
 
                     <div className="space-y-2.5">
-                      <motion.button
+                      <button
                         type="button"
-                        whileTap={{ scale: 0.97 }}
                         data-testid="pdp-add-to-cart"
                         data-added={recentlyAdded ? 'true' : undefined}
                         onClick={() => handleAddToCart(false)}
-                        className={`w-full h-11 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
+                        className={`btn-tap w-full h-11 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 ${
                           recentlyAdded
                             ? 'bg-[#067647] hover:bg-[#05603A] text-white'
                             : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
                         }`}
                       >
                         {recentlyAdded ? (
-                          <motion.span
-                            key="added"
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.18, ease: UI_EASE }}
-                            className="inline-flex items-center gap-2"
-                          >
+                          <span key="added" className="ui-pop inline-flex items-center gap-2">
                             <Check className="w-4 h-4" strokeWidth={2} />
                             <span>به سبد اضافه شد</span>
-                          </motion.span>
+                          </span>
                         ) : (
-                          <motion.span
-                            key="default"
-                            initial={{ opacity: 0.2, y: 4 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.16, ease: UI_EASE }}
-                            className="inline-flex items-center gap-2"
-                          >
+                          <span key="default" className="inline-flex items-center gap-2">
                             <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
                             <span>افزودن به سبد خرید</span>
-                          </motion.span>
+                          </span>
                         )}
-                      </motion.button>
-                      <motion.button
+                      </button>
+                      <button
                         type="button"
-                        whileTap={{ scale: 0.98 }}
                         onClick={() => handleAddToCart(true)}
-                        className="w-full h-10 rounded-lg bg-white hover:bg-[#EEF3FC] border border-[#DCE1E8] text-[#1453D6] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                        className="btn-tap w-full h-10 rounded-lg bg-white hover:bg-[#EEF3FC] border border-[#DCE1E8] text-[#1453D6] text-xs font-medium inline-flex items-center justify-center gap-2"
                       >
                         <span>خرید فوری و مشاهده سبد</span>
                         <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-                      </motion.button>
+                      </button>
                     </div>
                   </>
                 )}
@@ -1413,75 +1368,54 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       </div>
 
       {/* Complementary Products */}
-      {productsLoading && complementaryItems.length === 0 ? (
-        <section className="space-y-4" aria-hidden="true">
-          <SkeletonBox className="h-6 w-64 rounded-md" />
+      {complementaryItems.length > 0 && (
+        <section className="below-fold-auto space-y-4" data-testid="pdp-complementary-products">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div className="space-y-1">
+              <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">
+                محصولات مکمل و لوازم جانبی پیشنهادی
+              </h2>
+              <p className="text-xs text-[#576071]">
+                اقلام سازگار و کاربردی برای تکمیل استفاده از {product.nameFa}
+              </p>
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-xl border border-[#E4E8EE] p-4 flex items-center gap-4"
-              >
-                <SkeletonBox className="w-20 h-20 rounded-lg shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <SkeletonBox className="h-3.5 w-5/6 rounded-md" />
-                  <SkeletonBox className="h-3.5 w-24 rounded-md" />
-                </div>
-                <SkeletonBox className="h-8 w-14 rounded-lg shrink-0" />
-              </div>
-            ))}
+            {complementaryItems.map((acc) => {
+              const catName =
+                categories.find((c) => c.id === acc.category || c.slug === acc.category)?.label ??
+                'محصول مکمل';
+              const accCartItem = findMatchingCartItem(cart, {
+                productId: acc.id,
+                colorName: acc.colors[0]?.name ?? acc.colorLabel,
+                storageLabel: acc.storageOptions[0]?.label ?? acc.specs.storageDefault,
+                warranty: acc.warranty,
+              });
+              return (
+                <ComplementaryAccessoryCard
+                  key={acc.id}
+                  acc={acc}
+                  categoryLabel={catName}
+                  cartQty={accCartItem?.qty ?? 0}
+                  buildHref={buildHref}
+                  handleLinkClick={handleLinkClick}
+                  onAdd={() => addToCart(acc)}
+                  onIncrement={
+                    accCartItem ? () => updateCartQty(accCartItem.key, 1) : () => addToCart(acc)
+                  }
+                  onDecrement={
+                    accCartItem
+                      ? () =>
+                          accCartItem.qty <= 1
+                            ? removeCartItem(accCartItem.key)
+                            : updateCartQty(accCartItem.key, -1)
+                      : undefined
+                  }
+                />
+              );
+            })}
           </div>
         </section>
-      ) : (
-        complementaryItems.length > 0 && (
-          <section className="space-y-4" data-testid="pdp-complementary-products">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-              <div className="space-y-1">
-                <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">
-                  محصولات مکمل و لوازم جانبی پیشنهادی
-                </h2>
-                <p className="text-xs text-[#576071]">
-                  اقلام سازگار و کاربردی برای تکمیل استفاده از {product.nameFa}
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {complementaryItems.map((acc) => {
-                const catName =
-                  categories.find((c) => c.id === acc.category || c.slug === acc.category)?.label ??
-                  'محصول مکمل';
-                const accCartItem = findMatchingCartItem(cart, {
-                  productId: acc.id,
-                  colorName: acc.colors[0]?.name ?? acc.colorLabel,
-                  storageLabel: acc.storageOptions[0]?.label ?? acc.specs.storageDefault,
-                  warranty: acc.warranty,
-                });
-                return (
-                  <ComplementaryAccessoryCard
-                    key={acc.id}
-                    acc={acc}
-                    categoryLabel={catName}
-                    cartQty={accCartItem?.qty ?? 0}
-                    buildHref={buildHref}
-                    handleLinkClick={handleLinkClick}
-                    onAdd={() => addToCart(acc)}
-                    onIncrement={
-                      accCartItem ? () => updateCartQty(accCartItem.key, 1) : () => addToCart(acc)
-                    }
-                    onDecrement={
-                      accCartItem
-                        ? () =>
-                            accCartItem.qty <= 1
-                              ? removeCartItem(accCartItem.key)
-                              : updateCartQty(accCartItem.key, -1)
-                        : undefined
-                    }
-                  />
-                );
-              })}
-            </div>
-          </section>
-        )
       )}
 
       {/* Detailed Tabs */}
@@ -1508,27 +1442,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
             >
               <span>{tab.label}</span>
               {activeTab === tab.id && (
-                <motion.span
-                  layoutId="pdp-active-tab-line"
-                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                  className="absolute bottom-0 right-0 left-0 h-[2px] bg-[#1453D6]"
-                />
+                <span className="absolute bottom-0 right-0 left-0 h-[2px] bg-[#1453D6]" />
               )}
             </button>
           ))}
         </div>
 
         <div className="p-6 sm:p-8">
-          <AnimatePresence mode="wait" initial={false}>
-            {activeTab === 'specs' && (
-              <motion.div
-                key="tab-specs"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.16, ease: UI_EASE }}
-                className="space-y-6"
-              >
+          {activeTab === 'specs' && (
+            <div key="tab-specs" className="ui-enter space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
                 {[
                   { k: 'نمایشگر و پنل', v: `${product.specs.display} — ${product.specs.displayDetails}` },
@@ -1586,18 +1508,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   </div>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
 
           {activeTab === 'review' && (
-            <motion.div
+            <div
               key="tab-review"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: UI_EASE }}
               data-testid="pdp-editorial-review"
-              className="space-y-4 text-sm text-[#11161E] leading-8 max-w-3xl"
+              className="ui-enter space-y-4 text-sm text-[#11161E] leading-8 max-w-3xl"
             >
               <h3 className="text-base font-semibold">تحلیل تیم فنی فروشگاه موبایل امیر</h3>
               {product.editorialReview && product.editorialReview.trim() ? (
@@ -1635,17 +1553,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {activeTab === 'comments' && (
-            <motion.div
+            <div
               key="tab-comments"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: UI_EASE }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8"
+              className="ui-enter grid grid-cols-1 lg:grid-cols-12 gap-8"
             >
               <div className="lg:col-span-7 space-y-4">
                 {reviewsLoading && reviews.length === 0 ? (
@@ -1758,16 +1672,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   {submittingReview ? 'در حال ثبت دیدگاه...' : 'ارسال دیدگاه'}
                 </button>
               </form>
-            </motion.div>
+            </div>
           )}
           {activeTab === 'qa' && (
-            <motion.div
+            <div
               key="tab-qa"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: UI_EASE }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-8"
+              className="ui-enter grid grid-cols-1 lg:grid-cols-12 gap-8"
               data-testid="pdp-qa-panel"
             >
               <div className="lg:col-span-7 space-y-4">
@@ -1859,9 +1769,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   {submittingQuestion ? 'در حال ثبت پرسش...' : 'ارسال پرسش'}
                 </button>
               </form>
-            </motion.div>
+            </div>
           )}
-          </AnimatePresence>
         </div>
       </section>
 
@@ -1890,20 +1799,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       )}
 
       {/* Fullscreen Lightbox Modal */}
-      <AnimatePresence>
-        {lightboxOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16, ease: UI_EASE }}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`گالری تصاویر ${product.nameFa}`}
-            data-testid="pdp-lightbox"
-            onClick={() => setLightboxOpen(false)}
-            className="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
-          >
+      {lightboxOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`گالری تصاویر ${product.nameFa}`}
+          data-testid="pdp-lightbox"
+          onClick={() => setLightboxOpen(false)}
+          className="ui-fade fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+        >
             <div
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-4xl bg-[#13171F] border border-white/10 rounded-2xl p-3.5 sm:p-5 space-y-3.5"
@@ -1978,7 +1882,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       type="button"
                       onClick={() => setActiveImageIndex(idx)}
                       aria-label={`انتخاب تصویر ${toPersianDigits(idx + 1)}`}
-                      className={`w-14 h-14 rounded-lg overflow-hidden border shrink-0 bg-white transition-all ${
+                      className={`w-14 h-14 rounded-lg overflow-hidden border shrink-0 bg-white transition-opacity ${
                         idx === activeImageIndex
                           ? 'border-[#1453D6] ring-2 ring-[#1453D6]'
                           : 'border-white/20 opacity-65 hover:opacity-100'
@@ -1998,10 +1902,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   ))}
                 </div>
               )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -2104,9 +2007,8 @@ const ComplementaryAccessoryCard: React.FC<{
             </button>
           </div>
         ) : (
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.94 }}
             disabled={!acc.inStock}
             onClick={async () => {
               const res = await onAdd();
@@ -2114,7 +2016,7 @@ const ComplementaryAccessoryCard: React.FC<{
                 triggerAdded();
               }
             }}
-            className={`h-8 px-3 rounded-lg text-xs font-medium shrink-0 transition-colors inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
+            className={`btn-tap h-8 px-3 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
               recentlyAdded
                 ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
                 : 'bg-[#EEF3FC] hover:bg-[#1453D6] text-[#1453D6] hover:text-white'
@@ -2131,7 +2033,7 @@ const ComplementaryAccessoryCard: React.FC<{
                 <span>{acc.inStock ? 'افزودن' : 'ناموجود'}</span>
               </>
             )}
-          </motion.button>
+          </button>
         )}
       </div>
     </div>

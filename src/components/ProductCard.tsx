@@ -1,9 +1,7 @@
 import React from 'react';
-import { motion } from 'motion/react';
 import { Bell, Check, Heart, Plus, Scale, ShoppingBag, Star } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { Product } from '../types/store';
-import { UI_EASE } from '../utils/motionHelpers';
 import { formatToman, toPersianDigits } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 import { SmartImage } from './SmartImage';
@@ -100,8 +98,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <SmartImage
             src={product.image}
             alt={product.nameFa}
-            optimizeWidth={480}
-            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 45vw, 320px"
+            optimizeWidth={isListMobile ? 320 : 480}
+            sizes={
+              isListMobile
+                ? '(max-width: 640px) 120px, (max-width: 1024px) 45vw, 320px'
+                : '(max-width: 640px) 45vw, (max-width: 1024px) 45vw, 320px'
+            }
             width={360}
             height={270}
             className={`w-full h-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] ${
@@ -124,43 +126,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             isListMobile ? 'bottom-2 left-2 sm:bottom-auto sm:top-3 sm:left-3 flex-row sm:flex-col' : 'top-2 left-2 sm:top-3 sm:left-3 flex-col'
           } flex gap-1 sm:gap-1.5`}
         >
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.88 }}
             onClick={() => toggleWishlist(product.id)}
             aria-label={isWishlisted ? 'حذف از علاقه‌مندی' : 'افزودن به علاقه‌مندی'}
-            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center transition-colors ${
+            className={`btn-tap w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
               isWishlisted
                 ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
                 : 'bg-white/95 border-[#E4E8EE] text-[#4A5464] hover:text-[#B42318]'
             }`}
           >
-            <motion.span
+            <span
               key={isWishlisted ? 'liked' : 'unliked'}
-              initial={isWishlisted ? { scale: 0.55 } : false}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 480, damping: 18 }}
-              className="inline-flex items-center justify-center"
+              className={`inline-flex items-center justify-center ${isWishlisted ? 'heart-pop' : ''}`}
             >
               <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.5} />
-            </motion.span>
-          </motion.button>
+            </span>
+          </button>
 
-          <motion.button
+          <button
             type="button"
-            whileTap={{ scale: 0.88 }}
             data-testid={`compare-toggle-${product.slug}`}
             onClick={() => toggleCompare(product.id)}
             aria-label={isCompared ? 'حذف از مقایسه' : 'افزودن به مقایسه'}
             title={isCompared ? 'در لیست مقایسه' : 'مقایسه محصول'}
-            className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center transition-colors ${
+            className={`btn-tap w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
               isCompared
                 ? 'bg-[#1453D6] border-[#1453D6] text-white'
                 : 'bg-white/95 border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6]'
             }`}
           >
             <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
-          </motion.button>
+          </button>
         </div>
       </div>
 
@@ -237,14 +234,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </div>
 
           {product.inStock ? (
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.94 }}
               onClick={handleCardBuy}
               data-added={recentlyAdded ? 'true' : undefined}
-              className={`${
+              className={`btn-tap ${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors shrink-0 sm:min-w-[78px] ${
+              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 sm:min-w-[78px] ${
                 recentlyAdded
                   ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
                   : 'bg-[#F1F3F6] hover:bg-[#1453D6] text-[#11161E] hover:text-white'
@@ -252,16 +248,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               aria-label={`افزودن ${product.nameFa} به سبد خرید`}
             >
               {recentlyAdded ? (
-                <motion.span
-                  key="added"
-                  initial={{ opacity: 0, scale: 0.82 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.18, ease: UI_EASE }}
-                  className="inline-flex items-center gap-1"
-                >
+                <span key="added" className="ui-pop inline-flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" strokeWidth={2} />
                   <span>اضافه شد</span>
-                </motion.span>
+                </span>
               ) : (
                 <span className="inline-flex items-center gap-1">
                   <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline-block" strokeWidth={1.5} />
@@ -270,7 +260,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   {!isListMobile && <span className="sm:hidden">افزودن به سبد</span>}
                 </span>
               )}
-            </motion.button>
+            </button>
           ) : inCartQty > 0 ? (
             <a
               href={buildHref('/cart')}
@@ -283,13 +273,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <span>در سبد ({toPersianDigits(inCartQty)})</span>
             </a>
           ) : (
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.95 }}
               onClick={() => toggleStockAlert(product.id)}
-              className={`${
+              className={`btn-tap ${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors shrink-0 ${
+              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 ${
                 isAlerted
                   ? 'bg-[#13171F] text-white'
                   : 'bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#4A5464]'
@@ -297,7 +286,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             >
               <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
               <span>{isAlerted ? 'اطلاع می‌دهیم' : 'خبرم کن'}</span>
-            </motion.button>
+            </button>
           )}
         </div>
       </div>

@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
   Calculator,
@@ -22,7 +21,6 @@ import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { CategoryId, Product } from '../types/store';
-import { UI_EASE } from '../utils/motionHelpers';
 import {
   buildSearchSuggestions,
   formatPersianDate,
@@ -308,10 +306,12 @@ export const Navbar: React.FC = () => {
               className="flex items-center gap-2 sm:gap-2.5 min-w-0"
             >
               <img
-                src="/assets/aistudio/logo-nobg_6f58df73.png"
+                src="/assets/logo-nobg-96.webp"
                 alt="لوگوی فروشگاه موبایل امیر"
                 width={44}
                 height={44}
+                decoding="async"
+                fetchPriority="high"
                 className="w-7 h-7 md:w-11 md:h-11 object-contain shrink-0"
               />
               <div className="flex flex-col leading-tight min-w-0">
@@ -375,16 +375,11 @@ export const Navbar: React.FC = () => {
               )}
             </form>
 
-            <AnimatePresence>
-              {showRecentPanel && (
-                <motion.div
-                  data-testid="recent-searches-dropdown"
-                  initial={{ opacity: 0, y: -6, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.985 }}
-                  transition={{ duration: 0.16, ease: UI_EASE }}
-                  className="absolute top-12 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50 p-4 space-y-3"
-                >
+            {showRecentPanel && (
+              <div
+                data-testid="recent-searches-dropdown"
+                className="ui-pop absolute top-12 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50 p-4 space-y-3"
+              >
                 <div className="flex items-center justify-between text-xs font-medium text-[#4A5464]">
                   <span className="inline-flex items-center gap-2">
                     <Clock className="w-4 h-4 text-[#576071]" strokeWidth={1.5} />
@@ -461,20 +456,14 @@ export const Navbar: React.FC = () => {
                     ))}
                   </div>
                 </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+              </div>
+            )}
 
-            <AnimatePresence>
-              {showSuggestionsPanel && (
-                <motion.div
-                  data-testid="live-search-dropdown"
-                  initial={{ opacity: 0, y: -6, scale: 0.985 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.985 }}
-                  transition={{ duration: 0.16, ease: UI_EASE }}
-                  className="absolute top-12 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50"
-                >
+            {showSuggestionsPanel && (
+              <div
+                data-testid="live-search-dropdown"
+                className="ui-pop absolute top-12 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50"
+              >
                 {(suggestions.brands.length > 0 || suggestions.categories.length > 0) && (
                   <div className="p-2.5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex flex-wrap gap-2">
                     {suggestions.brands.map((brand) => (
@@ -595,9 +584,8 @@ export const Navbar: React.FC = () => {
                 >
                   مشاهده همه نتایج برای «{searchValue}»
                 </button>
-              </motion.div>
-              )}
-            </AnimatePresence>
+              </div>
+            )}
           </div>
 
           {/* Left side: Admin Link, Tracking, Mobile Search, Account & Cart CTA */}
@@ -645,16 +633,11 @@ export const Navbar: React.FC = () => {
                   )}
                 </button>
 
-                <AnimatePresence>
-                  {notifPopoverOpen && (
-                    <motion.div
-                      data-testid="navbar-notifications-popover"
-                      initial={{ opacity: 0, y: -6, scale: 0.985 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -4, scale: 0.985 }}
-                      transition={{ duration: 0.16, ease: UI_EASE }}
-                      className="absolute top-11 md:top-12 left-0 w-80 sm:w-96 max-w-[calc(100vw-24px)] bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50"
-                    >
+                {notifPopoverOpen && (
+                  <div
+                    data-testid="navbar-notifications-popover"
+                    className="ui-pop absolute top-11 md:top-12 left-0 w-80 sm:w-96 max-w-[calc(100vw-24px)] bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50"
+                  >
                       <div className="px-4 py-3 bg-[#F7F8FA] border-b border-[#E4E8EE] flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[#11161E] tabular-nums-fa">
                           اعلان‌ها ({toPersianDigits(unreadNotificationCount)} خوانده‌نشده)
@@ -765,10 +748,9 @@ export const Navbar: React.FC = () => {
                           تنظیمات
                         </button>
                       </div>
-                    </motion.div>
+                    </div>
                   )}
-                </AnimatePresence>
-              </div>
+                </div>
             )}
 
             <a
@@ -799,47 +781,31 @@ export const Navbar: React.FC = () => {
               )}
             </a>
 
-            <motion.a
+            <a
               href={buildHref('/cart')}
               onClick={(e) => handleLinkClick(e, '/cart', () => setMobileSearchFocused(false))}
               data-testid="nav-cart-btn"
-              animate={
-                cartPulsing
-                  ? { scale: [1, 1.08, 0.97, 1] }
-                  : { scale: 1 }
-              }
-              whileTap={{ scale: 0.96 }}
-              transition={{ duration: 0.36, ease: UI_EASE }}
-              className={`relative inline-flex items-center gap-1.5 sm:gap-2 h-8 md:h-10 px-2.5 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                cartPulsing ? 'ring-4 ring-[#1453D6]/25' : ''
+              className={`btn-tap relative inline-flex items-center gap-1.5 sm:gap-2 h-8 md:h-10 px-2.5 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 ${
+                cartPulsing ? 'cart-bump ring-4 ring-[#1453D6]/25' : ''
               }`}
             >
-              <motion.span
-                animate={cartPulsing ? { rotate: [0, -14, 12, -5, 0] } : { rotate: 0 }}
-                transition={{ duration: 0.4, ease: UI_EASE }}
-                className="inline-flex items-center justify-center"
+              <span
+                className={`inline-flex items-center justify-center ${
+                  cartPulsing ? 'cart-bag-tilt' : ''
+                }`}
               >
                 <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
-              </motion.span>
+              </span>
               <span className="hidden sm:inline">سبد خرید</span>
               <span
                 data-testid="cart-badge-count"
                 className="min-w-[18px] md:min-w-[20px] h-4 md:h-5 px-1 md:px-1.5 rounded-md bg-white/15 text-white text-[11px] md:text-xs font-medium inline-flex items-center justify-center tabular-nums-fa overflow-hidden"
               >
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
-                    key={cartSummary.itemCount}
-                    initial={{ y: -8, opacity: 0, scale: 0.7 }}
-                    animate={{ y: 0, opacity: 1, scale: 1 }}
-                    exit={{ y: 8, opacity: 0, scale: 0.7 }}
-                    transition={{ duration: 0.18, ease: UI_EASE }}
-                    className="inline-block"
-                  >
-                    {toPersianDigits(cartSummary.itemCount)}
-                  </motion.span>
-                </AnimatePresence>
+                <span key={cartSummary.itemCount} className="ui-pop inline-block">
+                  {toPersianDigits(cartSummary.itemCount)}
+                </span>
               </span>
-            </motion.a>
+            </a>
           </div>
         </div>
 
@@ -866,11 +832,7 @@ export const Navbar: React.FC = () => {
                       }`}
                     >
                       {active && (
-                        <motion.span
-                          layoutId="navbar-cat-active"
-                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-lg bg-[#EEF3FC] -z-0"
-                        />
+                        <span className="absolute inset-0 rounded-lg bg-[#EEF3FC] -z-0" />
                       )}
                       <span className="relative z-10 inline-flex items-center gap-1.5">
                         {item.icon === 'compare' && <Scale className="w-4 h-4" strokeWidth={1.5} />}
@@ -972,16 +934,11 @@ export const Navbar: React.FC = () => {
             )}
           </form>
 
-          <AnimatePresence>
-            {mobileSearchFocused && (
-              <motion.div
-                data-testid="mobile-header-search-panel"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.16, ease: UI_EASE }}
-                className="absolute top-11 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-lg p-3 space-y-3 z-50 max-h-[65vh] overflow-y-auto"
-              >
+          {mobileSearchFocused && (
+            <div
+              data-testid="mobile-header-search-panel"
+              className="ui-pop absolute top-11 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-lg p-3 space-y-3 z-50 max-h-[65vh] overflow-y-auto"
+            >
                 {trimmedQuery.length < 2 ? (
                   <div className="space-y-3">
                     {recentSearches.length > 0 && (
@@ -1166,10 +1123,9 @@ export const Navbar: React.FC = () => {
                     </button>
                   </div>
                 )}
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
-        </div>
+          </div>
 
         {/* Scrollable Quick Links Bar */}
         <nav aria-label="دسترسی سریع موبایل" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">

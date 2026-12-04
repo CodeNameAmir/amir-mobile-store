@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronDown,
   CreditCard,
@@ -12,7 +11,6 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { UI_EASE } from '../utils/motionHelpers';
 
 type FaqCategoryId = 'all' | 'shipping' | 'warranty' | 'payment' | 'returns';
 
@@ -184,29 +182,21 @@ export const FaqPage: React.FC = () => {
                   className="w-full p-5 text-right flex items-center justify-between gap-4 hover:bg-[#F7F8FA]/80 transition-colors"
                 >
                   <span className="text-sm font-semibold text-[#11161E]">{item.question}</span>
-                  <motion.span
-                    animate={{ rotate: isOpen ? 180 : 0 }}
-                    transition={{ duration: 0.2, ease: UI_EASE }}
-                    className="shrink-0 text-[#576071]"
+                  <span
+                    className={`shrink-0 text-[#576071] transition-transform duration-200 ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
                   >
                     <ChevronDown className="w-5 h-5" strokeWidth={1.5} />
-                  </motion.span>
+                  </span>
                 </button>
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2, ease: UI_EASE }}
-                      className="overflow-hidden"
-                    >
-                      <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-[#4A5464] leading-7 border-t border-[#E4E8EE]/70">
-                        {item.answer}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {isOpen && (
+                  <div className="ui-enter overflow-hidden">
+                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-[#4A5464] leading-7 border-t border-[#E4E8EE]/70">
+                      {item.answer}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })

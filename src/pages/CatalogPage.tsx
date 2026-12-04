@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronDown,
   Clock,
@@ -15,6 +14,7 @@ import { ProductCardSkeleton, SkeletonBox } from '../components/Skeleton';
 import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
+import { buildCatalogPrefetchKey, consumePrefetchedCatalog } from '../lib/routePrefetch';
 import type {
   AttributeDefinition,
   BrandId,
@@ -24,7 +24,6 @@ import type {
   Product,
   SortOption,
 } from '../types/store';
-import { UI_EASE } from '../utils/motionHelpers';
 import {
   CATALOG_MAX_SCROLL_PAGES,
   CATALOG_PAGE_SIZE,
@@ -176,9 +175,15 @@ export const CatalogPage: React.FC = () => {
       failed: false,
     }));
 
+    const wasInitialFetch = isInitialCatalogFetchRef.current;
+    isInitialCatalogFetchRef.current = false;
+
     const runFetch = () => {
-      storeApi
-        .getProductsPaginated(buildQueryParams(basePage))
+      const queryParams = buildQueryParams(basePage);
+      const prefetchedPromise = wasInitialFetch
+        ? consumePrefetchedCatalog(buildCatalogPrefetchKey(queryParams))
+        : null;
+      (prefetchedPromise ?? storeApi.getProductsPaginated(queryParams))
         .then((res) => {
           if (!active || gen !== fetchGenerationRef.current) return;
           setServerPageState({
@@ -206,8 +211,7 @@ export const CatalogPage: React.FC = () => {
         });
     };
 
-    const delayMs = isInitialCatalogFetchRef.current ? 0 : 90;
-    isInitialCatalogFetchRef.current = false;
+    const delayMs = wasInitialFetch ? 0 : 90;
 
     if (delayMs === 0) {
       runFetch();
@@ -1130,29 +1134,21 @@ export const CatalogPage: React.FC = () => {
         </aside>
 
         {/* Mobile Filter Drawer */}
-        <AnimatePresence>
-          {mobileFiltersOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2, ease: UI_EASE }}
-              className="lg:hidden bg-white rounded-2xl border border-[#E4E8EE] p-5"
-            >
-              <div className="flex justify-end mb-2">
-                <button
-                  type="button"
-                  onClick={() => setMobileFiltersOpen(false)}
-                  className="p-1.5 rounded-lg bg-[#F1F3F6] text-[#11161E]"
-                  aria-label="بستن فیلترها"
-                >
-                  <X className="w-4 h-4" strokeWidth={1.5} />
-                </button>
-              </div>
-              {filterSidebarContent}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {mobileFiltersOpen && (
+          <div className="ui-enter lg:hidden bg-white rounded-2xl border border-[#E4E8EE] p-5">
+            <div className="flex justify-end mb-2">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="p-1.5 rounded-lg bg-[#F1F3F6] text-[#11161E]"
+                aria-label="بستن فیلترها"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+            {filterSidebarContent}
+          </div>
+        )}
 
         {/* Product Results Column */}
         <div className="lg:col-span-9 min-w-0 space-y-5">
@@ -1190,11 +1186,7 @@ export const CatalogPage: React.FC = () => {
                       }`}
                     >
                       {active && (
-                        <motion.span
-                          layoutId="catalog-sort-active"
-                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-lg bg-[#EEF3FC]"
-                        />
+                        <span className="absolute inset-0 rounded-lg bg-[#EEF3FC]" />
                       )}
                       <span className="relative z-10">{opt.label}</span>
                     </button>
@@ -1576,27 +1568,19 @@ export const CatalogPage: React.FC = () => {
                       className="w-full p-4 text-xs font-semibold text-[#11161E] flex items-center justify-between gap-3 text-right hover:bg-[#F1F3F6]/70 transition-colors"
                     >
                       <span>{faq.q}</span>
-                      <motion.span
-                        animate={{ rotate: isOpen ? 180 : 0 }}
-                        transition={{ duration: 0.2, ease: UI_EASE }}
-                        className="shrink-0 text-[#576071]"
+                      <span
+                        className={`shrink-0 text-[#576071] transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
                       >
                         <ChevronDown className="w-4 h-4" strokeWidth={1.5} />
-                      </motion.span>
+                      </span>
                     </button>
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2, ease: UI_EASE }}
-                          className="overflow-hidden"
-                        >
-                          <p className="px-4 pb-4 text-xs text-[#4A5464] leading-6">{faq.a}</p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    {isOpen && (
+                      <div className="ui-enter overflow-hidden">
+                        <p className="px-4 pb-4 text-xs text-[#4A5464] leading-6">{faq.a}</p>
+                      </div>
+                    )}
                   </div>
                 );
               })}

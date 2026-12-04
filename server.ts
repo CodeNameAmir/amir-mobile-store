@@ -2179,7 +2179,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         storage.listActiveCoupons(),
         storage.getStoreSettings(),
       ]);
-      res.json({ coupons, settings });
+      const publicCoupons = coupons.map(({ allowedUserIds: _omit, ...rest }) => rest);
+      res.json({ coupons: publicCoupons, settings });
     } catch (err) {
       next(err);
     }
@@ -2364,14 +2365,27 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const customerPhone = req.body?.phone ? normalizePhone(req.body.phone) : auth?.user.phone;
       const coupons = await storage.listActiveCoupons();
       const cleanUpper = code.toUpperCase();
-      const redemptions = cleanUpper
-        ? await storage.getCouponRedemptionCount(cleanUpper, {
-            userId: auth?.user.id ?? null,
-            customerPhone,
-          })
-        : 0;
+      const matchedCoupon = cleanUpper
+        ? coupons.find((c) => c.code.toUpperCase() === cleanUpper)
+        : undefined;
+      const [redemptions, hasPriorOrders] = await Promise.all([
+        cleanUpper
+          ? storage.getCouponRedemptionCount(cleanUpper, {
+              userId: auth?.user.id ?? null,
+              customerPhone,
+            })
+          : Promise.resolve(0),
+        matchedCoupon?.firstPurchaseOnly
+          ? storage.hasCustomerPriorOrder({
+              userId: auth?.user.id ?? null,
+              customerPhone,
+            })
+          : Promise.resolve(false),
+      ]);
       const evaluation = evaluateCouponServer(code, subtotal, coupons, {
         now: new Date(),
+        userId: auth?.user.id ?? null,
+        hasPriorOrders,
         userRedemptionCountByCode: cleanUpper ? { [cleanUpper]: redemptions } : {},
       });
       res.json(evaluation);
@@ -2987,7 +3001,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
       const holder = await resolveCartHolder(req);
       const orderExecution = await cartReservations.runExclusive(async () => {
-        const [catalogProducts, activeCoupons, storeSettings, couponRedemptions] = await Promise.all([
+        const [catalogProducts, activeCoupons, storeSettings, couponRedemptions, hasPriorOrders] = await Promise.all([
           storage.listProducts(),
           storage.listActiveCoupons(),
           storage.getStoreSettings(),
@@ -2997,6 +3011,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
                 customerPhone,
               })
             : Promise.resolve(0),
+          rawCouponCode
+            ? storage.hasCustomerPriorOrder({
+                userId: auth?.user.id ?? null,
+                customerPhone,
+              })
+            : Promise.resolve(false),
         ]);
 
         // Enrich referenced products with live published variants when variantId/sku is supplied
@@ -3032,6 +3052,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           couponContext: rawCouponCode
             ? {
                 now: new Date(),
+                userId: auth?.user.id ?? null,
+                hasPriorOrders,
                 userRedemptionCountByCode: {
                   [rawCouponCode.toUpperCase()]: couponRedemptions,
                 },

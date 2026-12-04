@@ -475,10 +475,11 @@ export const AuthPanel: React.FC = () => {
         <div className="px-6 sm:px-8 pt-6 pb-5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-xl bg-white border border-[#E4E8EE] p-1 flex items-center justify-center shrink-0">
             <img
-              src="/assets/aistudio/logo-nobg_6f58df73.png"
+              src="/assets/logo-nobg-96.webp"
               alt="لوگوی فروشگاه موبایل امیر"
               width={40}
               height={40}
+              decoding="async"
               className="w-full h-full object-contain"
             />
           </div>

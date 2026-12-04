@@ -187,9 +187,6 @@ export default defineConfig(() => {
             if (id.includes('node_modules/react-dom/') || id.includes('node_modules/react/')) {
               return 'vendor-react';
             }
-            if (id.includes('node_modules/motion/')) {
-              return 'vendor-motion';
-            }
             if (id.includes('node_modules/lucide-react/')) {
               return 'vendor-icons';
             }
@@ -202,7 +199,7 @@ export default defineConfig(() => {
       },
     },
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'motion/react', 'lucide-react'],
+      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
     },
     server: {
       allowedHosts: true as const,

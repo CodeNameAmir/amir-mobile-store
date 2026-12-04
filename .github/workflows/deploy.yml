@@ -79,7 +79,7 @@ jobs:
               aws s3 cp "./dist/$shell" "s3://${{ secrets.ARVAN_BUCKET_NAME }}/$shell" \
                 --endpoint-url ${{ secrets.ARVAN_ENDPOINT }} \
                 --acl public-read \
-                --cache-control "no-cache, no-store, must-revalidate"
+                --cache-control "no-cache, must-revalidate"
             fi
           done
 

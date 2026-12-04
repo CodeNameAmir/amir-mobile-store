@@ -63,7 +63,7 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="mt-16 bg-white border-t border-[#E4E8EE] no-print">
+    <footer className="below-fold-auto mt-16 bg-white border-t border-[#E4E8EE] no-print">
       {/* 4 Trust Pillars */}
       <div className="bg-[#F1F3F6] border-b border-[#E4E8EE]">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
@@ -115,10 +115,12 @@ export const Footer: React.FC = () => {
         <div className="lg:col-span-4 space-y-4">
           <div className="flex items-center gap-3">
             <img
-              src="/assets/aistudio/logo-nobg_6f58df73.png"
+              src="/assets/logo-nobg-96.webp"
               alt="لوگوی فروشگاه موبایل امیر"
               width={48}
               height={48}
+              loading="lazy"
+              decoding="async"
               className="w-12 h-12 object-contain shrink-0"
             />
             <div>

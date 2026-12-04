@@ -279,6 +279,8 @@ export interface CouponRuleDTO {
   usageLimit?: number | null;
   perUserLimit?: number | null;
   usedCount?: number;
+  firstPurchaseOnly?: boolean;
+  allowedUserIds?: string[];
   descriptionFa?: string;
 }
 
@@ -3034,6 +3036,8 @@ export function buildCatalogFacetsServer(
 
 export interface CouponEvaluationContext {
   now?: Date;
+  userId?: string | null;
+  hasPriorOrders?: boolean;
   userRedemptionCountByCode?: Record<string, number>;
 }
 
@@ -3118,6 +3122,24 @@ export function evaluateCouponServer(
         message: `شما پیش‌تر به حداکثر دفعات مجاز از کد تخفیف ${rule.code} استفاده کرده‌اید.`,
       };
     }
+  }
+  if (Array.isArray(rule.allowedUserIds) && rule.allowedUserIds.length > 0) {
+    if (!ctx?.userId || !rule.allowedUserIds.includes(ctx.userId)) {
+      return {
+        valid: false,
+        code: null,
+        discountAmount: 0,
+        message: `کد تخفیف ${rule.code} فقط برای کاربران منتخب فعال است.`,
+      };
+    }
+  }
+  if (rule.firstPurchaseOnly && ctx?.hasPriorOrders) {
+    return {
+      valid: false,
+      code: null,
+      discountAmount: 0,
+      message: `کد تخفیف ${rule.code} فقط برای اولین خرید شما قابل استفاده است.`,
+    };
   }
 
   if (rule.minOrderAmount && netSubtotal < rule.minOrderAmount) {

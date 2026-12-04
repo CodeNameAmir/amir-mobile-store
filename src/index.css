@@ -170,6 +170,176 @@
   }
 }
 
+@keyframes amir-ui-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes amir-ui-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes amir-ui-tray-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes amir-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes amir-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes amir-slide-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes amir-cart-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.08);
+  }
+  70% {
+    transform: scale(0.97);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes amir-cart-bag-tilt {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-12deg);
+  }
+  55% {
+    transform: rotate(10deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes amir-heart-pop {
+  0% {
+    transform: scale(0.65);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes amir-ui-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ui-enter {
+  animation: amir-ui-enter 0.2s var(--ease-ui) both;
+}
+
+.ui-pop {
+  animation: amir-ui-pop 0.16s var(--ease-ui) both;
+}
+
+.ui-tray-enter {
+  animation: amir-ui-tray-enter 0.22s var(--ease-ui) both;
+}
+
+.ui-toast-enter {
+  animation: amir-toast-enter 0.22s var(--ease-ui) both;
+}
+
+.toast-progress {
+  transform-origin: right center;
+  animation: amir-toast-progress 4.1s linear forwards;
+}
+
+.slide-progress {
+  transform-origin: right center;
+  animation: amir-slide-progress 6s linear forwards;
+}
+
+.cart-bump {
+  animation: amir-cart-bump 0.36s var(--ease-ui);
+}
+
+.cart-bag-tilt {
+  animation: amir-cart-bag-tilt 0.4s var(--ease-ui);
+}
+
+.heart-pop {
+  animation: amir-heart-pop 0.22s var(--ease-ui);
+}
+
+.ui-fade {
+  animation: amir-ui-fade 0.16s var(--ease-ui) both;
+}
+
+.btn-tap {
+  transition-property: transform, color, background-color, border-color;
+  transition-duration: 140ms;
+  transition-timing-function: var(--ease-ui);
+}
+
+.btn-tap:active {
+  transform: scale(0.95);
+}
+
+.below-fold-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
 .route-progress-indeterminate {
   animation: amir-route-progress 0.55s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
@@ -190,13 +360,28 @@
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer,
-  .route-progress-indeterminate {
+  .route-progress-indeterminate,
+  .ui-enter,
+  .ui-pop,
+  .ui-tray-enter,
+  .ui-toast-enter,
+  .toast-progress,
+  .slide-progress,
+  .cart-bump,
+  .cart-bag-tilt,
+  .heart-pop,
+  .ui-fade {
     animation: none;
+  }
+
+  .skeleton-shimmer {
     background-color: #EAECEF;
   }
 
   .card-lift,
-  .card-lift:hover {
+  .card-lift:hover,
+  .btn-tap,
+  .btn-tap:active {
     transition: none;
     transform: none;
   }

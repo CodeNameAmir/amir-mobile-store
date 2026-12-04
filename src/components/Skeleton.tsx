@@ -328,8 +328,23 @@ export const ProductBuyBoxSkeleton: React.FC = () => (
     </div>
 
     <div className="space-y-2.5">
-      <SkeletonBox className="h-12 w-full rounded-lg" />
       <SkeletonBox className="h-11 w-full rounded-lg" />
+      <SkeletonBox className="h-10 w-full rounded-lg" />
+    </div>
+
+    <div className="p-3.5 rounded-lg bg-white border border-[#E4E8EE] space-y-2.5">
+      <SkeletonBox className="h-3.5 w-32 rounded-md" />
+      <SkeletonBox className="h-3 w-full rounded-md" />
+      <SkeletonBox className="h-3 w-5/6 rounded-md" />
+      <SkeletonBox className="h-3 w-2/3 rounded-md" />
+    </div>
+
+    <div className="h-14 w-full rounded-lg bg-white border border-[#E4E8EE] p-3 flex items-center justify-between gap-2">
+      <div className="space-y-1.5 flex-1">
+        <SkeletonBox className="h-3 w-28 rounded-md" />
+        <SkeletonBox className="h-3.5 w-36 rounded-md" />
+      </div>
+      <SkeletonBox className="w-4 h-4 rounded-md shrink-0" />
     </div>
 
     <p className="text-[11px] font-medium text-[#4A5464] text-center">
@@ -429,7 +444,7 @@ export const ProductDetailSkeleton: React.FC = () => (
             </div>
             <SkeletonBox className="h-12 w-full rounded-lg" />
           </div>
-          <div className="min-h-[388px]">
+          <div className="min-h-[480px]">
             <ProductBuyBoxSkeleton />
           </div>
         </div>

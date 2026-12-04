@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import {prefetchInitialRouteResources} from './lib/routePrefetch';
 import {handleChunkLoadFailureInBrowser} from './utils/lazyWithRetry';
 
 if (typeof window !== 'undefined') {
@@ -22,6 +23,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', () => {
     handleChunkLoadFailureInBrowser();
   });
+
+  prefetchInitialRouteResources();
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

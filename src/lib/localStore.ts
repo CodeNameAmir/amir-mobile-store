@@ -1,5 +1,6 @@
-import { DEMO_SAMPLE_ORDER, INITIAL_REVIEWS } from '../data/catalog';
-import type { CartItem, DemoUser, OrderRecord, ProductReview } from '../types/store';
+import type { CartItem, DemoUser, OrderRecord } from '../types/store';
+
+const DEMO_SAMPLE_ORDER_CODE = 'AMIR-10492';
 
 const KEYS = {
   CART: 'amir_mobile_cart_v1',
@@ -82,19 +83,14 @@ export const localStore = {
 
   loadOrders(): OrderRecord[] {
     const stored = readStorageArray<OrderRecord>(KEYS.ORDERS);
-    return stored.filter((o) => o && o.orderCode && o.orderCode !== DEMO_SAMPLE_ORDER.orderCode);
+    return stored.filter((o) => o && o.orderCode && o.orderCode !== DEMO_SAMPLE_ORDER_CODE);
   },
 
   saveOrders(orders: OrderRecord[]): void {
     writeStorage(
       KEYS.ORDERS,
-      orders.filter((o) => o && o.orderCode && o.orderCode !== DEMO_SAMPLE_ORDER.orderCode)
+      orders.filter((o) => o && o.orderCode && o.orderCode !== DEMO_SAMPLE_ORDER_CODE)
     );
-  },
-
-  loadReviews(productId: string): ProductReview[] {
-    const map = readStorage<Record<string, ProductReview[]>>(KEYS.REVIEWS, {});
-    return map[productId] ?? INITIAL_REVIEWS;
   },
 
   loadStockAlerts(): string[] {

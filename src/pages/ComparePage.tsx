@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Check,
@@ -16,7 +15,6 @@ import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { Product } from '../types/store';
-import { UI_EASE } from '../utils/motionHelpers';
 import { computeCompareWinners, formatToman, toPersianDigits } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 
@@ -38,21 +36,17 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: UI_EASE }}
-      className="bg-white rounded-xl border border-[#E4E8EE] p-4 space-y-3 relative card-lift"
+    <div
+      className="ui-enter bg-white rounded-xl border border-[#E4E8EE] p-4 space-y-3 relative card-lift"
     >
-      <motion.button
+      <button
         type="button"
-        whileTap={{ scale: 0.88 }}
         onClick={() => onRemove(product.id)}
         aria-label={`حذف ${product.nameFa}`}
-        className="absolute top-2.5 left-2.5 w-7 h-7 rounded-lg bg-[#F1F3F6] hover:bg-[#FEF3F2] text-[#4A5464] hover:text-[#B42318] flex items-center justify-center transition-colors z-10"
+        className="btn-tap absolute top-2.5 left-2.5 w-7 h-7 rounded-lg bg-[#F1F3F6] hover:bg-[#FEF3F2] text-[#4A5464] hover:text-[#B42318] flex items-center justify-center z-10"
       >
         <X className="w-3.5 h-3.5" strokeWidth={1.5} />
-      </motion.button>
+      </button>
       <div className="aspect-[4/3] rounded-lg bg-[#F3F5F8] overflow-hidden">
         <SmartImage
           src={product.image}
@@ -76,50 +70,33 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
           {formatToman(product.price)} تومان
         </span>
       </div>
-      <motion.button
+      <button
         type="button"
-        whileTap={{ scale: 0.96 }}
         disabled={!product.inStock}
         data-added={recentlyAdded ? 'true' : undefined}
         onClick={() => {
           onAddToCart(product);
           triggerAdded();
         }}
-        className={`w-full h-9 rounded-lg disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+        className={`btn-tap w-full h-9 rounded-lg disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 ${
           recentlyAdded
             ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
             : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
         }`}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {recentlyAdded ? (
-            <motion.span
-              key="added"
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={{ duration: 0.16, ease: UI_EASE }}
-              className="inline-flex items-center gap-1.5"
-            >
-              <Check className="w-3.5 h-3.5" strokeWidth={2} />
-              <span>اضافه شد</span>
-            </motion.span>
-          ) : (
-            <motion.span
-              key="add"
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={{ duration: 0.14, ease: UI_EASE }}
-              className="inline-flex items-center gap-1.5"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>{product.inStock ? 'افزودن به سبد' : 'ناموجود'}</span>
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </motion.button>
-    </motion.div>
+        {recentlyAdded ? (
+          <span key="added" className="ui-pop inline-flex items-center gap-1.5">
+            <Check className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>اضافه شد</span>
+          </span>
+        ) : (
+          <span key="add" className="inline-flex items-center gap-1.5">
+            <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>{product.inStock ? 'افزودن به سبد' : 'ناموجود'}</span>
+          </span>
+        )}
+      </button>
+    </div>
   );
 };
 

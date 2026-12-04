@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Award,
@@ -35,7 +34,7 @@ import {
 import { storeApi } from '../lib/authApi';
 import type { BlogPostItem, BrandId, CategoryId } from '../types/store';
 import { resolveHomeSlidesForStorefront } from '../utils/homeSlider';
-import { UI_EASE } from '../utils/motionHelpers';
+import { optimizeImageUrl } from '../utils/imageOptimize';
 import {
   extractAvailableBrands,
   filterAndSortProducts,
@@ -122,10 +121,10 @@ export const HomePage: React.FC = () => {
       for (const slide of promoSlides.slice(1)) {
         if (slide.image) {
           const img = new Image();
-          img.src = slide.image;
+          img.src = optimizeImageUrl(slide.image, { width: 480 });
         }
       }
-    }, 1800);
+    }, 3000);
     return () => window.clearTimeout(timer);
   }, [promoSlides]);
 
@@ -238,12 +237,9 @@ export const HomePage: React.FC = () => {
           >
             <div className="flex flex-row items-center justify-between gap-3 px-3.5 py-3 min-h-[144px] sm:min-h-[188px] sm:px-6 sm:py-5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8 lg:p-12">
               <div className="flex-1 min-w-0 lg:col-span-7 space-y-2 sm:space-y-3.5 lg:space-y-5 z-10">
-                <motion.div
+                <div
                   key={currentSlide.id}
-                  initial={hasInteractedWithSlider ? { opacity: 0.01, y: 6 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.28, ease: UI_EASE }}
-                  className="space-y-1.5 sm:space-y-3 lg:space-y-5"
+                  className={`${hasInteractedWithSlider ? 'ui-enter ' : ''}space-y-1.5 sm:space-y-3 lg:space-y-5`}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     {currentSlide.badge && (
@@ -286,16 +282,15 @@ export const HomePage: React.FC = () => {
                       <span>{currentSlide.secondaryLabel}</span>
                     </a>
                   </div>
-                </motion.div>
+                </div>
               </div>
 
               <div className="w-[104px] sm:w-[164px] lg:w-full lg:col-span-5 shrink-0 flex flex-col items-center lg:items-end">
-                <motion.div
+                <div
                   key={`${currentSlide.id}-card`}
-                  initial={hasInteractedWithSlider ? { opacity: 0.01, scale: 0.97 } : false}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.28, ease: UI_EASE }}
-                  className="relative w-[104px] sm:w-[164px] lg:w-full lg:max-w-[440px] rounded-xl overflow-hidden bg-[#1B212C] border border-white/10"
+                  className={`${
+                    hasInteractedWithSlider ? 'ui-pop ' : ''
+                  }relative w-[104px] sm:w-[164px] lg:w-full lg:max-w-[440px] rounded-xl overflow-hidden bg-[#1B212C] border border-white/10`}
                 >
                   <a
                     href={buildHref(currentSlide.ctaHref)}
@@ -308,10 +303,10 @@ export const HomePage: React.FC = () => {
                       alt={currentSlide.title}
                       loading="eager"
                       fetchPriority="high"
-                      optimizeWidth={880}
+                      optimizeWidth={640}
                       sizes="(max-width: 640px) 104px, (max-width: 1024px) 164px, 440px"
-                      width={880}
-                      height={660}
+                      width={640}
+                      height={480}
                       containerClassName={
                         currentSlide.image.includes('dkstatics-public.digikala.com')
                           ? 'w-full h-full bg-white'
@@ -339,7 +334,7 @@ export const HomePage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                </motion.div>
+                </div>
               </div>
             </div>
 
@@ -347,32 +342,30 @@ export const HomePage: React.FC = () => {
             {promoSlides.length > 1 && (
               <div className="px-3.5 py-1.5 sm:px-6 sm:py-2.5 lg:px-12 lg:py-3 border-t border-white/10 bg-[#0F131A]/75 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <motion.button
+                  <button
                     type="button"
-                    whileTap={{ scale: 0.92 }}
                     data-testid="promo-slider-prev"
                     onClick={() => {
                       setHasInteractedWithSlider(true);
                       setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
                     }}
                     aria-label="اسلاید قبلی"
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white flex items-center justify-center transition-colors"
+                    className="btn-tap w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white flex items-center justify-center"
                   >
                     <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.6} />
-                  </motion.button>
-                  <motion.button
+                  </button>
+                  <button
                     type="button"
-                    whileTap={{ scale: 0.92 }}
                     data-testid="promo-slider-next"
                     onClick={() => {
                       setHasInteractedWithSlider(true);
                       setActiveSlide((prev) => (prev + 1) % promoSlides.length);
                     }}
                     aria-label="اسلاید بعدی"
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white flex items-center justify-center transition-colors"
+                    className="btn-tap w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-white flex items-center justify-center"
                   >
                     <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.6} />
-                  </motion.button>
+                  </button>
                   <span
                     dir="ltr"
                     data-testid="promo-slider-counter"
@@ -395,10 +388,10 @@ export const HomePage: React.FC = () => {
                       className="group h-6 min-w-[20px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     >
                       <span
-                        className={`h-1.5 rounded-full transition-all duration-200 ${
+                        className={`w-5 sm:w-6 h-1.5 rounded-full bg-white origin-center transition-[transform,opacity] duration-200 ${
                           idx === safeSlideIndex
-                            ? 'w-5 sm:w-6 bg-white opacity-100'
-                            : 'w-1.5 bg-white opacity-40 group-hover:opacity-70'
+                            ? 'scale-x-100 opacity-100'
+                            : 'scale-x-[0.3] opacity-40 group-hover:opacity-70'
                         }`}
                       />
                     </button>
@@ -408,14 +401,10 @@ export const HomePage: React.FC = () => {
             )}
 
             {!sliderPaused && promoSlides.length > 1 && (
-              <motion.div
+              <div
                 key={`slide-progress-${safeSlideIndex}`}
                 aria-hidden="true"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 6, ease: 'linear' }}
-                style={{ transformOrigin: 'right center' }}
-                className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#60A5FA]/70"
+                className="slide-progress absolute bottom-0 left-0 right-0 h-[2px] bg-[#60A5FA]/70"
               />
             )}
           </div>
@@ -776,11 +765,7 @@ export const HomePage: React.FC = () => {
               }`}
             >
               {popularBrand === 'ALL' && (
-                <motion.span
-                  layoutId="home-brand-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full md:rounded-lg bg-[#1453D6]"
-                />
+                <span className="absolute inset-0 rounded-full md:rounded-lg bg-[#1453D6]" />
               )}
               <span className="relative z-10">همه برندها</span>
             </button>
@@ -799,11 +784,7 @@ export const HomePage: React.FC = () => {
                   }`}
                 >
                   {active && (
-                    <motion.span
-                      layoutId="home-brand-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full md:rounded-lg bg-[#1453D6]"
-                    />
+                    <span className="absolute inset-0 rounded-full md:rounded-lg bg-[#1453D6]" />
                   )}
                   <span className="relative z-10">
                     {bObj?.labelFa ? `${bObj.labelFa} (${bName})` : bName}
@@ -836,7 +817,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Anker GaN Accessories Promo Banner */}
-      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
+      <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div className="rounded-2xl bg-white border border-[#E4E8EE] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-6 p-4 sm:p-8 lg:p-10 space-y-2.5 sm:space-y-4 flex flex-col justify-center">
             <div className="self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-[11px] sm:text-xs font-medium">
@@ -872,8 +853,8 @@ export const HomePage: React.FC = () => {
             <SmartImage
               src={STORE_ASSETS.ankerCharger}
               alt="شارژر و پاوربانک انکر سری GaN"
-              optimizeWidth={720}
-              sizes="(max-width: 1024px) 92vw, 680px"
+              optimizeWidth={640}
+              sizes="(max-width: 1024px) 92vw, 640px"
               className="w-full h-full object-cover"
             />
           </div>
@@ -881,7 +862,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Installments, Trade-In & Comparison Services Banner */}
-      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
+      <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div className="rounded-2xl bg-[#F1F3F6] border border-[#E4E8EE] p-4 sm:p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
           <div className="space-y-1.5 sm:space-y-2 max-w-2xl">
             <p className="text-[11px] sm:text-xs font-medium text-[#1453D6]">
@@ -916,7 +897,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Why Amir Mobile (Horizontal Scroll on Mobile) */}
-      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
+      <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
           <div className="w-[258px] shrink-0 snap-start md:w-auto bg-white rounded-xl border border-[#E4E8EE] p-4 sm:p-6 space-y-2 sm:space-y-2.5">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#F1F3F6] text-[#4A5464] flex items-center justify-center">
@@ -954,7 +935,7 @@ export const HomePage: React.FC = () => {
       <RecentlyViewedHomeStrip />
 
       {/* Tech Magazine Articles (Horizontal Scroll on Mobile) */}
-      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
+      <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E]">مجله تخصصی موبایل امیر</h2>
@@ -1042,7 +1023,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Customer Testimonials (Horizontal Scroll on Mobile) */}
-      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
+      <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
         <div>
           <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E]">تجربه خرید مشتریان ما</h2>
           <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] mt-1">
@@ -1089,7 +1070,7 @@ const RecentlyViewedHomeStrip: React.FC = () => {
   if (recentProducts.length === 0) return null;
 
   return (
-    <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-5">
+    <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-5">
       <div className="flex items-end justify-between gap-4">
         <div>
           <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E]">بازدیدهای اخیر شما</h2>

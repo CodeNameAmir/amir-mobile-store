@@ -185,6 +185,18 @@ export function createAdminPhaseRouter(deps: {
     return unique;
   };
 
+  const sanitizeAdminUserRow = (row: Record<string, unknown> | null | undefined) => {
+    if (!row || typeof row !== 'object') return row;
+    const {
+      password_hash: _ph,
+      passwordHash: _phCamel,
+      otp_code_hash: _och,
+      active_session_ids: _asi,
+      ...safe
+    } = row;
+    return safe;
+  };
+
   // =========================================================================
   // 1. COUPONS & REDEMPTIONS (public.coupons + public.coupon_redemptions)
   // =========================================================================
@@ -951,12 +963,17 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
-      const patch = {
-        answer: String(b.answer || '').trim(),
-        is_published: Boolean(b.isPublished),
+      const nextPublished = b.isPublished ?? b.is_published ?? b.isApproved ?? b.is_approved;
+      const patch: Record<string, unknown> = {
         answered_by: req.authUser?.email || 'admin',
         answered_at: new Date().toISOString(),
       };
+      if (b.answer !== undefined) {
+        patch.answer = b.answer === null ? null : String(b.answer).trim();
+      }
+      if (nextPublished !== undefined) {
+        patch.is_published = Boolean(nextPublished);
+      }
       const { data, error } = await supabase
         .from('product_questions')
         .update(patch)
@@ -1549,17 +1566,29 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
-      const patch = {
-        name: String(b.name || '').trim(),
-        label_fa: String(b.labelFa || b.name || '').trim(),
-        slug: String(b.slug || '').trim().toLowerCase(),
-        logo_url: String(b.logoUrl || ''),
-        website_url: String(b.websiteUrl || ''),
-        sort_order: Number(b.sortOrder || 0),
-        is_featured: Boolean(b.isFeatured),
-        is_active: b.isActive !== false,
+      const patch: Record<string, unknown> = {
         updated_at: new Date().toISOString(),
       };
+      if (b.name !== undefined) patch.name = String(b.name || '').trim();
+      if (b.labelFa !== undefined || b.label_fa !== undefined) {
+        patch.label_fa = String(b.labelFa ?? b.label_fa ?? b.name ?? '').trim();
+      }
+      if (b.slug !== undefined) patch.slug = String(b.slug || '').trim().toLowerCase();
+      if (b.logoUrl !== undefined || b.logo_url !== undefined) {
+        patch.logo_url = String(b.logoUrl ?? b.logo_url ?? '');
+      }
+      if (b.websiteUrl !== undefined || b.website_url !== undefined) {
+        patch.website_url = String(b.websiteUrl ?? b.website_url ?? '');
+      }
+      if (b.sortOrder !== undefined || b.sort_order !== undefined) {
+        patch.sort_order = Number(b.sortOrder ?? b.sort_order ?? 0);
+      }
+      if (b.isFeatured !== undefined || b.is_featured !== undefined) {
+        patch.is_featured = Boolean(b.isFeatured ?? b.is_featured);
+      }
+      if (b.isActive !== undefined || b.is_active !== undefined) {
+        patch.is_active = (b.isActive ?? b.is_active) !== false;
+      }
       const { data, error } = await supabase.from('brands').update(patch).eq('id', id).select('*').single();
       if (error) throw error;
       await logAction(req, 'brand.save', 'brand', id, patch);
@@ -1746,7 +1775,7 @@ export function createAdminPhaseRouter(deps: {
       });
 
       res.json({
-        customer: { ...userRow, roles: resolvedRoles },
+        customer: { ...sanitizeAdminUserRow(userRow), roles: resolvedRoles },
         roles: resolvedRoles,
       });
     } catch (err) {
@@ -1793,7 +1822,7 @@ export function createAdminPhaseRouter(deps: {
 
       const roles = await loadCustomerAssignedRoles(customerId);
       await logAction(req, 'customer.status_update', 'user', customerId, patch);
-      res.json({ customer: { ...updated, roles } });
+      res.json({ customer: { ...sanitizeAdminUserRow(updated), roles } });
     } catch (err) {
       next(err);
     }
@@ -1824,7 +1853,7 @@ export function createAdminPhaseRouter(deps: {
       }
 
       await logAction(req, 'customer.note_update', 'user', customerId, { internalNote });
-      res.json({ internalNote, customer: updated });
+      res.json({ internalNote, customer: sanitizeAdminUserRow(updated) });
     } catch (err) {
       next(err);
     }
@@ -1875,7 +1904,7 @@ export function createAdminPhaseRouter(deps: {
 
       res.json({
         customer: {
-          ...userRow,
+          ...sanitizeAdminUserRow(userRow),
           roles,
           orders_count: orders.length,
           total_spent: totalSpent,
@@ -1888,8 +1917,11 @@ export function createAdminPhaseRouter(deps: {
   });
 
   // =========================================================================
-  // 10. BACK-IN-STOCK NOTIFICATIONS (public.product_stock_notifications)
+  // 10. BACK-IN-STOCK NOTIFICATIONS (product_stock_notifications -> stock_alerts fallback)
   // =========================================================================
+  const isMissingTableError = (err: { code?: string } | null | undefined): boolean =>
+    Boolean(err && (err.code === '42P01' || err.code === 'PGRST205'));
+
   const listBackInStockHandler = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const search = String(req.query.search || '').trim().toLowerCase();
@@ -1905,14 +1937,30 @@ export function createAdminPhaseRouter(deps: {
       if (status) query = query.eq('status', status);
       if (productId) query = query.eq('product_id', productId);
 
-      const { data, error } = await query;
-      if (error) {
-        if (error.code === '42P01' || error.code === 'PGRST205') {
-          res.json({ subscriptions: [], total: 0, page, pageSize, totalPages: 1 });
-          return;
+      let { data, error } = await query;
+      if (error && isMissingTableError(error)) {
+        let fbQuery = supabase
+          .from('stock_alerts')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (productId) fbQuery = fbQuery.eq('product_id', productId);
+        if (status === 'pending') fbQuery = fbQuery.is('notified_at', null);
+        if (status === 'notified') fbQuery = fbQuery.not('notified_at', 'is', null);
+        const fbRes = await fbQuery;
+        if (fbRes.error) {
+          if (isMissingTableError(fbRes.error)) {
+            res.json({ subscriptions: [], total: 0, page, pageSize, totalPages: 1 });
+            return;
+          }
+          throw fbRes.error;
         }
-        throw error;
+        data = (fbRes.data || []).map((row) => ({
+          ...row,
+          status: row.notified_at ? 'notified' : 'pending',
+        }));
+        error = null;
       }
+      if (error) throw error;
 
       const rows = data || [];
       const pIds = Array.from(
@@ -1981,6 +2029,7 @@ export function createAdminPhaseRouter(deps: {
         b.customMessage || 'کالای مورد نظر شما هم‌اکنون در فروشگاه موبایل امیر موجود شده است.'
       ).trim();
 
+      let usingStockAlertsTable = false;
       let query = supabase.from('product_stock_notifications').select('*');
       if (subscriptionIds.length > 0) {
         query = query.in('id', subscriptionIds);
@@ -1989,7 +2038,21 @@ export function createAdminPhaseRouter(deps: {
         if (productId) query = query.eq('product_id', productId);
       }
 
-      const { data: targets, error } = await query;
+      let { data: targets, error } = await query;
+      if (error && isMissingTableError(error)) {
+        usingStockAlertsTable = true;
+        let fbQuery = supabase.from('stock_alerts').select('*');
+        if (subscriptionIds.length > 0) {
+          fbQuery = fbQuery.in('id', subscriptionIds);
+        } else {
+          fbQuery = fbQuery.is('notified_at', null);
+          if (productId) fbQuery = fbQuery.eq('product_id', productId);
+        }
+        const fbRes = await fbQuery;
+        if (fbRes.error) throw fbRes.error;
+        targets = fbRes.data;
+        error = null;
+      }
       if (error) throw error;
 
       const rows = targets || [];
@@ -2048,10 +2111,17 @@ export function createAdminPhaseRouter(deps: {
 
       if (notifiedIds.length > 0) {
         const nowIso = new Date().toISOString();
-        await supabase
-          .from('product_stock_notifications')
-          .update({ status: 'notified', notified_at: nowIso, updated_at: nowIso })
-          .in('id', notifiedIds);
+        if (usingStockAlertsTable) {
+          await supabase
+            .from('stock_alerts')
+            .update({ notified_at: nowIso })
+            .in('id', notifiedIds);
+        } else {
+          await supabase
+            .from('product_stock_notifications')
+            .update({ status: 'notified', notified_at: nowIso, updated_at: nowIso })
+            .in('id', notifiedIds);
+        }
       }
 
       await logAction(req, 'stock_notification.notify', 'product_stock_notification', notifiedIds.join(','), {
@@ -2097,7 +2167,12 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const { error } = await supabase.from('product_stock_notifications').delete().eq('id', id);
-      if (error) throw error;
+      if (error && isMissingTableError(error)) {
+        const fbRes = await supabase.from('stock_alerts').delete().eq('id', id);
+        if (fbRes.error) throw fbRes.error;
+      } else if (error) {
+        throw error;
+      }
       await logAction(req, 'stock_notification.delete', 'product_stock_notification', id);
       res.json({ deleted: true });
     } catch (err) {

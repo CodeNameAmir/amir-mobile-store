@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,7 +20,6 @@ import {
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import type { CheckoutFormData, PaymentMethod, Product, ShippingCarrier } from '../types/store';
-import { UI_EASE } from '../utils/motionHelpers';
 import {
   calculateCartSummary,
   calculateSnappPayPreview,
@@ -64,9 +62,8 @@ const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
           {formatToman(product.price)} تومان
         </p>
       </div>
-      <motion.button
+      <button
         type="button"
-        whileTap={{ scale: 0.94 }}
         disabled={!product.inStock}
         data-added={recentlyAdded ? 'true' : undefined}
         onClick={async () => {
@@ -75,38 +72,21 @@ const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
             triggerAdded();
           }
         }}
-        className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors shrink-0 min-w-[72px] inline-flex items-center justify-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
+        className={`btn-tap px-3 py-1.5 rounded-lg border text-xs font-medium shrink-0 min-w-[72px] inline-flex items-center justify-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
           recentlyAdded
             ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]'
             : 'bg-white border-[#E4E8EE] hover:bg-[#1453D6] hover:text-white hover:border-[#1453D6]'
         }`}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {recentlyAdded ? (
-            <motion.span
-              key="added"
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={{ duration: 0.15, ease: UI_EASE }}
-              className="inline-flex items-center gap-1"
-            >
-              <Check className="w-3.5 h-3.5" strokeWidth={2} />
-              <span>اضافه شد</span>
-            </motion.span>
-          ) : (
-            <motion.span
-              key="add"
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={{ duration: 0.14, ease: UI_EASE }}
-            >
-              افزودن
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </motion.button>
+        {recentlyAdded ? (
+          <span key="added" className="ui-pop inline-flex items-center gap-1">
+            <Check className="w-3.5 h-3.5" strokeWidth={2} />
+            <span>اضافه شد</span>
+          </span>
+        ) : (
+          <span key="add">افزودن</span>
+        )}
+      </button>
     </div>
   );
 };
@@ -374,18 +354,12 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   </span>
                 </div>
 
-                <AnimatePresence initial={false}>
-                  {cart.map((item) => (
-                    <motion.div
-                      key={item.key}
-                      layout
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, x: 24, scale: 0.98 }}
-                      transition={{ duration: 0.2, ease: UI_EASE }}
-                      data-testid={`cart-item-${item.slug}`}
-                      className="p-5 flex flex-col sm:flex-row sm:items-center gap-4"
-                    >
+                {cart.map((item) => (
+                  <div
+                    key={item.key}
+                    data-testid={`cart-item-${item.slug}`}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center gap-4"
+                  >
                       <div className="w-24 h-24 rounded-xl bg-[#F3F5F8] border border-[#E4E8EE] overflow-hidden shrink-0">
                         <SmartImage
                           src={item.image}
@@ -427,42 +401,31 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
                       <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
                         <div className="flex items-center gap-2 bg-[#F7F8FA] border border-[#E4E8EE] rounded-lg p-1">
-                          <motion.button
+                          <button
                             type="button"
-                            whileTap={{ scale: 0.9 }}
                             onClick={() => updateCartQty(item.key, -1)}
                             aria-label="کاهش تعداد"
-                            className="w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6] transition-colors"
+                            className="btn-tap w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6]"
                           >
                             <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          </motion.button>
+                          </button>
                           <span
                             data-testid={`cart-qty-${item.slug}`}
                             className="w-6 text-center text-xs font-semibold tabular-nums-fa overflow-hidden inline-flex items-center justify-center"
                           >
-                            <AnimatePresence mode="popLayout" initial={false}>
-                              <motion.span
-                                key={item.qty}
-                                initial={{ opacity: 0, y: -6 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: 6 }}
-                                transition={{ duration: 0.16, ease: UI_EASE }}
-                                className="inline-block"
-                              >
-                                {toPersianDigits(item.qty)}
-                              </motion.span>
-                            </AnimatePresence>
+                            <span key={item.qty} className="ui-pop inline-block">
+                              {toPersianDigits(item.qty)}
+                            </span>
                           </span>
-                          <motion.button
+                          <button
                             type="button"
-                            whileTap={{ scale: 0.9 }}
                             disabled={item.qty >= Math.max(item.qty, item.stockCount || 0)}
                             onClick={() => updateCartQty(item.key, 1)}
                             aria-label="افزایش تعداد"
-                            className="w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6] disabled:opacity-45 disabled:pointer-events-none transition-colors"
+                            className="btn-tap w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6] disabled:opacity-45 disabled:pointer-events-none"
                           >
                             <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          </motion.button>
+                          </button>
                         </div>
 
                         <div className="text-left">
@@ -470,20 +433,18 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                             {formatToman(item.unitPrice * item.qty)}{' '}
                             <span className="text-[11px] font-normal text-[#4A5464]">تومان</span>
                           </p>
-                          <motion.button
+                          <button
                             type="button"
-                            whileTap={{ scale: 0.94 }}
                             onClick={() => removeCartItem(item.key)}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#B42318] hover:underline mt-1"
+                            className="btn-tap inline-flex items-center gap-1 text-[11px] font-medium text-[#B42318] hover:underline mt-1"
                           >
                             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                             <span>حذف</span>
-                          </motion.button>
+                          </button>
                         </div>
                       </div>
-                    </motion.div>
+                    </div>
                   ))}
-                </AnimatePresence>
               </div>
 
               {crossSellProducts.length > 0 && (

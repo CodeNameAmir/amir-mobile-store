@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CATEGORY_ITEMS,
-  CORE_SEED_PRODUCTS,
   DEFAULT_BRANDS,
   hydrateOrderImages,
   hydrateProduct,
@@ -832,33 +831,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setAuthLoading(false);
       });
 
-    Promise.all([
-      storeApi.getProducts().catch(() => null),
-      storeApi.getCategories().catch(() => null),
-      storeApi.getBrands().catch(() => null),
-      storeApi.getStoreConfig().catch(() => null),
-    ]).then(([fetchedProducts, fetchedCats, fetchedBrands, fetchedConfig]) => {
+    const shouldDeferFullCatalog =
+      initialParsed.route.page === 'catalog' || initialParsed.route.page === 'product';
+
+    const applyProductFetchResult = (fetchedProducts: Product[] | null) => {
       if (!active) return;
       if (Array.isArray(fetchedProducts)) {
         setProducts(fetchedProducts.map(hydrateProduct));
       } else {
         // Offline / unreachable backend fallback only after the live request actually fails
-        setProducts((prev) => (prev.length > 0 ? prev : CORE_SEED_PRODUCTS));
         void import('../data/seedFallback')
           .then((m) => m.loadFallbackSeedProducts())
           .then((fullFallback) => {
             if (!active) return;
-            setProducts((prev) => (prev.length <= CORE_SEED_PRODUCTS.length ? fullFallback : prev));
+            setProducts((prev) => (prev.length > 0 ? prev : fullFallback));
           })
           .catch(() => undefined);
       }
+      setProductsLoading(false);
+    };
+
+    Promise.all([
+      storeApi.getCategories().catch(() => null),
+      storeApi.getBrands().catch(() => null),
+      storeApi.getStoreConfig().catch(() => null),
+    ]).then(([fetchedCats, fetchedBrands, fetchedConfig]) => {
+      if (!active) return;
       if (Array.isArray(fetchedCats) && fetchedCats.length > 0) {
         setCategories(fetchedCats);
       }
       if (Array.isArray(fetchedBrands) && fetchedBrands.length > 0) {
         setBrands(fetchedBrands);
       }
-      setProductsLoading(false);
       if (fetchedConfig) {
         if (Array.isArray(fetchedConfig.coupons)) {
           setCouponRules(fetchedConfig.coupons);
@@ -871,6 +875,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       }
     });
+
+    let deferredProductsTimer: number | null = null;
+    if (shouldDeferFullCatalog) {
+      deferredProductsTimer = window.setTimeout(() => {
+        if (!active) return;
+        storeApi
+          .getProducts()
+          .catch(() => null)
+          .then(applyProductFetchResult);
+      }, 900);
+    } else {
+      storeApi
+        .getProducts()
+        .catch(() => null)
+        .then(applyProductFetchResult);
+    }
 
     let lastProductRefreshAt = Date.now();
     let lastMetaRefreshAt = Date.now();
@@ -915,6 +935,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     return () => {
       active = false;
+      if (deferredProductsTimer !== null) {
+        window.clearTimeout(deferredProductsTimer);
+      }
       window.clearInterval(notifInterval);
       document.removeEventListener('visibilitychange', handleLiveStockSync);
       window.removeEventListener('focus', handleLiveStockSync);
@@ -922,6 +945,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [
     hydrateAuthenticatedSession,
+    initialParsed.route.page,
     refreshCatalogMetadata,
     refreshHomeSlides,
     refreshNotifications,
