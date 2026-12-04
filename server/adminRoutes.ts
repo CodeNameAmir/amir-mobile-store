@@ -5,6 +5,9 @@ import {
   type AuthStorageAdapter,
   type StoredUserRecord,
 } from './authStore.ts';
+import type { NotificationDispatcher } from './notificationService.ts';
+import { getResendProviderStatus } from './resendService.ts';
+import { getSmsProviderStatus } from './smsService.ts';
 import {
   DEFAULT_DEV_HOME_SLIDES,
   normalizeHomeSlideInput,
@@ -17,6 +20,7 @@ import {
   type CategoryDTO,
   type CustomSpecItemDTO,
   type HomeHeroSlideDTO,
+  type NotificationChannel,
   type ProductCategory,
   type ProductDTO,
   type ProductVariantDTO,
@@ -46,6 +50,7 @@ export interface AdminRouterOptions {
     variantId?: string | null;
     stockCount: number;
   }) => Promise<void> | void;
+  notifier?: NotificationDispatcher;
 }
 
 export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRouterOptions) {
@@ -353,6 +358,32 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         ).catch(() => undefined);
       }
 
+      if (updated.price < existing.price) {
+        void options?.notifier
+          ?.notifyPriceDrop({
+            product: updated,
+            previousPrice: existing.price,
+            newPrice: updated.price,
+          })
+          .catch(() => undefined);
+      }
+
+      if (body.notifyDiscount === true) {
+        const discountPct = Number(updated.discountPercent ?? 0);
+        const pctLabel =
+          discountPct > 0
+            ? `${new Intl.NumberFormat('fa-IR').format(discountPct)}٪ تخفیف ویژه`
+            : 'پیشنهاد ویژه';
+        void options?.notifier
+          ?.notifySpecialDiscount({
+            title: `${pctLabel} برای «${updated.nameFa}»`,
+            message: `محصول «${updated.nameFa}» با قیمت جدید ${new Intl.NumberFormat('fa-IR').format(updated.price)} تومان در طرح تخفیف ویژه قرار گرفت.`,
+            discountLabel: pctLabel,
+            product: updated,
+          })
+          .catch(() => undefined);
+      }
+
       res.json({ product: updated });
     } catch (err) {
       next(err);
@@ -529,6 +560,16 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         }),
       });
 
+      if (existing.status !== updated.status) {
+        void options?.notifier
+          ?.notifyOrderStatusChanged({
+            order: updated,
+            previousStatus: existing.status,
+            adminNote,
+          })
+          .catch(() => undefined);
+      }
+
       res.json({ order: updated });
     } catch (err) {
       next(err);
@@ -556,18 +597,18 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
     }
   });
 
-  // router.get('/customers/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
-  //   try {
-  //     const result = await storage.getCustomerByIdWithOrders(String(req.params.id || ''));
-  //     if (!result) {
-  //       res.status(404).json({ error: 'کاربر یافت نشد.' });
-  //       return;
-  //     }
-  //     res.json(result);
-  //   } catch (err) {
-  //     next(err);
-  //   }
-  // });
+  router.get('/customers/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const result = await storage.getCustomerByIdWithOrders(String(req.params.id || ''));
+      if (!result) {
+        res.status(404).json({ error: 'کاربر یافت نشد.' });
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   router.get('/audit-logs', async (req: AdminAuthenticatedRequest, res: Response, next) => {
     try {
@@ -741,15 +782,14 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
   // ============================================================================
   // V3 Enterprise Schema Admin APIs: Roles, Warranties, Attributes, Variants, Warehouses & Stock Ledger
   // ============================================================================
-  
-  // router.get('/roles', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
-  //   try {
-  //     const roles = await storage.listRoles();
-  //     res.json({ roles });
-  //   } catch (err) {
-  //     next(err);
-  //   }
-  // });
+  router.get('/roles', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const roles = await storage.listRoles();
+      res.json({ roles });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // Warranties
   router.get('/warranties', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
@@ -1030,6 +1070,18 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         isPublished: typeof body.isPublished === 'boolean' ? body.isPublished : existing.isPublished,
       };
       const saved = await storage.upsertProductVariant(merged);
+      if (saved.priceToman < existing.priceToman) {
+        const parentProduct = await storage.findProductByIdOrSlug(saved.productId).catch(() => null);
+        if (parentProduct) {
+          void options?.notifier
+            ?.notifyPriceDrop({
+              product: parentProduct,
+              previousPrice: existing.priceToman,
+              newPrice: saved.priceToman,
+            })
+            .catch(() => undefined);
+        }
+      }
       res.json({ variant: saved });
     } catch (err) {
       next(err);
@@ -1287,6 +1339,17 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
           isApproved: updated.isApproved,
         }),
       });
+
+      if (product && updated.userId && updated.isApproved !== existing.isApproved) {
+        void options?.notifier
+          ?.notifyReviewEvent({
+            event: updated.isApproved ? 'approved' : 'rejected',
+            review: updated,
+            product,
+          })
+          .catch(() => undefined);
+      }
+
       res.json({
         review: updated,
         productRating: product
@@ -1321,6 +1384,218 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         details: sanitizeAuditDetails({ productId: existing.productId }),
       });
       res.json({ ok: true, id: reviewId });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Product Q&A Moderation & Answer
+  router.get('/questions', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const productId =
+        typeof req.query.productId === 'string' && req.query.productId.trim()
+          ? req.query.productId.trim()
+          : undefined;
+      const unansweredOnly = req.query.unansweredOnly === 'true';
+      const questions = await storage.listAllProductQuestions({ productId, unansweredOnly });
+      res.json({ questions, total: questions.length });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch('/questions/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const questionId = String(req.params.id || '').trim();
+      if (!questionId) {
+        res.status(400).json({ error: 'شناسه پرسش معتبر نیست.' });
+        return;
+      }
+      const answer =
+        req.body?.answer !== undefined
+          ? req.body.answer
+            ? String(req.body.answer).trim()
+            : null
+          : undefined;
+      const isApproved =
+        typeof req.body?.isApproved === 'boolean'
+          ? req.body.isApproved
+          : typeof req.body?.isPublished === 'boolean'
+          ? req.body.isPublished
+          : undefined;
+      const updated = await storage.answerProductQuestion(questionId, {
+        ...(answer !== undefined ? { answer } : {}),
+        ...(isApproved !== undefined ? { isApproved } : {}),
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'پرسش مورد نظر یافت نشد.' });
+        return;
+      }
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'question.answer',
+        entityType: 'product_question',
+        entityId: updated.id,
+        details: sanitizeAuditDetails({
+          productId: updated.productId,
+          hasAnswer: Boolean(updated.answer),
+          isApproved: updated.isApproved,
+        }),
+      });
+
+      if (answer && updated.answer) {
+        const product = await storage.findProductByIdOrSlug(updated.productId).catch(() => null);
+        void options?.notifier
+          ?.notifyQuestionAnswered({
+            question: updated,
+            product,
+          })
+          .catch(() => undefined);
+      }
+
+      res.json({ question: updated });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Group Broadcasts, Special Discounts & Delivery Logs
+  router.get('/notifications/logs', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const channelParam = typeof req.query.channel === 'string' ? req.query.channel.trim() : '';
+      const validChannels: NotificationChannel[] = ['in_site', 'email', 'sms', 'push'];
+      const channel = validChannels.includes(channelParam as NotificationChannel)
+        ? (channelParam as NotificationChannel)
+        : undefined;
+      const limit = Math.min(200, Math.max(1, Math.floor(Number(req.query.limit || 60))));
+      const logs = await storage.listDeliveryLogs({ channel, limit });
+      res.json({
+        logs,
+        providerStatus: {
+          email: getResendProviderStatus(),
+          sms: getSmsProviderStatus(),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/notifications/broadcast', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      if (!options?.notifier) {
+        res.status(503).json({ error: 'سرویس ارسال اعلان در دسترس نیست.' });
+        return;
+      }
+      const body = req.body || {};
+      const title = String(body.title || '').trim();
+      const message = String(body.message || '').trim();
+      const link = body.link ? String(body.link).trim() : null;
+      const rawAudience = String(body.audience || 'all').trim();
+      const audience: 'all' | 'with_orders' | 'newsletter' | 'selected' =
+        rawAudience === 'with_orders' || rawAudience === 'newsletter' || rawAudience === 'selected'
+          ? rawAudience
+          : 'all';
+      const userIds = Array.isArray(body.userIds) ? body.userIds.map(String) : undefined;
+      const validChannels: NotificationChannel[] = ['in_site', 'email', 'sms', 'push'];
+      const rawChannels = Array.isArray(body.channels)
+        ? (body.channels as unknown[])
+            .map(String)
+            .filter((c: string): c is NotificationChannel => validChannels.includes(c as NotificationChannel))
+        : (['in_site'] as NotificationChannel[]);
+      const channels: NotificationChannel[] = rawChannels.length > 0 ? rawChannels : ['in_site'];
+
+      if (title.length < 3 || message.length < 5) {
+        res.status(400).json({ error: 'عنوان (حداقل ۳ کاراکتر) و متن پیام (حداقل ۵ کاراکتر) الزامی است.' });
+        return;
+      }
+
+      const result = await options.notifier.sendGroupBroadcast({
+        audience,
+        userIds,
+        channels,
+        title,
+        message,
+        link,
+      });
+
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'notifications.broadcast',
+        entityType: 'broadcast',
+        entityId: result.broadcastId,
+        details: sanitizeAuditDetails({
+          audience,
+          channels,
+          recipientsCount: result.recipientsCount,
+          title,
+        }),
+      });
+
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/notifications/special-discount', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      if (!options?.notifier) {
+        res.status(503).json({ error: 'سرویس ارسال اعلان در دسترس نیست.' });
+        return;
+      }
+      const body = req.body || {};
+      const title = String(body.title || '').trim();
+      const message = String(body.message || '').trim();
+      const couponCode = body.couponCode ? String(body.couponCode).trim().toUpperCase() : undefined;
+      const discountLabel = body.discountLabel ? String(body.discountLabel).trim() : undefined;
+      const productId = body.productId ? String(body.productId).trim() : '';
+      const product = productId ? await storage.findProductByIdOrSlug(productId).catch(() => null) : null;
+      const validChannels: NotificationChannel[] = ['in_site', 'email', 'sms', 'push'];
+      const rawChannels = Array.isArray(body.channels)
+        ? (body.channels as unknown[])
+            .map(String)
+            .filter((c: string): c is NotificationChannel => validChannels.includes(c as NotificationChannel))
+        : undefined;
+      const rawAudience = String(body.audience || 'all').trim();
+      const audience: 'all' | 'with_orders' | 'newsletter' =
+        rawAudience === 'with_orders' || rawAudience === 'newsletter' ? rawAudience : 'all';
+
+      if (title.length < 3 || message.length < 5) {
+        res.status(400).json({ error: 'عنوان و متن اطلاع‌رسانی تخفیف ویژه الزامی است.' });
+        return;
+      }
+
+      const result = await options.notifier.notifySpecialDiscount({
+        title,
+        message,
+        couponCode,
+        discountLabel,
+        product,
+        channels: rawChannels && rawChannels.length > 0 ? rawChannels : undefined,
+        audience,
+      });
+
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'notifications.special_discount',
+        entityType: 'broadcast',
+        entityId: result.broadcastId,
+        details: sanitizeAuditDetails({
+          title,
+          couponCode,
+          productId: product?.id,
+          recipientsCount: result.recipientsCount,
+        }),
+      });
+
+      res.status(201).json(result);
     } catch (err) {
       next(err);
     }

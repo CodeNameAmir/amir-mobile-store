@@ -199,3 +199,54 @@ export function buildBackInStockEmailContent(params: {
   return { subject, html };
 }
 
+export function buildGeneralNotificationEmailContent(params: {
+  recipientName?: string;
+  subject: string;
+  heading: string;
+  body: string;
+  highlightLabel?: string;
+  highlightValue?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  tone?: 'info' | 'success' | 'danger' | 'warning';
+}): { subject: string; html: string } {
+  const safeName = params.recipientName ? escapeHtml(params.recipientName) : 'کاربر گرامی';
+  const safeHeading = escapeHtml(params.heading);
+  const safeBody = escapeHtml(params.body).replace(/\n/g, '<br/>');
+  const boxColors: Record<'info' | 'success' | 'danger' | 'warning', { bg: string; border: string; text: string }> = {
+    info: { bg: '#eff4ff', border: '#bfdbfe', text: '#004ac6' },
+    success: { bg: '#ecfdf5', border: '#a7f3d0', text: '#047857' },
+    danger: { bg: '#fef2f2', border: '#fecaca', text: '#b91c1c' },
+    warning: { bg: '#fffbeb', border: '#fde68a', text: '#b45309' },
+  };
+  const palette = boxColors[params.tone || 'info'];
+
+  const highlightHtml =
+    params.highlightLabel && params.highlightValue
+      ? `<div style="margin:16px 0;padding:14px 16px;background-color:${palette.bg};border:1px solid ${palette.border};border-radius:12px;">
+           <div style="font-size:12px;color:#434655;margin-bottom:4px;">${escapeHtml(params.highlightLabel)}</div>
+           <div style="font-size:16px;font-weight:bold;color:${palette.text};">${escapeHtml(params.highlightValue)}</div>
+         </div>`
+      : '';
+
+  const ctaHtml =
+    params.ctaUrl && params.ctaLabel
+      ? `<div style="text-align:center;margin:20px 0 8px 0;">
+           <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;padding:11px 24px;background-color:#1453d6;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:13px;">
+             ${escapeHtml(params.ctaLabel)}
+           </a>
+         </div>`
+      : '';
+
+  const html = wrapEmailLayout(
+    params.subject,
+    `
+      <p style="margin:0 0 12px 0;font-weight:bold;font-size:16px;color:#0b1c30;">${safeHeading}</p>
+      <p style="margin:0 0 10px 0;color:#434655;">سلام ${safeName}،</p>
+      <p style="margin:0 0 14px 0;color:#434655;">${safeBody}</p>
+      ${highlightHtml}
+      ${ctaHtml}
+    `
+  );
+  return { subject: params.subject, html };
+}

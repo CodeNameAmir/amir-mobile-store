@@ -421,13 +421,91 @@ export interface StockAlertItem {
   createdAt: string;
 }
 
+export type NotificationChannel = 'in_site' | 'email' | 'sms' | 'push';
+
+export type NotificationCategory =
+  | 'ordersAndPayments'
+  | 'priceAndStock'
+  | 'specialDiscounts'
+  | 'reviewsAndQuestions'
+  | 'broadcasts';
+
+export type NotificationEventType =
+  | 'order_placed'
+  | 'payment_success'
+  | 'payment_failed'
+  | 'order_status_changed'
+  | 'order_shipped'
+  | 'order_delivered'
+  | 'price_drop'
+  | 'back_in_stock'
+  | 'stock_alert'
+  | 'special_discount'
+  | 'review_submitted'
+  | 'review_approved'
+  | 'question_answered'
+  | 'ticket_reply'
+  | 'broadcast'
+  | 'order_update'
+  | 'system';
+
+export interface NotificationPreferences {
+  channels: {
+    inSite: boolean;
+    email: boolean;
+    sms: boolean;
+    push: boolean;
+  };
+  categories: {
+    ordersAndPayments: boolean;
+    priceAndStock: boolean;
+    specialDiscounts: boolean;
+    reviewsAndQuestions: boolean;
+    broadcasts: boolean;
+  };
+  updatedAt?: string;
+}
+
+export interface PriceAlertItem {
+  id: string;
+  userId?: string | null;
+  email: string;
+  phone?: string | null;
+  productId: string;
+  targetPriceToman?: number | null;
+  notifiedAt?: string | null;
+  createdAt: string;
+}
+
+export interface NotificationDeliveryLogItem {
+  id: string;
+  userId?: string | null;
+  recipientEmail?: string | null;
+  recipientPhone?: string | null;
+  recipientName?: string | null;
+  channel: NotificationChannel;
+  type: NotificationEventType | string;
+  category: NotificationCategory;
+  title: string;
+  message: string;
+  status: 'sent' | 'sandbox-preview' | 'skipped' | 'failed';
+  provider?: string | null;
+  externalId?: string | null;
+  errorMessage?: string | null;
+  broadcastId?: string | null;
+  createdAt: string;
+}
+
 export interface UserNotificationItem {
   id: string;
   userId: string;
-  type: 'back_in_stock' | 'order_update' | 'ticket_reply' | 'system' | string;
+  type: NotificationEventType | string;
+  category?: NotificationCategory;
   title: string;
   message: string;
   link?: string | null;
+  channels?: NotificationChannel[];
+  metadata?: Record<string, unknown>;
   isRead: boolean;
   createdAt: string;
 }

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  CreditCard,
   Lock,
   MapPin,
   MessageSquareText,
@@ -37,6 +38,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   const {
     lookupOrder,
     verifyGuestOrder,
+    processOrderPayment,
     cancelCustomerOrder,
     buildHref,
     handleLinkClick,
@@ -50,6 +52,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState<'success' | 'failed' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -592,6 +595,72 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
 
           <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-3 no-print">
             <h2 className="text-sm font-semibold text-[#11161E]">اقدامات بعدی</h2>
+
+            {order.status !== 'cancelled' &&
+              order.status !== 'expired' &&
+              order.paymentStatus !== 'paid' && (
+                <div
+                  data-testid="order-payment-gateway-card"
+                  className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-3"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#11161E]">
+                    <CreditCard className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                    <span>تکمیل پرداخت آنلاین شاپرک</span>
+                  </div>
+                  <p className="text-[11px] text-[#4A5464] leading-5">
+                    این سفارش در انتظار پرداخت است. می‌توانید نتیجه تراکنش درگاه را ثبت کنید تا تاییدیه و اعلان وضعیت ارسال شود.
+                  </p>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled={paymentBusy !== null}
+                      data-testid="confirm-payment-success-btn"
+                      onClick={async () => {
+                        setPaymentBusy('success');
+                        try {
+                          const updated = await processOrderPayment(order.orderCode, 'success');
+                          setOrder(updated);
+                        } catch (err) {
+                          showToast(
+                            err instanceof Error ? err.message : 'خطا در تایید پرداخت.',
+                            'error'
+                          );
+                        } finally {
+                          setPaymentBusy(null);
+                        }
+                      }}
+                      className="w-full h-10 rounded-lg bg-[#067647] hover:bg-[#05603A] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                    >
+                      {paymentBusy === 'success' ? 'در حال تایید...' : 'پرداخت موفق و تایید نهایی'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={paymentBusy !== null}
+                      data-testid="confirm-payment-failed-btn"
+                      onClick={async () => {
+                        setPaymentBusy('failed');
+                        try {
+                          const updated = await processOrderPayment(order.orderCode, 'failed', {
+                            reason: 'تراکنش در درگاه ناموفق بود یا توسط کاربر لغو شد.',
+                          });
+                          setOrder(updated);
+                        } catch (err) {
+                          showToast(
+                            err instanceof Error ? err.message : 'خطا در ثبت نتیجه پرداخت.',
+                            'error'
+                          );
+                        } finally {
+                          setPaymentBusy(null);
+                        }
+                      }}
+                      className="w-full h-9 rounded-lg bg-white hover:bg-[#FEF3F2] border border-[#E4E8EE] text-[#B42318] text-xs font-medium transition-colors"
+                    >
+                      {paymentBusy === 'failed' ? 'در حال ثبت...' : 'شبیه‌سازی پرداخت ناموفق'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
             <a
               href={buildHref(`/tracking/${order.orderCode}`)}
               onClick={(e) => handleLinkClick(e, `/tracking/${order.orderCode}`)}

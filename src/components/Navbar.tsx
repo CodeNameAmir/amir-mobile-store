@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Bell,
   Calculator,
+  CheckCheck,
   Clock,
   Layers,
   PackageSearch,
@@ -23,6 +25,7 @@ import type { CategoryId, Product } from '../types/store';
 import { UI_EASE } from '../utils/motionHelpers';
 import {
   buildSearchSuggestions,
+  formatPersianDate,
   formatToman,
   toPersianDigits,
 } from '../utils/storeLogic';
@@ -57,10 +60,16 @@ export const Navbar: React.FC = () => {
     storeSettings,
     user,
     filters,
+    notifications,
+    unreadNotificationCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
   } = useStore();
   const [searchValue, setSearchValue] = useState(filters.searchQuery || '');
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
+  const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
   const [cartPulsing, setCartPulsing] = useState(false);
   const [remoteSearchState, setRemoteSearchState] = useState<{
     query: string;
@@ -71,6 +80,25 @@ export const Navbar: React.FC = () => {
   const blurTimerRef = useRef<number | null>(null);
   const mobileBlurTimerRef = useRef<number | null>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const notifContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!notifPopoverOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(e.target as Node)) {
+        setNotifPopoverOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotifPopoverOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [notifPopoverOpen]);
 
   useEffect(() => {
     setSearchValue(filters.searchQuery || '');
@@ -595,6 +623,153 @@ export const Navbar: React.FC = () => {
               <PackageSearch className="w-4 h-4" strokeWidth={1.5} />
               پیگیری مرسوله
             </a>
+
+            {user && (
+              <div ref={notifContainerRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  data-testid="navbar-notifications-btn"
+                  aria-label="اعلان‌ها و پیام‌ها"
+                  aria-expanded={notifPopoverOpen}
+                  onClick={() => setNotifPopoverOpen((prev) => !prev)}
+                  className="relative inline-flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] transition-colors shrink-0"
+                >
+                  <Bell className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+                  {unreadNotificationCount > 0 && (
+                    <span
+                      data-testid="navbar-notifications-badge"
+                      className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1453D6] text-white text-[10px] font-semibold inline-flex items-center justify-center tabular-nums-fa"
+                    >
+                      {toPersianDigits(Math.min(unreadNotificationCount, 99))}
+                    </span>
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {notifPopoverOpen && (
+                    <motion.div
+                      data-testid="navbar-notifications-popover"
+                      initial={{ opacity: 0, y: -6, scale: 0.985 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -4, scale: 0.985 }}
+                      transition={{ duration: 0.16, ease: UI_EASE }}
+                      className="absolute top-11 md:top-12 left-0 w-80 sm:w-96 max-w-[calc(100vw-24px)] bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50"
+                    >
+                      <div className="px-4 py-3 bg-[#F7F8FA] border-b border-[#E4E8EE] flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#11161E] tabular-nums-fa">
+                          اعلان‌ها ({toPersianDigits(unreadNotificationCount)} خوانده‌نشده)
+                        </span>
+                        {unreadNotificationCount > 0 && (
+                          <button
+                            type="button"
+                            data-testid="popover-mark-all-read-btn"
+                            onClick={() => void markAllNotificationsRead()}
+                            className="text-[11px] font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                          >
+                            <CheckCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            <span>خواندن همه</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {notifications.length === 0 ? (
+                        <div className="p-6 text-center space-y-1">
+                          <p className="text-xs font-medium text-[#11161E]">صندوق اعلان‌ها خالی است</p>
+                          <p className="text-[11px] text-[#576071]">
+                            وضعیت سفارش‌ها، کاهش قیمت و پاسخ کارشناسان اینجا نمایش داده می‌شوند.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="max-h-80 overflow-y-auto divide-y divide-[#E4E8EE]">
+                          {notifications.slice(0, 6).map((notif) => {
+                            const safeLink =
+                              typeof notif.link === 'string' && notif.link.startsWith('/')
+                                ? notif.link
+                                : '/account?tab=notifications';
+                            return (
+                              <div
+                                key={notif.id}
+                                className={`p-3.5 space-y-1.5 transition-colors ${
+                                  notif.isRead ? 'bg-white' : 'bg-[#EEF3FC]/55'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (!notif.isRead) void markNotificationRead(notif.id);
+                                      setNotifPopoverOpen(false);
+                                      navigate(safeLink);
+                                    }}
+                                    className="flex-1 text-right space-y-1 min-w-0"
+                                  >
+                                    <div className="flex items-center gap-1.5">
+                                      {!notif.isRead && (
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#1453D6] shrink-0" />
+                                      )}
+                                      <p className="text-xs font-semibold text-[#11161E] truncate">
+                                        {notif.title}
+                                      </p>
+                                    </div>
+                                    <p className="text-[11px] text-[#4A5464] line-clamp-2 leading-5">
+                                      {notif.message}
+                                    </p>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`حذف اعلان ${notif.title}`}
+                                    onClick={() => void deleteNotification(notif.id)}
+                                    className="p-1 rounded text-[#576071] hover:text-[#B42318] shrink-0"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                                  </button>
+                                </div>
+                                <div className="flex items-center justify-between text-[10px] text-[#576071] tabular-nums-fa">
+                                  <span>{formatPersianDate(notif.createdAt)}</span>
+                                  {!notif.isRead && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void markNotificationRead(notif.id)}
+                                      className="text-[#1453D6] font-medium hover:underline"
+                                    >
+                                      خوانده شد
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <div className="p-2.5 bg-[#F7F8FA] border-t border-[#E4E8EE] flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          data-testid="popover-open-center-btn"
+                          onClick={() => {
+                            setNotifPopoverOpen(false);
+                            navigate('/account?tab=notifications');
+                          }}
+                          className="flex-1 h-8 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-medium transition-colors"
+                        >
+                          مرکز اعلان‌ها
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotifPopoverOpen(false);
+                            navigate('/account?tab=notifications&sub=preferences');
+                          }}
+                          className="h-8 px-3 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#1453D6] text-xs font-medium text-[#11161E] transition-colors"
+                        >
+                          تنظیمات
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            )}
 
             <a
               href={buildHref('/account')}

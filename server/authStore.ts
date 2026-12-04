@@ -18,6 +18,7 @@ import {
   DEFAULT_DEV_WAREHOUSE_STOCK,
   DEFAULT_DEV_WAREHOUSES,
   DEFAULT_DEV_WARRANTIES,
+  DEFAULT_NOTIFICATION_PREFERENCES,
   deriveProductAttributeValues,
   filterAndSortProducts,
   formatAttributeDisplayValue,
@@ -41,9 +42,14 @@ import {
   type CouponRuleDTO,
   type CustomSpecItemDTO,
   type HomeHeroSlideDTO,
+  type NotificationCategory,
+  type NotificationChannel,
+  type NotificationDeliveryLogDTO,
+  type NotificationPreferencesDTO,
   type OrderStatus,
   type PaymentMethodDTO,
   type PaymentStatus,
+  type PriceAlertDTO,
   type ProductAttributeValueDTO,
   type ProductCategory,
   type ProductColorDTO,
@@ -53,6 +59,7 @@ import {
   type ProductReviewDTO,
   type ProductSpecsDTO,
   type ProductVariantDTO,
+  type PushSubscriptionRecordDTO,
   type ShippingCarrierDTO,
   type StockAlertDTO,
   type StockMovementDTO,
@@ -283,6 +290,15 @@ export interface AuthStorageAdapter {
     status: OrderStatus,
     adminNote?: string
   ): Promise<StoredOrderRecord | null>;
+  updateOrderPayment(
+    orderCode: string,
+    patch: {
+      status: OrderStatus;
+      paymentStatus: PaymentStatus;
+      shaparakRef?: string;
+      adminNote?: string;
+    }
+  ): Promise<StoredOrderRecord | null>;
   listProducts(query?: ProductQueryParams): Promise<ProductDTO[]>;
   findProductByIdOrSlug(idOrSlug: string): Promise<ProductDTO | null>;
   createProduct(product: ProductDTO): Promise<ProductDTO>;
@@ -346,7 +362,59 @@ export interface AuthStorageAdapter {
   markNotificationRead(userId: string, notificationId: string): Promise<UserNotificationDTO | null>;
   markAllNotificationsRead(userId: string): Promise<number>;
   deleteUserNotification(userId: string, notificationId: string): Promise<boolean>;
+  deleteReadNotifications(userId: string): Promise<number>;
+  deleteAllNotifications(userId: string): Promise<number>;
+  getNotificationPreferences(userId: string): Promise<NotificationPreferencesDTO>;
+  saveNotificationPreferences(
+    userId: string,
+    prefs: NotificationPreferencesDTO
+  ): Promise<NotificationPreferencesDTO>;
+  listUserPriceAlerts(userId: string): Promise<PriceAlertDTO[]>;
+  subscribePriceAlert(input: {
+    userId?: string | null;
+    email: string;
+    phone?: string | null;
+    productId: string;
+    targetPriceToman?: number | null;
+  }): Promise<{ alert: PriceAlertDTO; alreadySubscribed: boolean }>;
+  removePriceAlertByProduct(params: {
+    userId?: string | null;
+    email?: string;
+    productId: string;
+  }): Promise<boolean>;
+  findPendingPriceAlerts(productId: string): Promise<PriceAlertDTO[]>;
+  markPriceAlertsNotified(alertIds: string[]): Promise<void>;
+  listWishlistSubscribers(productId: string): Promise<StoredUserRecord[]>;
+  listBroadcastRecipients(
+    audience: 'all' | 'with_orders' | 'newsletter' | 'selected',
+    userIds?: string[]
+  ): Promise<{
+    users: StoredUserRecord[];
+    newsletterContacts: Array<{ contact: string; type: 'email' | 'phone' }>;
+  }>;
+  saveUserPushSubscription(
+    userId: string,
+    sub: {
+      endpoint: string;
+      p256dh?: string | null;
+      auth?: string | null;
+      userAgent?: string | null;
+    }
+  ): Promise<PushSubscriptionRecordDTO>;
+  removeUserPushSubscription(userId: string, endpoint?: string): Promise<boolean>;
+  getUserPushSubscriptions(userId: string): Promise<PushSubscriptionRecordDTO[]>;
+  createDeliveryLog(
+    log: Omit<NotificationDeliveryLogDTO, 'id' | 'createdAt'>
+  ): Promise<NotificationDeliveryLogDTO>;
+  listDeliveryLogs(params?: {
+    channel?: NotificationChannel;
+    limit?: number;
+  }): Promise<NotificationDeliveryLogDTO[]>;
   listProductQuestions(productId: string, includeUnapproved?: boolean): Promise<ProductQuestionDTO[]>;
+  listAllProductQuestions(params?: {
+    productId?: string;
+    unansweredOnly?: boolean;
+  }): Promise<ProductQuestionDTO[]>;
   createProductQuestion(
     input: Omit<ProductQuestionDTO, 'id' | 'createdAt'>
   ): Promise<ProductQuestionDTO>;
@@ -2034,6 +2102,29 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         .select('*')
         .maybeSingle();
       if (error) throw new Error(`Supabase update order failed: ${error.message}`);
+      return data ? mapSupabaseOrderRow(data as Record<string, unknown>) : null;
+    },
+
+    async updateOrderPayment(orderCode: string, paymentPatch) {
+      const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+      const patch: Record<string, unknown> = {
+        status: paymentPatch.status,
+        payment_status: paymentPatch.paymentStatus,
+        updated_at: new Date().toISOString(),
+      };
+      if (paymentPatch.shaparakRef !== undefined) {
+        patch.shaparak_ref = paymentPatch.shaparakRef;
+      }
+      if (paymentPatch.adminNote !== undefined) {
+        patch.admin_note = paymentPatch.adminNote;
+      }
+      const { data, error } = await supabase
+        .from('orders')
+        .update(patch)
+        .eq('order_code', normalized)
+        .select('*')
+        .maybeSingle();
+      if (error) throw new Error(`Supabase update order payment failed: ${error.message}`);
       return data ? mapSupabaseOrderRow(data as Record<string, unknown>) : null;
     },
 
@@ -4212,15 +4303,23 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           .select('*')
           .eq('user_id', userId)
           .order('created_at', { ascending: false })
-          .limit(50);
+          .limit(80);
         if (!error && Array.isArray(data)) {
           return data.map((r: Record<string, unknown>) => ({
             id: String(r.id),
             userId: String(r.user_id),
             type: String(r.type || 'system'),
+            category: r.category ? (String(r.category) as NotificationCategory) : undefined,
             title: String(r.title || ''),
             message: String(r.message || ''),
             link: r.link ? String(r.link) : null,
+            channels: Array.isArray(r.channels)
+              ? (r.channels.map(String) as NotificationChannel[])
+              : ['in_site'],
+            metadata:
+              r.metadata && typeof r.metadata === 'object'
+                ? (r.metadata as Record<string, unknown>)
+                : undefined,
             isRead: r.is_read === true,
             createdAt: String(r.created_at || new Date().toISOString()),
           }));
@@ -4246,26 +4345,55 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
     async createUserNotification(input) {
       const nowIso = new Date().toISOString();
       try {
-        const { data, error } = await supabase
+        const payloadWithExtras: Record<string, unknown> = {
+          user_id: input.userId,
+          type: input.type,
+          title: input.title,
+          message: input.message,
+          link: input.link ?? null,
+          is_read: false,
+          ...(input.category ? { category: input.category } : {}),
+          ...(input.channels ? { channels: input.channels } : {}),
+          ...(input.metadata ? { metadata: input.metadata } : {}),
+        };
+        let { data, error } = await supabase
           .from('user_notifications')
-          .insert({
-            user_id: input.userId,
-            type: input.type,
-            title: input.title,
-            message: input.message,
-            link: input.link ?? null,
-            is_read: false,
-          })
+          .insert(payloadWithExtras)
           .select('*')
           .single();
+        if (error) {
+          // Retry with base columns in case schema migration 17 has not run yet
+          const fallbackInsert = await supabase
+            .from('user_notifications')
+            .insert({
+              user_id: input.userId,
+              type: input.type,
+              title: input.title,
+              message: input.message,
+              link: input.link ?? null,
+              is_read: false,
+            })
+            .select('*')
+            .single();
+          data = fallbackInsert.data;
+          error = fallbackInsert.error;
+        }
         if (!error && data) {
           return {
             id: String(data.id),
             userId: String(data.user_id),
             type: String(data.type || 'system'),
+            category: data.category ? (String(data.category) as NotificationCategory) : input.category,
             title: String(data.title || ''),
             message: String(data.message || ''),
             link: data.link ? String(data.link) : null,
+            channels: Array.isArray(data.channels)
+              ? (data.channels.map(String) as NotificationChannel[])
+              : input.channels || ['in_site'],
+            metadata:
+              data.metadata && typeof data.metadata === 'object'
+                ? (data.metadata as Record<string, unknown>)
+                : input.metadata,
             isRead: data.is_read === true,
             createdAt: String(data.created_at || nowIso),
           };
@@ -4279,15 +4407,18 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         id: crypto.randomUUID(),
         userId: input.userId,
         type: input.type,
+        category: input.category,
         title: input.title,
         message: input.message,
         link: input.link ?? null,
+        channels: input.channels || ['in_site'],
+        metadata: input.metadata,
         isRead: false,
         createdAt: nowIso,
       };
       await supabase.from('store_settings').upsert({
         key,
-        value: [created, ...existing].slice(0, 50),
+        value: [created, ...existing].slice(0, 80),
         updated_at: nowIso,
       });
       return created;
@@ -4308,9 +4439,17 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
                 id: String(data.id),
                 userId: String(data.user_id),
                 type: String(data.type || 'system'),
+                category: data.category ? (String(data.category) as NotificationCategory) : undefined,
                 title: String(data.title || ''),
                 message: String(data.message || ''),
                 link: data.link ? String(data.link) : null,
+                channels: Array.isArray(data.channels)
+                  ? (data.channels.map(String) as NotificationChannel[])
+                  : ['in_site'],
+                metadata:
+                  data.metadata && typeof data.metadata === 'object'
+                    ? (data.metadata as Record<string, unknown>)
+                    : undefined,
                 isRead: data.is_read === true,
                 createdAt: String(data.created_at || new Date().toISOString()),
               }
@@ -4383,6 +4522,689 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         updated_at: new Date().toISOString(),
       });
       return true;
+    },
+
+    async deleteReadNotifications(userId: string) {
+      try {
+        const { data, error } = await supabase
+          .from('user_notifications')
+          .delete()
+          .eq('user_id', userId)
+          .eq('is_read', true)
+          .select('id');
+        if (!error) {
+          return Array.isArray(data) ? data.length : 0;
+        }
+      } catch {
+        // Fallback below
+      }
+      const key = `user_notifications_${userId}`;
+      const list = await this.listUserNotifications(userId);
+      const next = list.filter((n) => !n.isRead);
+      const deletedCount = list.length - next.length;
+      if (deletedCount > 0) {
+        await supabase.from('store_settings').upsert({
+          key,
+          value: next,
+          updated_at: new Date().toISOString(),
+        });
+      }
+      return deletedCount;
+    },
+
+    async deleteAllNotifications(userId: string) {
+      try {
+        const { data, error } = await supabase
+          .from('user_notifications')
+          .delete()
+          .eq('user_id', userId)
+          .select('id');
+        if (!error) {
+          return Array.isArray(data) ? data.length : 0;
+        }
+      } catch {
+        // Fallback below
+      }
+      const key = `user_notifications_${userId}`;
+      const list = await this.listUserNotifications(userId);
+      if (list.length > 0) {
+        await supabase.from('store_settings').upsert({
+          key,
+          value: [],
+          updated_at: new Date().toISOString(),
+        });
+      }
+      return list.length;
+    },
+
+    async getNotificationPreferences(userId: string) {
+      try {
+        const { data, error } = await supabase
+          .from('notification_preferences')
+          .select('*')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (!error && data) {
+          return {
+            channels: {
+              ...DEFAULT_NOTIFICATION_PREFERENCES.channels,
+              ...(typeof data.channels === 'object' && data.channels ? data.channels : {}),
+            },
+            categories: {
+              ...DEFAULT_NOTIFICATION_PREFERENCES.categories,
+              ...(typeof data.categories === 'object' && data.categories ? data.categories : {}),
+            },
+            updatedAt: data.updated_at ? String(data.updated_at) : undefined,
+          };
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const { data } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', `notification_prefs_${userId}`)
+          .maybeSingle();
+        if (data?.value && typeof data.value === 'object') {
+          const val = data.value as Partial<NotificationPreferencesDTO>;
+          return {
+            channels: { ...DEFAULT_NOTIFICATION_PREFERENCES.channels, ...(val.channels || {}) },
+            categories: { ...DEFAULT_NOTIFICATION_PREFERENCES.categories, ...(val.categories || {}) },
+            updatedAt: val.updatedAt,
+          };
+        }
+      } catch {
+        // Ignore
+      }
+      return {
+        channels: { ...DEFAULT_NOTIFICATION_PREFERENCES.channels },
+        categories: { ...DEFAULT_NOTIFICATION_PREFERENCES.categories },
+      };
+    },
+
+    async saveNotificationPreferences(userId: string, prefs: NotificationPreferencesDTO) {
+      const nowIso = new Date().toISOString();
+      const normalized: NotificationPreferencesDTO = {
+        channels: {
+          inSite: prefs.channels?.inSite !== false,
+          email: prefs.channels?.email !== false,
+          sms: prefs.channels?.sms !== false,
+          push: prefs.channels?.push !== false,
+        },
+        categories: {
+          ordersAndPayments: prefs.categories?.ordersAndPayments !== false,
+          priceAndStock: prefs.categories?.priceAndStock !== false,
+          specialDiscounts: prefs.categories?.specialDiscounts !== false,
+          reviewsAndQuestions: prefs.categories?.reviewsAndQuestions !== false,
+          broadcasts: prefs.categories?.broadcasts !== false,
+        },
+        updatedAt: nowIso,
+      };
+      try {
+        const { error } = await supabase.from('notification_preferences').upsert({
+          user_id: userId,
+          channels: normalized.channels,
+          categories: normalized.categories,
+          updated_at: nowIso,
+        });
+        if (!error) return normalized;
+      } catch {
+        // Fallback below
+      }
+      await supabase.from('store_settings').upsert({
+        key: `notification_prefs_${userId}`,
+        value: normalized,
+        updated_at: nowIso,
+      });
+      return normalized;
+    },
+
+    async listUserPriceAlerts(userId: string) {
+      try {
+        const { data, error } = await supabase
+          .from('price_alerts')
+          .select('*')
+          .eq('user_id', userId)
+          .is('notified_at', null)
+          .order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          return data.map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            userId: r.user_id ? String(r.user_id) : null,
+            email: String(r.email || ''),
+            phone: r.phone ? String(r.phone) : null,
+            productId: String(r.product_id || ''),
+            targetPriceToman: r.target_price_toman != null ? Number(r.target_price_toman) : null,
+            notifiedAt: null,
+            createdAt: String(r.created_at || new Date().toISOString()),
+          }));
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const { data } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'price_alerts_fallback')
+          .maybeSingle();
+        if (Array.isArray(data?.value)) {
+          return (data.value as PriceAlertDTO[]).filter((a) => a.userId === userId && !a.notifiedAt);
+        }
+      } catch {
+        // Ignore
+      }
+      return [];
+    },
+
+    async subscribePriceAlert(input) {
+      const cleanEmail = input.email.trim().toLowerCase();
+      const nowIso = new Date().toISOString();
+      try {
+        let q = supabase
+          .from('price_alerts')
+          .select('*')
+          .eq('product_id', input.productId)
+          .is('notified_at', null);
+        if (input.userId) q = q.eq('user_id', input.userId);
+        else q = q.eq('email', cleanEmail);
+        const { data: existingList, error: checkErr } = await q.limit(1);
+        if (!checkErr && Array.isArray(existingList) && existingList.length > 0) {
+          const r = existingList[0] as Record<string, unknown>;
+          return {
+            alert: {
+              id: String(r.id),
+              userId: r.user_id ? String(r.user_id) : null,
+              email: String(r.email || ''),
+              phone: r.phone ? String(r.phone) : null,
+              productId: String(r.product_id || ''),
+              targetPriceToman: r.target_price_toman != null ? Number(r.target_price_toman) : null,
+              notifiedAt: null,
+              createdAt: String(r.created_at || nowIso),
+            },
+            alreadySubscribed: true,
+          };
+        }
+        const { data: inserted, error: insErr } = await supabase
+          .from('price_alerts')
+          .insert({
+            user_id: input.userId && isUuid(input.userId) ? input.userId : null,
+            email: cleanEmail,
+            phone: input.phone ?? null,
+            product_id: input.productId,
+            target_price_toman: input.targetPriceToman ?? null,
+          })
+          .select('*')
+          .single();
+        if (!insErr && inserted) {
+          return {
+            alert: {
+              id: String(inserted.id),
+              userId: inserted.user_id ? String(inserted.user_id) : null,
+              email: String(inserted.email || cleanEmail),
+              phone: inserted.phone ? String(inserted.phone) : null,
+              productId: String(inserted.product_id || input.productId),
+              targetPriceToman: inserted.target_price_toman != null ? Number(inserted.target_price_toman) : null,
+              notifiedAt: null,
+              createdAt: String(inserted.created_at || nowIso),
+            },
+            alreadySubscribed: false,
+          };
+        }
+      } catch {
+        // Fallback below
+      }
+      const { data: fbRow } = await supabase
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'price_alerts_fallback')
+        .maybeSingle();
+      const list = Array.isArray(fbRow?.value) ? [...(fbRow.value as PriceAlertDTO[])] : [];
+      const dup = list.find(
+        (a) =>
+          a.productId === input.productId &&
+          !a.notifiedAt &&
+          (input.userId ? a.userId === input.userId : a.email === cleanEmail)
+      );
+      if (dup) return { alert: dup, alreadySubscribed: true };
+      const created: PriceAlertDTO = {
+        id: crypto.randomUUID(),
+        userId: input.userId ?? null,
+        email: cleanEmail,
+        phone: input.phone ?? null,
+        productId: input.productId,
+        targetPriceToman: input.targetPriceToman ?? null,
+        notifiedAt: null,
+        createdAt: nowIso,
+      };
+      list.unshift(created);
+      await supabase.from('store_settings').upsert({
+        key: 'price_alerts_fallback',
+        value: list,
+        updated_at: nowIso,
+      });
+      return { alert: created, alreadySubscribed: false };
+    },
+
+    async removePriceAlertByProduct(params) {
+      const cleanEmail = params.email ? params.email.trim().toLowerCase() : '';
+      try {
+        let q = supabase
+          .from('price_alerts')
+          .delete()
+          .eq('product_id', params.productId)
+          .is('notified_at', null);
+        if (params.userId) q = q.eq('user_id', params.userId);
+        else if (cleanEmail) q = q.eq('email', cleanEmail);
+        const { error } = await q;
+        if (!error) return true;
+      } catch {
+        // Fallback below
+      }
+      const { data: fbRow } = await supabase
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'price_alerts_fallback')
+        .maybeSingle();
+      const list = Array.isArray(fbRow?.value) ? [...(fbRow.value as PriceAlertDTO[])] : [];
+      const filtered = list.filter((a) => {
+        if (a.productId !== params.productId || a.notifiedAt) return true;
+        if (params.userId && a.userId === params.userId) return false;
+        if (!params.userId && cleanEmail && a.email === cleanEmail) return false;
+        return true;
+      });
+      if (filtered.length !== list.length) {
+        await supabase.from('store_settings').upsert({
+          key: 'price_alerts_fallback',
+          value: filtered,
+          updated_at: new Date().toISOString(),
+        });
+        return true;
+      }
+      return false;
+    },
+
+    async findPendingPriceAlerts(productId: string) {
+      try {
+        const { data, error } = await supabase
+          .from('price_alerts')
+          .select('*')
+          .eq('product_id', productId)
+          .is('notified_at', null);
+        if (!error && Array.isArray(data)) {
+          return data.map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            userId: r.user_id ? String(r.user_id) : null,
+            email: String(r.email || ''),
+            phone: r.phone ? String(r.phone) : null,
+            productId: String(r.product_id || ''),
+            targetPriceToman: r.target_price_toman != null ? Number(r.target_price_toman) : null,
+            notifiedAt: null,
+            createdAt: String(r.created_at || new Date().toISOString()),
+          }));
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const { data } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'price_alerts_fallback')
+          .maybeSingle();
+        if (Array.isArray(data?.value)) {
+          return (data.value as PriceAlertDTO[]).filter(
+            (a) => a.productId === productId && !a.notifiedAt
+          );
+        }
+      } catch {
+        // Ignore
+      }
+      return [];
+    },
+
+    async markPriceAlertsNotified(alertIds: string[]) {
+      if (alertIds.length === 0) return;
+      const nowIso = new Date().toISOString();
+      try {
+        const { error } = await supabase
+          .from('price_alerts')
+          .update({ notified_at: nowIso })
+          .in('id', alertIds);
+        if (!error) return;
+      } catch {
+        // Fallback below
+      }
+      try {
+        const { data } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'price_alerts_fallback')
+          .maybeSingle();
+        if (Array.isArray(data?.value)) {
+          const idSet = new Set(alertIds);
+          const next = (data.value as PriceAlertDTO[]).map((a) =>
+            idSet.has(a.id) ? { ...a, notifiedAt: nowIso } : a
+          );
+          await supabase.from('store_settings').upsert({
+            key: 'price_alerts_fallback',
+            value: next,
+            updated_at: nowIso,
+          });
+        }
+      } catch {
+        // Ignore
+      }
+    },
+
+    async listWishlistSubscribers(productId: string) {
+      try {
+        const { data, error } = await supabase.from('app_users').select('*');
+        if (!error && Array.isArray(data)) {
+          return data
+            .map((r) => mapSupabaseUserRow(r as Record<string, unknown>))
+            .filter((u) => u.wishlist.includes(productId));
+        }
+      } catch {
+        // Ignore
+      }
+      return [];
+    },
+
+    async listBroadcastRecipients(audience, userIds) {
+      const resultUsers: StoredUserRecord[] = [];
+      const newsletterContacts: Array<{ contact: string; type: 'email' | 'phone' }> = [];
+      try {
+        const { data: userRows } = await supabase.from('app_users').select('*');
+        const allUsers = Array.isArray(userRows)
+          ? userRows.map((r) => mapSupabaseUserRow(r as Record<string, unknown>))
+          : [];
+        if (audience === 'selected' && Array.isArray(userIds) && userIds.length > 0) {
+          const idSet = new Set(userIds);
+          resultUsers.push(...allUsers.filter((u) => idSet.has(u.id)));
+        } else if (audience === 'with_orders') {
+          const { data: orderRows } = await supabase.from('orders').select('user_id');
+          const buyerIds = new Set(
+            (orderRows || []).map((o) => (o.user_id ? String(o.user_id) : '')).filter(Boolean)
+          );
+          resultUsers.push(...allUsers.filter((u) => buyerIds.has(u.id)));
+        } else if (audience === 'newsletter') {
+          resultUsers.push(...allUsers.filter((u) => u.newsletterOptIn));
+          const { data: nlRows } = await supabase
+            .from('newsletter_subscribers')
+            .select('contact, contact_type, status');
+          if (Array.isArray(nlRows)) {
+            for (const row of nlRows as Array<Record<string, unknown>>) {
+              if (row.status === 'unsubscribed') continue;
+              const contact = String(row.contact || '').trim();
+              if (!contact) continue;
+              const type: 'email' | 'phone' =
+                row.contact_type === 'phone' || /^09\d{9}$/.test(contact) ? 'phone' : 'email';
+              newsletterContacts.push({ contact, type });
+            }
+          }
+        } else {
+          resultUsers.push(...allUsers);
+        }
+      } catch {
+        // Ignore partial failure
+      }
+      return { users: resultUsers, newsletterContacts };
+    },
+
+    async saveUserPushSubscription(userId: string, sub) {
+      const nowIso = new Date().toISOString();
+      const record: PushSubscriptionRecordDTO = {
+        id: crypto.randomUUID(),
+        userId,
+        endpoint: sub.endpoint,
+        p256dh: sub.p256dh ?? null,
+        auth: sub.auth ?? null,
+        userAgent: sub.userAgent ?? null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      try {
+        const { data, error } = await supabase
+          .from('push_subscriptions')
+          .upsert(
+            {
+              user_id: userId,
+              endpoint: sub.endpoint,
+              p256dh: sub.p256dh ?? null,
+              auth: sub.auth ?? null,
+              user_agent: sub.userAgent ?? null,
+              updated_at: nowIso,
+            },
+            { onConflict: 'user_id,endpoint' }
+          )
+          .select('*')
+          .single();
+        if (!error && data) {
+          return {
+            id: String(data.id),
+            userId: String(data.user_id),
+            endpoint: String(data.endpoint),
+            p256dh: data.p256dh ? String(data.p256dh) : null,
+            auth: data.auth ? String(data.auth) : null,
+            userAgent: data.user_agent ? String(data.user_agent) : null,
+            createdAt: String(data.created_at || nowIso),
+            updatedAt: String(data.updated_at || nowIso),
+          };
+        }
+      } catch {
+        // Fallback below
+      }
+      const key = `push_subs_${userId}`;
+      const existing = await this.getUserPushSubscriptions(userId);
+      const filtered = existing.filter((s) => s.endpoint !== sub.endpoint);
+      await supabase.from('store_settings').upsert({
+        key,
+        value: [record, ...filtered].slice(0, 10),
+        updated_at: nowIso,
+      });
+      return record;
+    },
+
+    async removeUserPushSubscription(userId: string, endpoint?: string) {
+      try {
+        let q = supabase.from('push_subscriptions').delete().eq('user_id', userId);
+        if (endpoint) q = q.eq('endpoint', endpoint);
+        const { error } = await q;
+        if (!error) return true;
+      } catch {
+        // Fallback below
+      }
+      const key = `push_subs_${userId}`;
+      const existing = await this.getUserPushSubscriptions(userId);
+      const next = endpoint ? existing.filter((s) => s.endpoint !== endpoint) : [];
+      await supabase.from('store_settings').upsert({
+        key,
+        value: next,
+        updated_at: new Date().toISOString(),
+      });
+      return existing.length !== next.length;
+    },
+
+    async getUserPushSubscriptions(userId: string) {
+      try {
+        const { data, error } = await supabase
+          .from('push_subscriptions')
+          .select('*')
+          .eq('user_id', userId);
+        if (!error && Array.isArray(data)) {
+          return data.map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            userId: String(r.user_id),
+            endpoint: String(r.endpoint),
+            p256dh: r.p256dh ? String(r.p256dh) : null,
+            auth: r.auth ? String(r.auth) : null,
+            userAgent: r.user_agent ? String(r.user_agent) : null,
+            createdAt: String(r.created_at || new Date().toISOString()),
+            updatedAt: String(r.updated_at || new Date().toISOString()),
+          }));
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const { data } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', `push_subs_${userId}`)
+          .maybeSingle();
+        if (Array.isArray(data?.value)) return data.value as PushSubscriptionRecordDTO[];
+      } catch {
+        // Ignore
+      }
+      return [];
+    },
+
+    async createDeliveryLog(log) {
+      const nowIso = new Date().toISOString();
+      const entry: NotificationDeliveryLogDTO = {
+        id: crypto.randomUUID(),
+        ...log,
+        createdAt: nowIso,
+      };
+      try {
+        const { data, error } = await supabase
+          .from('notification_delivery_logs')
+          .insert({
+            user_id: log.userId && isUuid(log.userId) ? log.userId : null,
+            recipient_email: log.recipientEmail ?? null,
+            recipient_phone: log.recipientPhone ?? null,
+            recipient_name: log.recipientName ?? null,
+            channel: log.channel,
+            type: log.type,
+            category: log.category,
+            title: log.title,
+            message: log.message,
+            status: log.status,
+            provider: log.provider ?? null,
+            external_id: log.externalId ?? null,
+            error_message: log.errorMessage ?? null,
+            broadcast_id: log.broadcastId ?? null,
+          })
+          .select('*')
+          .single();
+        if (!error && data) {
+          return {
+            id: String(data.id),
+            userId: data.user_id ? String(data.user_id) : null,
+            recipientEmail: data.recipient_email ? String(data.recipient_email) : null,
+            recipientPhone: data.recipient_phone ? String(data.recipient_phone) : null,
+            recipientName: data.recipient_name ? String(data.recipient_name) : null,
+            channel: String(data.channel) as NotificationChannel,
+            type: String(data.type),
+            category: String(data.category) as NotificationCategory,
+            title: String(data.title),
+            message: String(data.message),
+            status: String(data.status) as NotificationDeliveryLogDTO['status'],
+            provider: data.provider ? String(data.provider) : null,
+            externalId: data.external_id ? String(data.external_id) : null,
+            errorMessage: data.error_message ? String(data.error_message) : null,
+            broadcastId: data.broadcast_id ? String(data.broadcast_id) : null,
+            createdAt: String(data.created_at || nowIso),
+          };
+        }
+      } catch {
+        // Fallback below
+      }
+      const { data: fbRow } = await supabase
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'notification_delivery_logs')
+        .maybeSingle();
+      const prev = Array.isArray(fbRow?.value)
+        ? (fbRow.value as NotificationDeliveryLogDTO[])
+        : [];
+      await supabase.from('store_settings').upsert({
+        key: 'notification_delivery_logs',
+        value: [entry, ...prev].slice(0, 200),
+        updated_at: nowIso,
+      });
+      return entry;
+    },
+
+    async listDeliveryLogs(params = {}) {
+      const limit = Math.min(200, Math.max(1, Number(params.limit || 60)));
+      try {
+        let q = supabase
+          .from('notification_delivery_logs')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(limit);
+        if (params.channel) q = q.eq('channel', params.channel);
+        const { data, error } = await q;
+        if (!error && Array.isArray(data)) {
+          return data.map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            userId: r.user_id ? String(r.user_id) : null,
+            recipientEmail: r.recipient_email ? String(r.recipient_email) : null,
+            recipientPhone: r.recipient_phone ? String(r.recipient_phone) : null,
+            recipientName: r.recipient_name ? String(r.recipient_name) : null,
+            channel: String(r.channel) as NotificationChannel,
+            type: String(r.type),
+            category: String(r.category) as NotificationCategory,
+            title: String(r.title),
+            message: String(r.message),
+            status: String(r.status) as NotificationDeliveryLogDTO['status'],
+            provider: r.provider ? String(r.provider) : null,
+            externalId: r.external_id ? String(r.external_id) : null,
+            errorMessage: r.error_message ? String(r.error_message) : null,
+            broadcastId: r.broadcast_id ? String(r.broadcast_id) : null,
+            createdAt: String(r.created_at || new Date().toISOString()),
+          }));
+        }
+      } catch {
+        // Fallback below
+      }
+      try {
+        const { data } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'notification_delivery_logs')
+          .maybeSingle();
+        if (Array.isArray(data?.value)) {
+          let list = data.value as NotificationDeliveryLogDTO[];
+          if (params.channel) list = list.filter((l) => l.channel === params.channel);
+          return list.slice(0, limit);
+        }
+      } catch {
+        // Ignore
+      }
+      return [];
+    },
+
+    async listAllProductQuestions(params = {}) {
+      try {
+        let q = supabase
+          .from('product_questions')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (params.productId) q = q.eq('product_id', params.productId);
+        const { data, error } = await q;
+        if (!error && Array.isArray(data)) {
+          let list = data.map((r: Record<string, unknown>) => ({
+            id: String(r.id),
+            productId: String(r.product_id),
+            userId: r.user_id ? String(r.user_id) : null,
+            authorName: String(r.author_name || 'کاربر'),
+            question: String(r.question || ''),
+            answer: r.answer ? String(r.answer) : null,
+            answeredAt: r.answered_at ? String(r.answered_at) : null,
+            isApproved: r.is_approved !== false,
+            createdAt: formatPersianTimestamp(r.created_at),
+          }));
+          if (params.unansweredOnly) list = list.filter((item) => !item.answer);
+          return list;
+        }
+      } catch {
+        // Ignore
+      }
+      return [];
     },
 
     async listProductQuestions(productId: string, includeUnapproved = false) {
@@ -4694,7 +5516,11 @@ export function createMemoryAuthStorage(options?: {
   const warehouseStocks: WarehouseStockDTO[] = DEFAULT_DEV_WAREHOUSE_STOCK.map((s) => ({ ...s }));
   const stockMovements: StockMovementDTO[] = [];
   const stockAlerts: StockAlertDTO[] = [];
+  const priceAlerts: PriceAlertDTO[] = [];
   const notificationsByUser = new Map<string, UserNotificationDTO[]>();
+  const preferencesByUser = new Map<string, NotificationPreferencesDTO>();
+  const pushSubscriptionsByUser = new Map<string, PushSubscriptionRecordDTO[]>();
+  const deliveryLogs: NotificationDeliveryLogDTO[] = [];
   const productQuestions: ProductQuestionDTO[] = [];
   const blogPosts: BlogPostDTO[] = DEFAULT_DEV_BLOG_POSTS.map((p) => ({
     ...p,
@@ -5202,6 +6028,22 @@ export function createMemoryAuthStorage(options?: {
       return { ...match.order, userId: match.userId };
     },
 
+    async updateOrderPayment(orderCode: string, paymentPatch) {
+      const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+      const match = orders.find((entry) => entry.order.orderCode.toUpperCase() === normalized);
+      if (!match) return null;
+      match.order = {
+        ...match.order,
+        status: paymentPatch.status,
+        paymentStatus: paymentPatch.paymentStatus,
+        ...(paymentPatch.shaparakRef !== undefined
+          ? { shaparakRef: paymentPatch.shaparakRef }
+          : {}),
+        ...(paymentPatch.adminNote !== undefined ? { adminNote: paymentPatch.adminNote } : {}),
+      };
+      return { ...match.order, userId: match.userId };
+    },
+
     async listProducts(query = {}) {
       let productAttributesMap = query.productAttributesMap;
       const needsAttributes =
@@ -5646,14 +6488,17 @@ export function createMemoryAuthStorage(options?: {
         id: crypto.randomUUID(),
         userId: input.userId,
         type: input.type,
+        category: input.category,
         title: input.title,
         message: input.message,
         link: input.link ?? null,
+        channels: input.channels ? [...input.channels] : ['in_site'],
+        metadata: input.metadata ? { ...input.metadata } : undefined,
         isRead: false,
         createdAt: new Date().toISOString(),
       };
       const existing = notificationsByUser.get(input.userId) || [];
-      notificationsByUser.set(input.userId, [created, ...existing].slice(0, 50));
+      notificationsByUser.set(input.userId, [created, ...existing].slice(0, 80));
       return { ...created };
     },
 
@@ -5689,10 +6534,221 @@ export function createMemoryAuthStorage(options?: {
       return true;
     },
 
+    async deleteReadNotifications(userId: string) {
+      const list = notificationsByUser.get(userId) || [];
+      const next = list.filter((n) => !n.isRead);
+      const removed = list.length - next.length;
+      notificationsByUser.set(userId, next);
+      return removed;
+    },
+
+    async deleteAllNotifications(userId: string) {
+      const list = notificationsByUser.get(userId) || [];
+      notificationsByUser.set(userId, []);
+      return list.length;
+    },
+
+    async getNotificationPreferences(userId: string) {
+      const existing = preferencesByUser.get(userId);
+      if (existing) {
+        return {
+          channels: { ...existing.channels },
+          categories: { ...existing.categories },
+          updatedAt: existing.updatedAt,
+        };
+      }
+      return {
+        channels: { ...DEFAULT_NOTIFICATION_PREFERENCES.channels },
+        categories: { ...DEFAULT_NOTIFICATION_PREFERENCES.categories },
+      };
+    },
+
+    async saveNotificationPreferences(userId: string, prefs: NotificationPreferencesDTO) {
+      const saved: NotificationPreferencesDTO = {
+        channels: {
+          inSite: prefs.channels?.inSite !== false,
+          email: prefs.channels?.email !== false,
+          sms: prefs.channels?.sms !== false,
+          push: prefs.channels?.push !== false,
+        },
+        categories: {
+          ordersAndPayments: prefs.categories?.ordersAndPayments !== false,
+          priceAndStock: prefs.categories?.priceAndStock !== false,
+          specialDiscounts: prefs.categories?.specialDiscounts !== false,
+          reviewsAndQuestions: prefs.categories?.reviewsAndQuestions !== false,
+          broadcasts: prefs.categories?.broadcasts !== false,
+        },
+        updatedAt: new Date().toISOString(),
+      };
+      preferencesByUser.set(userId, saved);
+      return {
+        channels: { ...saved.channels },
+        categories: { ...saved.categories },
+        updatedAt: saved.updatedAt,
+      };
+    },
+
+    async listUserPriceAlerts(userId: string) {
+      return priceAlerts
+        .filter((a) => a.userId === userId && !a.notifiedAt)
+        .map((a) => ({ ...a }));
+    },
+
+    async subscribePriceAlert(input) {
+      const cleanEmail = input.email.trim().toLowerCase();
+      const existing = priceAlerts.find(
+        (a) =>
+          a.productId === input.productId &&
+          !a.notifiedAt &&
+          (input.userId ? a.userId === input.userId : a.email === cleanEmail)
+      );
+      if (existing) {
+        return { alert: { ...existing }, alreadySubscribed: true };
+      }
+      const created: PriceAlertDTO = {
+        id: crypto.randomUUID(),
+        userId: input.userId ?? null,
+        email: cleanEmail,
+        phone: input.phone ?? null,
+        productId: input.productId,
+        targetPriceToman: input.targetPriceToman ?? null,
+        notifiedAt: null,
+        createdAt: new Date().toISOString(),
+      };
+      priceAlerts.unshift(created);
+      return { alert: { ...created }, alreadySubscribed: false };
+    },
+
+    async removePriceAlertByProduct(params) {
+      const cleanEmail = params.email ? params.email.trim().toLowerCase() : '';
+      let removed = false;
+      for (let i = priceAlerts.length - 1; i >= 0; i -= 1) {
+        const a = priceAlerts[i];
+        if (a.productId !== params.productId || a.notifiedAt) continue;
+        if (params.userId && a.userId === params.userId) {
+          priceAlerts.splice(i, 1);
+          removed = true;
+        } else if (!params.userId && cleanEmail && a.email === cleanEmail) {
+          priceAlerts.splice(i, 1);
+          removed = true;
+        }
+      }
+      return removed;
+    },
+
+    async findPendingPriceAlerts(productId: string) {
+      return priceAlerts
+        .filter((a) => a.productId === productId && !a.notifiedAt)
+        .map((a) => ({ ...a }));
+    },
+
+    async markPriceAlertsNotified(alertIds: string[]) {
+      const idSet = new Set(alertIds);
+      const nowIso = new Date().toISOString();
+      for (let i = 0; i < priceAlerts.length; i += 1) {
+        if (idSet.has(priceAlerts[i].id)) {
+          priceAlerts[i] = { ...priceAlerts[i], notifiedAt: nowIso };
+        }
+      }
+    },
+
+    async listWishlistSubscribers(productId: string) {
+      return [...users.values()]
+        .filter((u) => u.wishlist.includes(productId))
+        .map((u) => ({
+          ...u,
+          addresses: [...u.addresses],
+          wishlist: [...u.wishlist],
+          activeSessionIds: [...u.activeSessionIds],
+        }));
+    },
+
+    async listBroadcastRecipients(audience, userIds) {
+      const allUsers = [...users.values()].map((u) => ({
+        ...u,
+        addresses: [...u.addresses],
+        wishlist: [...u.wishlist],
+        activeSessionIds: [...u.activeSessionIds],
+      }));
+      const newsletterContacts: Array<{ contact: string; type: 'email' | 'phone' }> = [];
+      if (audience === 'selected' && Array.isArray(userIds) && userIds.length > 0) {
+        const idSet = new Set(userIds);
+        return { users: allUsers.filter((u) => idSet.has(u.id)), newsletterContacts };
+      }
+      if (audience === 'with_orders') {
+        const buyerIds = new Set(orders.map((o) => o.userId).filter((id): id is string => Boolean(id)));
+        return { users: allUsers.filter((u) => buyerIds.has(u.id)), newsletterContacts };
+      }
+      if (audience === 'newsletter') {
+        for (const entry of newsletter.values()) {
+          if (entry.status !== 'active') continue;
+          const type: 'email' | 'phone' = /^09\d{9}$/.test(entry.contact) ? 'phone' : 'email';
+          newsletterContacts.push({ contact: entry.contact, type });
+        }
+        return { users: allUsers.filter((u) => u.newsletterOptIn), newsletterContacts };
+      }
+      return { users: allUsers, newsletterContacts };
+    },
+
+    async saveUserPushSubscription(userId: string, sub) {
+      const nowIso = new Date().toISOString();
+      const existing = pushSubscriptionsByUser.get(userId) || [];
+      const found = existing.find((s) => s.endpoint === sub.endpoint);
+      const record: PushSubscriptionRecordDTO = {
+        id: found?.id || crypto.randomUUID(),
+        userId,
+        endpoint: sub.endpoint,
+        p256dh: sub.p256dh ?? null,
+        auth: sub.auth ?? null,
+        userAgent: sub.userAgent ?? null,
+        createdAt: found?.createdAt || nowIso,
+        updatedAt: nowIso,
+      };
+      const next = [record, ...existing.filter((s) => s.endpoint !== sub.endpoint)].slice(0, 10);
+      pushSubscriptionsByUser.set(userId, next);
+      return { ...record };
+    },
+
+    async removeUserPushSubscription(userId: string, endpoint?: string) {
+      const existing = pushSubscriptionsByUser.get(userId) || [];
+      const next = endpoint ? existing.filter((s) => s.endpoint !== endpoint) : [];
+      pushSubscriptionsByUser.set(userId, next);
+      return existing.length !== next.length;
+    },
+
+    async getUserPushSubscriptions(userId: string) {
+      return (pushSubscriptionsByUser.get(userId) || []).map((s) => ({ ...s }));
+    },
+
+    async createDeliveryLog(log) {
+      const entry: NotificationDeliveryLogDTO = {
+        id: crypto.randomUUID(),
+        ...log,
+        createdAt: new Date().toISOString(),
+      };
+      deliveryLogs.unshift(entry);
+      if (deliveryLogs.length > 300) deliveryLogs.length = 300;
+      return { ...entry };
+    },
+
+    async listDeliveryLogs(params = {}) {
+      const limit = Math.min(200, Math.max(1, Number(params.limit || 60)));
+      let list = [...deliveryLogs];
+      if (params.channel) list = list.filter((l) => l.channel === params.channel);
+      return list.slice(0, limit).map((l) => ({ ...l }));
+    },
+
     async listProductQuestions(productId: string, includeUnapproved = false) {
       return productQuestions
         .filter((q) => q.productId === productId && (includeUnapproved || q.isApproved === true))
         .map((q) => ({ ...q }));
+    },
+
+    async listAllProductQuestions(params = {}) {
+      let list = [...productQuestions];
+      if (params.productId) list = list.filter((q) => q.productId === params.productId);
+      if (params.unansweredOnly) list = list.filter((q) => !q.answer);
+      return list.map((q) => ({ ...q }));
     },
 
     async createProductQuestion(input) {

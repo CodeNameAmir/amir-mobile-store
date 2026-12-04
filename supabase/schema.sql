@@ -1088,4 +1088,75 @@ alter table public.coupon_redemptions
   add constraint coupon_redemptions_status_check
   check (status in ('applied', 'cancelled', 'expired'));
 
+-- ============================================================================
+-- 17. Multi-Channel Notifications, Preferences, Price Alerts, Push & Logs
+-- ============================================================================
+alter table public.user_notifications
+  add column if not exists category text,
+  add column if not exists channels jsonb not null default '["in_site"]'::jsonb,
+  add column if not exists metadata jsonb;
 
+create table if not exists public.notification_preferences (
+  user_id uuid primary key references public.app_users(id) on delete cascade,
+  channels jsonb not null default '{"inSite":true,"email":true,"sms":true,"push":true}'::jsonb,
+  categories jsonb not null default '{"ordersAndPayments":true,"priceAndStock":true,"specialDiscounts":true,"reviewsAndQuestions":true,"broadcasts":true}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.price_alerts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.app_users(id) on delete cascade,
+  email text not null,
+  phone text,
+  product_id text not null,
+  target_price_toman bigint,
+  notified_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_price_alerts_product_pending
+  on public.price_alerts (product_id)
+  where notified_at is null;
+
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.app_users(id) on delete cascade,
+  endpoint text not null,
+  p256dh text,
+  auth text,
+  user_agent text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, endpoint)
+);
+
+create table if not exists public.notification_delivery_logs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.app_users(id) on delete set null,
+  recipient_email text,
+  recipient_phone text,
+  recipient_name text,
+  channel text not null check (channel in ('in_site', 'email', 'sms', 'push')),
+  type text not null,
+  category text not null,
+  title text not null,
+  message text not null,
+  status text not null check (status in ('sent', 'sandbox-preview', 'skipped', 'failed')),
+  provider text,
+  external_id text,
+  error_message text,
+  broadcast_id text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_notification_delivery_logs_created_at
+  on public.notification_delivery_logs (created_at desc);
+
+alter table public.notification_preferences enable row level security;
+alter table public.price_alerts enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.notification_delivery_logs enable row level security;
+revoke all on table public.notification_preferences from anon;
+revoke all on table public.price_alerts from anon;
+revoke all on table public.push_subscriptions from anon;
+revoke all on table public.notification_delivery_logs from anon;

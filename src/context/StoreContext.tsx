@@ -19,6 +19,7 @@ import type {
   DemoUser,
   FilterState,
   HomeSlideItem,
+  NotificationPreferences,
   OrderLookupResult,
   OrderRecord,
   Product,
@@ -27,6 +28,11 @@ import type {
   UserAddress,
   UserNotification,
 } from '../types/store';
+import {
+  dispatchLocalWebNotification,
+  getNotificationPermission,
+  markPushIdsAsSeen,
+} from '../utils/webPush';
 import {
   buildCartItemKey,
   calculateCartSummary,
@@ -61,7 +67,7 @@ export type AppRoute =
   | { page: 'contact' }
   | { page: 'faq' }
   | { page: 'terms' }
-  | { page: 'account' }
+  | { page: 'account'; tab?: string; sub?: string }
   | { page: 'public-profile'; username: string }
   | { page: 'status' }
   | { page: 'not-found'; path: string };
@@ -147,7 +153,11 @@ function parseAppUrl(urlInput: string): {
   if (path === '/contact') return { route: { page: 'contact' } };
   if (path === '/faq') return { route: { page: 'faq' } };
   if (path === '/terms') return { route: { page: 'terms' } };
-  if (path === '/account') return { route: { page: 'account' } };
+  if (path === '/account') {
+    const tab = params.get('tab') || undefined;
+    const sub = params.get('sub') || undefined;
+    return { route: { page: 'account', tab, sub } };
+  }
   if (path.startsWith('/u/')) {
     const rawUsername = decodeURIComponent(path.replace('/u/', '').trim())
       .replace(/^@+/, '')
@@ -159,6 +169,40 @@ function parseAppUrl(urlInput: string): {
   if (path === '/status') return { route: { page: 'status' } };
 
   return { route: { page: 'not-found', path } };
+}
+
+const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
+  channels: { inSite: true, email: true, sms: true, push: true },
+  categories: {
+    ordersAndPayments: true,
+    priceAndStock: true,
+    specialDiscounts: true,
+    reviewsAndQuestions: true,
+    broadcasts: true,
+  },
+};
+
+const PRICE_ALERTS_KEY = 'amir_price_alerts_v1';
+
+function loadGuestPriceAlerts(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(PRICE_ALERTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveGuestPriceAlerts(ids: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(ids));
+  } catch {
+    // Ignore quota errors
+  }
 }
 
 const RECENT_SEARCHES_KEY = 'amir_recent_searches_v1';
@@ -252,19 +296,35 @@ interface StoreContextValue {
     productId: string,
     opts?: { email?: string; variantId?: string | null }
   ) => Promise<boolean>;
+  priceAlerts: string[];
+  togglePriceAlert: (
+    productId: string,
+    opts?: { email?: string; phone?: string; targetPriceToman?: number | null }
+  ) => Promise<boolean>;
   notifications: UserNotification[];
   unreadNotificationCount: number;
   notificationsLoading: boolean;
+  notificationPreferences: NotificationPreferences;
+  notificationPrefsLoading: boolean;
   refreshNotifications: () => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   deleteNotification: (id: string) => Promise<void>;
+  clearNotifications: (readOnly?: boolean) => Promise<void>;
+  updateNotificationPreferences: (
+    prefs: NotificationPreferences
+  ) => Promise<NotificationPreferences>;
   orders: OrderRecord[];
   ordersLoading: boolean;
   productsLoading: boolean;
   refreshProducts: () => Promise<void>;
   upsertProduct: (fresh: Product) => void;
   createDemoOrder: (form: CheckoutFormData) => Promise<OrderRecord>;
+  processOrderPayment: (
+    orderCode: string,
+    outcome: 'success' | 'failed',
+    opts?: { reason?: string; phone?: string }
+  ) => Promise<OrderRecord>;
   cancelCustomerOrder: (orderCode: string, phone?: string) => Promise<OrderRecord>;
   reorderFromOrder: (order: OrderRecord) => Promise<{ addedCount: number; skippedCount: number }>;
   findOrder: (code: string) => Promise<OrderRecord | null>;
@@ -340,8 +400,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [compareIds, setCompareIds] = useState<string[]>(() => localStore.loadCompare());
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => localStore.loadRecent());
   const [stockAlerts, setStockAlerts] = useState<string[]>(() => localStore.loadStockAlerts());
+  const [priceAlerts, setPriceAlerts] = useState<string[]>(() => loadGuestPriceAlerts());
   const [notifications, setNotifications] = useState<UserNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState<boolean>(false);
+  const [notificationPreferences, setNotificationPreferences] =
+    useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFS);
+  const [notificationPrefsLoading, setNotificationPrefsLoading] = useState<boolean>(false);
   const [guestOrders, setGuestOrders] = useState<OrderRecord[]>(() => localStore.loadOrders());
   const [ordersState, setOrdersState] = useState<{
     userId: string | null;
@@ -359,6 +423,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const cartRef = useRef<CartItem[]>(cart);
   const guestWishlistRef = useRef<string[]>(guestWishlist);
   const stockAlertsRef = useRef<string[]>(stockAlerts);
+  const priceAlertsRef = useRef<string[]>(priceAlerts);
+  const notificationPrefsRef = useRef<NotificationPreferences>(notificationPreferences);
+  const knownNotificationIdsRef = useRef<Set<string>>(new Set());
   const cartMutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const wishlistMutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const checkoutIdempotencyKeyRef = useRef<string | null>(null);
@@ -378,6 +445,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     stockAlertsRef.current = stockAlerts;
   }, [stockAlerts]);
+
+  useEffect(() => {
+    priceAlertsRef.current = priceAlerts;
+  }, [priceAlerts]);
+
+  useEffect(() => {
+    notificationPrefsRef.current = notificationPreferences;
+  }, [notificationPreferences]);
 
   const hydrateCartList = useCallback((items: CartItem[]): CartItem[] => {
     return items.map((item) => ({
@@ -516,19 +591,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       setNotificationsLoading(true);
-      const [alertsResult, notifResult] = await Promise.allSettled([
+      setNotificationPrefsLoading(true);
+      const [alertsResult, priceAlertsResult, notifResult, prefsResult] = await Promise.allSettled([
         authApi.getStockAlerts(),
+        authApi.getPriceAlerts(),
         authApi.getNotifications(),
+        authApi.getNotificationPreferences(),
       ]);
       if (alertsResult.status === 'fulfilled' && Array.isArray(alertsResult.value.productIds)) {
         const serverAlertIds = alertsResult.value.productIds;
         stockAlertsRef.current = serverAlertIds;
         setStockAlerts(serverAlertIds);
       }
+      if (
+        priceAlertsResult.status === 'fulfilled' &&
+        Array.isArray(priceAlertsResult.value.productIds)
+      ) {
+        const serverPriceAlertIds = priceAlertsResult.value.productIds;
+        priceAlertsRef.current = serverPriceAlertIds;
+        setPriceAlerts(serverPriceAlertIds);
+      }
       if (notifResult.status === 'fulfilled' && Array.isArray(notifResult.value.notifications)) {
-        setNotifications(notifResult.value.notifications);
+        const list = notifResult.value.notifications;
+        knownNotificationIdsRef.current = new Set(list.map((n) => n.id));
+        markPushIdsAsSeen(list.map((n) => n.id));
+        setNotifications(list);
+      }
+      if (prefsResult.status === 'fulfilled' && prefsResult.value.preferences) {
+        notificationPrefsRef.current = prefsResult.value.preferences;
+        setNotificationPreferences(prefsResult.value.preferences);
       }
       setNotificationsLoading(false);
+      setNotificationPrefsLoading(false);
 
       return nextUser;
     },
@@ -538,12 +632,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshNotifications = useCallback(async () => {
     if (!userRef.current) {
       setNotifications([]);
+      knownNotificationIdsRef.current = new Set();
       return;
     }
     setNotificationsLoading(true);
     try {
       const res = await authApi.getNotifications();
-      setNotifications(Array.isArray(res.notifications) ? res.notifications : []);
+      const nextList = Array.isArray(res.notifications) ? res.notifications : [];
+      const prevIds = knownNotificationIdsRef.current;
+
+      if (
+        prevIds.size > 0 &&
+        notificationPrefsRef.current.channels.push &&
+        getNotificationPermission() === 'granted'
+      ) {
+        const newlyArrived = nextList.filter(
+          (n) =>
+            !prevIds.has(n.id) &&
+            !n.isRead &&
+            (!Array.isArray(n.channels) || n.channels.includes('push'))
+        );
+        for (const notif of newlyArrived.slice(0, 3)) {
+          void dispatchLocalWebNotification({
+            id: notif.id,
+            title: notif.title,
+            body: notif.message,
+            link: notif.link,
+          });
+        }
+      }
+
+      knownNotificationIdsRef.current = new Set(nextList.map((n) => n.id));
+      setNotifications(nextList);
     } catch {
       // Keep current notifications if offline
     } finally {
@@ -579,6 +699,36 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // Keep optimistic state if offline
     }
   }, []);
+
+  const clearNotifications = useCallback(
+    async (readOnly = false) => {
+      setNotifications((prev) => (readOnly ? prev.filter((n) => !n.isRead) : []));
+      try {
+        await authApi.clearNotifications(readOnly);
+        showToast(
+          readOnly ? 'اعلان‌های خوانده‌شده پاک شدند.' : 'همه اعلان‌ها پاک شدند.',
+          'info'
+        );
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : 'خطا در پاکسازی اعلان‌ها.',
+          'error'
+        );
+      }
+    },
+    [showToast]
+  );
+
+  const updateNotificationPreferences = useCallback(
+    async (prefs: NotificationPreferences): Promise<NotificationPreferences> => {
+      const res = await authApi.updateNotificationPreferences(prefs);
+      notificationPrefsRef.current = res.preferences;
+      setNotificationPreferences(res.preferences);
+      showToast('تنظیمات دریافت اعلان‌ها ذخیره شد.', 'success');
+      return res.preferences;
+    },
+    [showToast]
+  );
 
   const unreadNotificationCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
@@ -724,12 +874,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     let lastProductRefreshAt = Date.now();
     let lastMetaRefreshAt = Date.now();
+    let lastNotifRefreshAt = Date.now();
 
     const handleLiveStockSync = () => {
       const now = Date.now();
       if (document.visibilityState !== 'hidden' && now - lastProductRefreshAt > 2_000) {
         lastProductRefreshAt = now;
         void refreshProducts();
+        if (userRef.current && now - lastNotifRefreshAt > 10_000) {
+          lastNotifRefreshAt = now;
+          void refreshNotifications();
+        }
         if (now - lastMetaRefreshAt > 30_000) {
           lastMetaRefreshAt = now;
           void refreshCatalogMetadata();
@@ -739,6 +894,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
     document.addEventListener('visibilitychange', handleLiveStockSync);
     window.addEventListener('focus', handleLiveStockSync);
+
+    const notifInterval = window.setInterval(() => {
+      if (userRef.current && document.visibilityState !== 'hidden') {
+        void refreshNotifications();
+      }
+    }, 25_000);
 
     let channel: BroadcastChannel | null = null;
     if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
@@ -754,6 +915,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     return () => {
       active = false;
+      window.clearInterval(notifInterval);
       document.removeEventListener('visibilitychange', handleLiveStockSync);
       window.removeEventListener('focus', handleLiveStockSync);
       channel?.close();
@@ -762,6 +924,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     hydrateAuthenticatedSession,
     refreshCatalogMetadata,
     refreshHomeSlides,
+    refreshNotifications,
     refreshProducts,
     syncCartWithServer,
   ]);
@@ -1359,6 +1522,69 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [showToast]
   );
 
+  const togglePriceAlert = useCallback(
+    async (
+      productId: string,
+      opts?: { email?: string; phone?: string; targetPriceToman?: number | null }
+    ): Promise<boolean> => {
+      const currentlySubscribed = priceAlertsRef.current.includes(productId);
+      const guestEmail = opts?.email?.trim();
+
+      if (userRef.current || guestEmail) {
+        try {
+          if (currentlySubscribed) {
+            await storeApi.removePriceAlert(productId, guestEmail || undefined);
+            const updated = priceAlertsRef.current.filter((id) => id !== productId);
+            priceAlertsRef.current = updated;
+            setPriceAlerts(updated);
+            if (!userRef.current) saveGuestPriceAlerts(updated);
+            showToast('اطلاع‌رسانی کاهش قیمت لغو شد.', 'info');
+            return false;
+          } else {
+            await storeApi.subscribePriceAlert({
+              productId,
+              email: guestEmail || undefined,
+              phone: opts?.phone,
+              targetPriceToman: opts?.targetPriceToman ?? null,
+            });
+            const updated = priceAlertsRef.current.includes(productId)
+              ? priceAlertsRef.current
+              : [...priceAlertsRef.current, productId];
+            priceAlertsRef.current = updated;
+            setPriceAlerts(updated);
+            if (!userRef.current) saveGuestPriceAlerts(updated);
+            showToast(
+              'اطلاع‌رسانی کاهش قیمت فعال شد؛ در صورت کاهش قیمت یا شگفت‌انگیز شدن کالا به شما خبر می‌دهیم.',
+              'success'
+            );
+            return true;
+          }
+        } catch (err) {
+          showToast(
+            err instanceof Error ? err.message : 'خطا در ثبت درخواست اطلاع‌رسانی کاهش قیمت.',
+            'error'
+          );
+          return currentlySubscribed;
+        }
+      }
+
+      const current = loadGuestPriceAlerts();
+      const exists = current.includes(productId);
+      const updated = exists ? current.filter((id) => id !== productId) : [...current, productId];
+      saveGuestPriceAlerts(updated);
+      priceAlertsRef.current = updated;
+      setPriceAlerts(updated);
+      showToast(
+        exists
+          ? 'اطلاع‌رسانی کاهش قیمت لغو شد.'
+          : 'اطلاع‌رسانی کاهش قیمت فعال شد.',
+        exists ? 'info' : 'success'
+      );
+      return !exists;
+    },
+    [showToast]
+  );
+
   const createDemoOrder = useCallback(
     async (form: CheckoutFormData): Promise<OrderRecord> => {
       const summary = calculateCartSummary(
@@ -1433,10 +1659,47 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       clearCart(true);
       void refreshProducts();
+      if (user) void refreshNotifications();
       showToast(`سفارش ${saved.orderCode} با موفقیت ثبت شد.`, 'success');
       return saved;
     },
-    [appliedCoupon, cart, clearCart, couponRules, refreshProducts, showToast, storeSettings.freeShippingThreshold, user]
+    [appliedCoupon, cart, clearCart, couponRules, refreshNotifications, refreshProducts, showToast, storeSettings.freeShippingThreshold, user]
+  );
+
+  const processOrderPayment = useCallback(
+    async (
+      orderCode: string,
+      outcome: 'success' | 'failed',
+      opts?: { reason?: string; phone?: string }
+    ): Promise<OrderRecord> => {
+      const res = await authApi.processOrderPayment(orderCode, {
+        outcome,
+        reason: opts?.reason,
+        phone: opts?.phone,
+      });
+      const updated = hydrateOrderImages(res.order);
+      if (userRef.current) {
+        setOrdersState((prev) => ({
+          ...prev,
+          list: prev.list.map((o) => (o.orderCode === updated.orderCode ? updated : o)),
+        }));
+        void refreshNotifications();
+      } else {
+        setGuestOrders((prev) => {
+          const next = prev.map((o) => (o.orderCode === updated.orderCode ? updated : o));
+          localStore.saveOrders(next);
+          return next;
+        });
+      }
+      showToast(
+        outcome === 'success'
+          ? `پرداخت سفارش ${updated.orderCode} با موفقیت تایید شد.`
+          : `پرداخت سفارش ${updated.orderCode} ناموفق ثبت شد و اطلاع‌رسانی ارسال گردید.`,
+        outcome === 'success' ? 'success' : 'error'
+      );
+      return updated;
+    },
+    [refreshNotifications, showToast]
   );
 
   const cancelCustomerOrder = useCallback(
@@ -1448,6 +1711,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           list: prev.list.map((o) => (o.orderCode === updated.orderCode ? updated : o)),
         }));
+        void refreshNotifications();
       } else {
         setGuestOrders((prev) => {
           const next = prev.map((o) => (o.orderCode === updated.orderCode ? updated : o));
@@ -1459,7 +1723,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast(`سفارش ${updated.orderCode} با موفقیت لغو شد و موجودی کالا بازگشت خورد.`, 'info');
       return updated;
     },
-    [refreshProducts, showToast]
+    [refreshNotifications, refreshProducts, showToast]
   );
 
   const reorderFromOrder = useCallback(
@@ -1673,9 +1937,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setAppliedCoupon(null);
       setGuestWishlist([]);
       setNotifications([]);
+      knownNotificationIdsRef.current = new Set();
+      notificationPrefsRef.current = DEFAULT_NOTIFICATION_PREFS;
+      setNotificationPreferences(DEFAULT_NOTIFICATION_PREFS);
       const guestAlerts = localStore.loadStockAlerts();
       stockAlertsRef.current = guestAlerts;
       setStockAlerts(guestAlerts);
+      const guestPrice = loadGuestPriceAlerts();
+      priceAlertsRef.current = guestPrice;
+      setPriceAlerts(guestPrice);
       setOrdersState({ userId: null, list: [], loading: false });
       setUser(null);
       showToast(
@@ -1824,19 +2094,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         markProductViewed,
         stockAlerts,
         toggleStockAlert,
+        priceAlerts,
+        togglePriceAlert,
         notifications,
         unreadNotificationCount,
         notificationsLoading,
+        notificationPreferences,
+        notificationPrefsLoading,
         refreshNotifications,
         markNotificationRead,
         markAllNotificationsRead,
         deleteNotification,
+        clearNotifications,
+        updateNotificationPreferences,
         orders,
         ordersLoading,
         productsLoading,
         refreshProducts,
         upsertProduct,
         createDemoOrder,
+        processOrderPayment,
         cancelCustomerOrder,
         reorderFromOrder,
         findOrder,

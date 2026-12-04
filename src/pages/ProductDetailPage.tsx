@@ -24,6 +24,7 @@ import {
   Smartphone,
   Star,
   Trash2,
+  TrendingDown,
   Truck,
   X,
   Zap,
@@ -90,6 +91,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     markProductViewed,
     stockAlerts,
     toggleStockAlert,
+    priceAlerts,
+    togglePriceAlert,
     user,
     showToast,
   } = useStore();
@@ -179,6 +182,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const [questionText, setQuestionText] = useState('');
   const [questionSubmittedNotice, setQuestionSubmittedNotice] = useState<string | null>(null);
   const [guestAlertEmail, setGuestAlertEmail] = useState('');
+  const [guestPriceBoxOpen, setGuestPriceBoxOpen] = useState(false);
+  const [guestPriceEmail, setGuestPriceEmail] = useState('');
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(2000);
 
   useEffect(() => {
@@ -413,6 +418,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const isWishlisted = wishlist.includes(product.id);
   const isCompared = compareIds.includes(product.id);
   const isAlerted = stockAlerts.includes(product.id);
+  const isPriceAlerted = priceAlerts.includes(product.id);
   const currentGalleryImg = galleryImages[activeImageIndex % Math.max(1, galleryImages.length)] || product.image;
   const formattedPriceDate = formatPersianDate(product.priceUpdatedAt || product.updatedAt);
 
@@ -477,9 +483,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       });
       if (savedReview.isApproved) {
         setReviews((prev) => [savedReview, ...prev]);
-        showToast('دیدگاه شما با موفقیت ثبت و منتشر شد.', 'success');
+        showToast('دیدگاه شما ثبت و منتشر شد؛ اعلان تایید در حساب کاربریتان ثبت گردید.', 'success');
       } else {
-        showToast('دیدگاه شما ثبت شد و پس از تایید مدیر منتشر می‌شود.', 'success');
+        showToast('دیدگاه شما ثبت شد و پس از تایید، از طریق مرکز اعلان و ایمیل اطلاع‌رسانی می‌شود.', 'success');
       }
       setReviewAuthor(user?.fullName || '');
       setReviewText('');
@@ -506,12 +512,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       if (!created.pendingApproval && created.isApproved) {
         setQuestions((prev) => [created, ...prev]);
         setQuestionSubmittedNotice(null);
-        showToast('پرسش شما ثبت و منتشر شد.', 'success');
+        showToast('پرسش شما ثبت شد؛ پاسخ کارشناس از طریق اعلان و پیامک اطلاع‌رسانی می‌شود.', 'success');
       } else {
         setQuestionSubmittedNotice(
-          'پرسش شما با موفقیت ثبت شد و پس از بررسی و تایید کارشناس در این صفحه نمایش داده می‌شود.'
+          'پرسش شما با موفقیت ثبت شد و به محض پاسخ کارشناس از طریق مرکز اعلان‌ها، ایمیل و پیامک مطلع خواهید شد.'
         );
-        showToast('پرسش شما ثبت شد و پس از تایید کارشناس نمایش داده می‌شود.', 'success');
+        showToast('پرسش شما ثبت شد و پس از پاسخ کارشناس به شما اطلاع‌رسانی می‌شود.', 'success');
       }
       setQuestionText('');
       setQuestionAuthor(user?.fullName || '');
@@ -539,6 +545,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       email: !user && guestAlertEmail.trim() ? guestAlertEmail.trim() : undefined,
       variantId: activeVariant?.id ?? null,
     });
+  };
+
+  const handlePriceAlertClick = async () => {
+    if (user) {
+      await togglePriceAlert(product.id);
+      return;
+    }
+    if (isPriceAlerted) {
+      await togglePriceAlert(product.id, {
+        email: guestPriceEmail.trim() || undefined,
+      });
+      setGuestPriceBoxOpen(false);
+      return;
+    }
+    setGuestPriceBoxOpen((prev) => !prev);
   };
 
   return (
@@ -793,6 +814,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 </motion.button>
                 <button
                   type="button"
+                  data-testid="pdp-price-alert-btn"
+                  aria-pressed={isPriceAlerted}
+                  onClick={handlePriceAlertClick}
+                  className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    isPriceAlerted
+                      ? 'bg-[#EEF3FC] border-[#D4E2FC] text-[#1453D6]'
+                      : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] hover:border-[#C5CEDB]'
+                  }`}
+                >
+                  <TrendingDown className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>{isPriceAlerted ? 'هشدار کاهش قیمت فعال' : 'اطلاع از کاهش قیمت'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={handleShareProduct}
                   className="h-8 px-3 rounded-lg border border-[#E4E8EE] bg-white text-xs font-medium text-[#4A5464] hover:text-[#1453D6] hover:border-[#C5CEDB] inline-flex items-center gap-1.5 transition-colors"
                 >
@@ -801,6 +836,34 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 </button>
               </div>
             </div>
+            {!user && guestPriceBoxOpen && !isPriceAlerted && (
+              <div className="mt-2 p-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                  type="email"
+                  dir="ltr"
+                  value={guestPriceEmail}
+                  onChange={(e) => setGuestPriceEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  aria-label="ایمیل دریافت هشدار کاهش قیمت"
+                  className="flex-1 h-9 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs text-left text-[#11161E]"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const email = guestPriceEmail.trim();
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                      showToast('لطفاً نشانی ایمیل معتبر وارد کنید.', 'error');
+                      return;
+                    }
+                    await togglePriceAlert(product.id, { email });
+                    setGuestPriceBoxOpen(false);
+                  }}
+                  className="h-9 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold whitespace-nowrap"
+                >
+                  ثبت هشدار قیمت
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Color Picker */}

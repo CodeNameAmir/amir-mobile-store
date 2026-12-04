@@ -37,12 +37,12 @@ import {
   validateAvatarUrlServer,
 } from './server/config.ts';
 import {
-  buildBackInStockEmailContent,
   buildOrderReceiptEmailContent,
   buildOtpEmailContent,
   buildSecurityAlertEmailContent,
   buildWelcomeEmailContent,
 } from './server/emailTemplates.ts';
+import { createNotificationDispatcher } from './server/notificationService.ts';
 import { getResendProviderStatus, sendEmailWithResend } from './server/resendService.ts';
 import {
   buildCatalogFacetsServer,
@@ -218,59 +218,18 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   const reviewCreateLimiter = createModerateRateLimiter();
   const supportTicketLimiter = createModerateRateLimiter();
   const moderateWriteLimiter = createModerateRateLimiter();
+  const notifier = createNotificationDispatcher({
+    storage,
+    sendEmail: dispatchEmail,
+    siteUrl: env.APP_URL || corsCfg.allowedOrigins[0] || 'https://codenameamir.ir',
+  });
 
   async function triggerBackInStockAlerts(info: {
     productId: string;
     variantId?: string | null;
     stockCount: number;
   }): Promise<void> {
-    if (info.stockCount <= 0) return;
-    const [product, pendingAlerts] = await Promise.all([
-      storage.findProductByIdOrSlug(info.productId).catch(() => null),
-      storage.findPendingStockAlerts(info.productId, info.variantId).catch(() => []),
-    ]);
-    if (!product || pendingAlerts.length === 0) return;
-
-    await storage.markStockAlertsNotified(pendingAlerts.map((a) => a.id)).catch(() => undefined);
-
-    const notifiedUsers = new Set<string>();
-    const notifiedEmails = new Set<string>();
-    const appOrigin =
-      env.APP_URL || corsCfg.allowedOrigins[0] || 'https://codenameamir.ir';
-
-    for (const alert of pendingAlerts) {
-      if (alert.userId && !notifiedUsers.has(alert.userId)) {
-        notifiedUsers.add(alert.userId);
-        await storage
-          .createUserNotification({
-            userId: alert.userId,
-            type: 'stock_alert',
-            title: `موجود شدن «${product.nameFa}»`,
-            message: `کالای «${product.nameFa}» با قیمت روز در انبار شارژ شد و اکنون قابل سفارش است.`,
-            link: `/product/${product.slug}`,
-          })
-          .catch(() => undefined);
-      }
-
-      const cleanEmail = alert.email.trim().toLowerCase();
-      if (cleanEmail && !notifiedEmails.has(cleanEmail)) {
-        notifiedEmails.add(cleanEmail);
-        const priceFormatted = new Intl.NumberFormat('fa-IR').format(product.price);
-        const emailContent = buildBackInStockEmailContent({
-          productName: product.nameFa,
-          productSlug: product.slug,
-          priceFormatted,
-          siteUrl: appOrigin,
-        });
-        void dispatchEmail({
-          to: cleanEmail,
-          subject: emailContent.subject,
-          html: emailContent.html,
-          idempotencyKey: `stock-alert-${alert.id}`,
-          tags: [{ name: 'category', value: 'back_in_stock' }],
-        });
-      }
-    }
+    await notifier.notifyBackInStock(info);
   }
 
   // Strict CORS middleware for /api/* routes (never block same-origin Vite/static ES module & CSS assets behind reverse proxies)
@@ -2486,6 +2445,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         createdAt: new Date().toISOString(),
       });
 
+      if (auth?.user) {
+        void notifier
+          .notifyReviewEvent({
+            event: 'submitted',
+            review,
+            product,
+            user: auth.user,
+          })
+          .catch(() => undefined);
+      }
+
       res.status(201).json({ review, pendingApproval: true });
     } catch (err) {
       next(err);
@@ -2658,11 +2628,163 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
+  app.get('/api/price-alerts', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const alerts = await storage.listUserPriceAlerts(req.authUser!.id);
+      res.json({
+        alerts,
+        productIds: Array.from(new Set(alerts.map((a) => a.productId))),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/price-alerts', moderateWriteLimiter, async (req, res, next) => {
+    try {
+      const auth = await getAuthFromRequest(req);
+      const productId = String(req.body?.productId || '').trim();
+      const rawEmail = auth?.user.email || req.body?.email;
+      const email = normalizeEmail(rawEmail);
+      const rawPhone = auth?.user.phone || req.body?.phone;
+      const phone = /^09\d{9}$/.test(normalizePhone(rawPhone)) ? normalizePhone(rawPhone) : null;
+      const targetPriceRaw = req.body?.targetPriceToman;
+      const targetPriceToman =
+        targetPriceRaw !== undefined && targetPriceRaw !== null && Number(targetPriceRaw) > 0
+          ? Math.round(Number(targetPriceRaw))
+          : null;
+
+      if (!productId) {
+        res.status(400).json({ error: 'شناسه محصول الزامی است.' });
+        return;
+      }
+      if (!isValidEmail(email)) {
+        res.status(400).json({ error: 'لطفاً یک نشانی ایمیل معتبر وارد کنید یا وارد حساب خود شوید.' });
+        return;
+      }
+      const product = await storage.findProductByIdOrSlug(productId);
+      if (!product) {
+        res.status(404).json({ error: 'محصول مورد نظر یافت نشد.' });
+        return;
+      }
+
+      const result = await storage.subscribePriceAlert({
+        userId: auth?.user.id ?? null,
+        email,
+        phone,
+        productId: product.id,
+        targetPriceToman,
+      });
+      res.status(result.alreadySubscribed ? 200 : 201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/price-alerts/:productId', async (req, res, next) => {
+    try {
+      const auth = await getAuthFromRequest(req);
+      const rawProductId = String(req.params.productId || '').trim();
+      const queryEmail = normalizeEmail(req.query.email);
+      if (!auth && !isValidEmail(queryEmail)) {
+        res.status(401).json({ error: 'برای لغو اطلاع‌رسانی کاهش قیمت وارد حساب شوید.' });
+        return;
+      }
+      const product = await storage.findProductByIdOrSlug(rawProductId).catch(() => null);
+      const targetId = product?.id || rawProductId;
+      const removed = await storage.removePriceAlertByProduct({
+        userId: auth?.user.id ?? null,
+        email: auth ? auth.user.email : queryEmail,
+        productId: targetId,
+      });
+      res.json({ ok: true, removed });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get('/api/notifications', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
-      const notifications = await storage.listUserNotifications(req.authUser!.id);
-      const unreadCount = notifications.filter((n) => !n.isRead).length;
+      const allNotifications = await storage.listUserNotifications(req.authUser!.id);
+      const unreadCount = allNotifications.filter((n) => !n.isRead).length;
+      const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
+      const unreadOnly = req.query.unreadOnly === 'true';
+      let notifications = allNotifications;
+      if (unreadOnly) notifications = notifications.filter((n) => !n.isRead);
+      if (category && category !== 'all') {
+        notifications = notifications.filter((n) => n.category === category);
+      }
       res.json({ notifications, unreadCount });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/notifications/preferences', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const preferences = await storage.getNotificationPreferences(req.authUser!.id);
+      res.json({ preferences });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.put('/api/notifications/preferences', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const body = req.body || {};
+      const ch = body.channels || {};
+      const cat = body.categories || {};
+      const saved = await storage.saveNotificationPreferences(req.authUser!.id, {
+        channels: {
+          inSite: ch.inSite !== false,
+          email: ch.email !== false,
+          sms: ch.sms !== false,
+          push: ch.push !== false,
+        },
+        categories: {
+          ordersAndPayments: cat.ordersAndPayments !== false,
+          priceAndStock: cat.priceAndStock !== false,
+          specialDiscounts: cat.specialDiscounts !== false,
+          reviewsAndQuestions: cat.reviewsAndQuestions !== false,
+          broadcasts: cat.broadcasts !== false,
+        },
+      });
+      res.json({ preferences: saved });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/notifications/push-subscription', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const body = req.body || {};
+      const endpoint = String(body.endpoint || '').trim();
+      if (!endpoint) {
+        res.status(400).json({ error: 'شناسه اشتراک مرورگر (endpoint) الزامی است.' });
+        return;
+      }
+      const subscription = await storage.saveUserPushSubscription(req.authUser!.id, {
+        endpoint,
+        p256dh: body.keys?.p256dh ? String(body.keys.p256dh) : null,
+        auth: body.keys?.auth ? String(body.keys.auth) : null,
+        userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : null,
+      });
+      res.status(201).json({ subscription });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/notifications/push-subscription', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const endpoint =
+        typeof req.query.endpoint === 'string'
+          ? req.query.endpoint.trim()
+          : typeof req.body?.endpoint === 'string'
+          ? req.body.endpoint.trim()
+          : undefined;
+      const removed = await storage.removeUserPushSubscription(req.authUser!.id, endpoint);
+      res.json({ ok: true, removed });
     } catch (err) {
       next(err);
     }
@@ -2672,6 +2794,18 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     try {
       const updatedCount = await storage.markAllNotificationsRead(req.authUser!.id);
       res.json({ ok: true, updatedCount });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/notifications', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const readOnly = req.query.readOnly === 'true';
+      const deletedCount = readOnly
+        ? await storage.deleteReadNotifications(req.authUser!.id)
+        : await storage.deleteAllNotifications(req.authUser!.id);
+      res.json({ ok: true, deletedCount });
     } catch (err) {
       next(err);
     }
@@ -3012,22 +3146,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const saved = atomicResult.order;
       const trackingToken = issueOrderTrackingToken(saved.orderCode);
 
-      if (recipientEmail && !atomicResult.deduplicated) {
-        const totalFormatted = new Intl.NumberFormat('fa-IR').format(saved.totalAmount);
-        const emailContent = buildOrderReceiptEmailContent({
-          fullName: auth?.user.fullName || customerName,
-          orderCode: saved.orderCode,
-          totalFormatted,
-          itemsCount: saved.items.length,
-        });
-
-        void dispatchEmail({
-          to: recipientEmail,
-          subject: emailContent.subject,
-          html: emailContent.html,
-          idempotencyKey: `order-receipt-${saved.orderCode}`,
-          tags: [{ name: 'category', value: 'order_receipt' }],
-        });
+      if (!atomicResult.deduplicated) {
+        void notifier
+          .notifyOrderPlaced(saved, recipientEmail)
+          .catch(() => undefined);
       }
 
       res.status(atomicResult.deduplicated ? 200 : 201).json({
@@ -3190,7 +3312,104 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         return;
       }
 
+      void notifier
+        .notifyOrderStatusChanged({
+          order: updated,
+          previousStatus: order.status,
+          adminNote: cancelReason ? `لغو توسط خریدار: ${cancelReason}` : undefined,
+        })
+        .catch(() => undefined);
+
       res.json({ order: updated });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/orders/:code/payment', orderVerifyLimiter, async (req, res, next) => {
+    try {
+      const code = String(req.params.code || '').trim();
+      const rawOutcome = String(req.body?.outcome || 'success').trim().toLowerCase();
+      const outcome: 'success' | 'failed' = rawOutcome === 'failed' ? 'failed' : 'success';
+      const reason =
+        typeof req.body?.reason === 'string' && req.body.reason.trim()
+          ? req.body.reason.trim()
+          : undefined;
+
+      if (!code) {
+        res.status(400).json({ error: 'کد سفارش الزامی است.' });
+        return;
+      }
+      const order = await authService.findOrderByCode(code);
+      if (!order) {
+        res.status(404).json({ error: 'سفارش یافت نشد.' });
+        return;
+      }
+
+      const auth = await getAuthFromRequest(req);
+      const isAdmin = Boolean(auth && normalizeRole(auth.user.role) === 'admin');
+      const isOwner = Boolean(auth && order.userId && auth.user.id === order.userId);
+      const isGuestOrder = !order.userId;
+
+      const headerToken = req.headers['x-order-tracking-token'];
+      const bodyToken = typeof req.body?.trackingToken === 'string' ? req.body.trackingToken : undefined;
+      const bodyPhone = typeof req.body?.phone === 'string' ? normalizePhone(req.body.phone) : '';
+
+      const guestTokenValid =
+        isGuestOrder &&
+        (verifyOrderTrackingToken(order.orderCode, headerToken) ||
+          verifyOrderTrackingToken(order.orderCode, bodyToken) ||
+          (Boolean(bodyPhone) && bodyPhone === normalizePhone(order.customerPhone)));
+
+      if (!isAdmin && !isOwner && !guestTokenValid) {
+        res.status(403).json({ error: 'شما مجوز ثبت نتیجه پرداخت برای این سفارش را ندارید.' });
+        return;
+      }
+
+      if (order.status === 'cancelled' || order.status === 'expired') {
+        res.status(409).json({ error: 'برای سفارش لغوشده یا منقضی‌شده امکان پرداخت وجود ندارد.' });
+        return;
+      }
+      if (order.paymentStatus === 'paid' && outcome === 'success') {
+        res.json({ order, outcome: 'success', alreadyPaid: true });
+        return;
+      }
+
+      if (outcome === 'success') {
+        const shaparakRef = `SHP-${crypto.randomInt(10000000, 99999999)}`;
+        const updated = await storage.updateOrderPayment(order.orderCode, {
+          status: 'paid',
+          paymentStatus: 'paid',
+          shaparakRef,
+        });
+        if (!updated) {
+          res.status(404).json({ error: 'سفارش یافت نشد.' });
+          return;
+        }
+        await notifier.notifyPaymentResult({
+          order: updated,
+          outcome: 'success',
+        });
+        res.json({ order: updated, outcome: 'success', shaparakRef });
+        return;
+      }
+
+      const updated = await storage.updateOrderPayment(order.orderCode, {
+        status: 'pending_payment',
+        paymentStatus: 'unpaid',
+        shaparakRef: '',
+        adminNote: reason ? `پرداخت ناموفق: ${reason}` : order.adminNote,
+      });
+      if (!updated) {
+        res.status(404).json({ error: 'سفارش یافت نشد.' });
+        return;
+      }
+      await notifier.notifyPaymentResult({
+        order: updated,
+        outcome: 'failed',
+        reason,
+      });
+      res.json({ order: updated, outcome: 'failed' });
     } catch (err) {
       next(err);
     }
@@ -3243,7 +3462,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // ============================================================================
   // Admin Panel Protected APIs (/api/admin/*) — RBAC: requireAuth + requireAdmin
   // ============================================================================
-  const adminRouter = createAdminRouter(storage, { onStockRestocked: triggerBackInStockAlerts });
+  const adminRouter = createAdminRouter(storage, {
+    onStockRestocked: triggerBackInStockAlerts,
+    notifier,
+  });
   if (storage.mode === 'supabase') {
     const supaCfg = resolveSupabaseAdminConfig(configEnv);
     if (supaCfg.configured && supaCfg.url && supaCfg.serviceRoleKey) {

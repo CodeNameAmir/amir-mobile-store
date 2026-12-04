@@ -8,12 +8,17 @@ import type {
   CouponRule,
   DemoUser,
   HomeSlideItem,
+  NotificationCategory,
+  NotificationChannel,
+  NotificationDeliveryLogItem,
+  NotificationPreferences,
   OrderLookupResult,
   OrderRecord,
   OrderStatus,
   OrderSummary,
   OtpPurpose,
   PaginatedProductsResponse,
+  PriceAlertItem,
   Product,
   ProductAttributeValue,
   ProductQuestion,
@@ -545,12 +550,52 @@ export const authApi = {
     }).catch(() => undefined);
   },
 
+  async processOrderPayment(
+    orderCode: string,
+    payload: {
+      outcome: 'success' | 'failed';
+      reason?: string;
+      phone?: string;
+    }
+  ): Promise<{ order: OrderRecord; outcome: 'success' | 'failed'; shaparakRef?: string; alreadyPaid?: boolean }> {
+    const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+    const token = getOrderTrackingToken(normalized);
+    return requestJson<{
+      order: OrderRecord;
+      outcome: 'success' | 'failed';
+      shaparakRef?: string;
+      alreadyPaid?: boolean;
+    }>(`/api/orders/${encodeURIComponent(normalized)}/payment`, {
+      method: 'POST',
+      headers: token ? { 'X-Order-Tracking-Token': token } : undefined,
+      body: JSON.stringify({
+        outcome: payload.outcome,
+        ...(payload.reason ? { reason: payload.reason } : {}),
+        ...(payload.phone ? { phone: payload.phone } : {}),
+        ...(token ? { trackingToken: token } : {}),
+      }),
+    });
+  },
+
   async getStockAlerts(): Promise<{ alerts: StockAlertItem[]; productIds: string[] }> {
     return requestJson<{ alerts: StockAlertItem[]; productIds: string[] }>('/api/stock-alerts');
   },
 
-  async getNotifications(): Promise<{ notifications: UserNotification[]; unreadCount: number }> {
-    return requestJson<{ notifications: UserNotification[]; unreadCount: number }>('/api/notifications');
+  async getPriceAlerts(): Promise<{ alerts: PriceAlertItem[]; productIds: string[] }> {
+    return requestJson<{ alerts: PriceAlertItem[]; productIds: string[] }>('/api/price-alerts');
+  },
+
+  async getNotifications(params?: {
+    category?: NotificationCategory | 'all';
+    unreadOnly?: boolean;
+  }): Promise<{ notifications: UserNotification[]; unreadCount: number }> {
+    const qs = new URLSearchParams();
+    if (params?.category && params.category !== 'all') qs.set('category', params.category);
+    if (params?.unreadOnly) qs.set('unreadOnly', 'true');
+    const suffix = qs.toString();
+    return requestJson<{ notifications: UserNotification[]; unreadCount: number }>(
+      suffix ? `/api/notifications?${suffix}` : '/api/notifications'
+    );
   },
 
   async markNotificationRead(id: string): Promise<{ notification: UserNotification }> {
@@ -569,6 +614,47 @@ export const authApi = {
   async deleteNotification(id: string): Promise<{ ok: boolean; id: string }> {
     return requestJson<{ ok: boolean; id: string }>(
       `/api/notifications/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+  },
+
+  async clearNotifications(readOnly = false): Promise<{ ok: boolean; deletedCount: number }> {
+    return requestJson<{ ok: boolean; deletedCount: number }>(
+      readOnly ? '/api/notifications?readOnly=true' : '/api/notifications',
+      { method: 'DELETE' }
+    );
+  },
+
+  async getNotificationPreferences(): Promise<{ preferences: NotificationPreferences }> {
+    return requestJson<{ preferences: NotificationPreferences }>('/api/notifications/preferences');
+  },
+
+  async updateNotificationPreferences(
+    preferences: NotificationPreferences
+  ): Promise<{ preferences: NotificationPreferences }> {
+    return requestJson<{ preferences: NotificationPreferences }>('/api/notifications/preferences', {
+      method: 'PUT',
+      body: JSON.stringify(preferences),
+    });
+  },
+
+  async savePushSubscription(sub: {
+    endpoint: string;
+    keys?: { p256dh?: string; auth?: string };
+  }): Promise<{ subscription: { id: string; endpoint: string } }> {
+    return requestJson<{ subscription: { id: string; endpoint: string } }>(
+      '/api/notifications/push-subscription',
+      {
+        method: 'POST',
+        body: JSON.stringify(sub),
+      }
+    );
+  },
+
+  async removePushSubscription(endpoint?: string): Promise<{ ok: boolean; removed: boolean }> {
+    const qs = endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : '';
+    return requestJson<{ ok: boolean; removed: boolean }>(
+      `/api/notifications/push-subscription${qs}`,
       { method: 'DELETE' }
     );
   },
@@ -790,6 +876,26 @@ export const storeApi = {
     const qs = email ? `?email=${encodeURIComponent(email)}` : '';
     return requestJson<{ ok: boolean; removed: boolean }>(
       `/api/stock-alerts/${encodeURIComponent(productId)}${qs}`,
+      { method: 'DELETE' }
+    );
+  },
+
+  async subscribePriceAlert(payload: {
+    productId: string;
+    email?: string;
+    phone?: string;
+    targetPriceToman?: number | null;
+  }): Promise<{ alert: PriceAlertItem; alreadySubscribed: boolean }> {
+    return requestJson<{ alert: PriceAlertItem; alreadySubscribed: boolean }>('/api/price-alerts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async removePriceAlert(productId: string, email?: string): Promise<{ ok: boolean; removed: boolean }> {
+    const qs = email ? `?email=${encodeURIComponent(email)}` : '';
+    return requestJson<{ ok: boolean; removed: boolean }>(
+      `/api/price-alerts/${encodeURIComponent(productId)}${qs}`,
       { method: 'DELETE' }
     );
   },
@@ -1123,5 +1229,104 @@ export const adminApi = {
       method: 'POST',
     });
     return Array.isArray(res.slides) ? res.slides : [];
+  },
+
+  async listReviews(params?: {
+    productId?: string;
+    isApproved?: boolean;
+  }): Promise<Array<ProductReview & { productId: string; userId?: string | null }>> {
+    const qs = new URLSearchParams();
+    if (params?.productId) qs.set('productId', params.productId);
+    if (params?.isApproved !== undefined) qs.set('isApproved', String(params.isApproved));
+    const suffix = qs.toString();
+    const res = await requestJson<{
+      reviews: Array<ProductReview & { productId: string; userId?: string | null }>;
+    }>(suffix ? `/api/admin/reviews?${suffix}` : '/api/admin/reviews');
+    return Array.isArray(res.reviews) ? res.reviews : [];
+  },
+
+  async moderateReview(id: string, isApproved: boolean): Promise<{ review: ProductReview }> {
+    return requestJson<{ review: ProductReview }>(`/api/admin/reviews/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isApproved }),
+    });
+  },
+
+  async listQuestions(params?: {
+    productId?: string;
+    unansweredOnly?: boolean;
+  }): Promise<ProductQuestion[]> {
+    const qs = new URLSearchParams();
+    if (params?.productId) qs.set('productId', params.productId);
+    if (params?.unansweredOnly) qs.set('unansweredOnly', 'true');
+    const suffix = qs.toString();
+    const res = await requestJson<{ questions: ProductQuestion[] }>(
+      suffix ? `/api/admin/questions?${suffix}` : '/api/admin/questions'
+    );
+    return Array.isArray(res.questions) ? res.questions : [];
+  },
+
+  async answerQuestion(
+    id: string,
+    payload: { answer?: string | null; isApproved?: boolean }
+  ): Promise<{ question: ProductQuestion }> {
+    return requestJson<{ question: ProductQuestion }>(`/api/admin/questions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async sendBroadcast(payload: {
+    audience: 'all' | 'with_orders' | 'newsletter' | 'selected';
+    userIds?: string[];
+    channels: NotificationChannel[];
+    title: string;
+    message: string;
+    link?: string | null;
+  }): Promise<{
+    broadcastId: string;
+    recipientsCount: number;
+    channelCounts: Record<NotificationChannel, number>;
+  }> {
+    return requestJson('/api/admin/notifications/broadcast', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async sendSpecialDiscount(payload: {
+    title: string;
+    message: string;
+    couponCode?: string;
+    discountLabel?: string;
+    productId?: string;
+    audience?: 'all' | 'with_orders' | 'newsletter';
+    channels?: NotificationChannel[];
+  }): Promise<{
+    broadcastId: string;
+    recipientsCount: number;
+    channelCounts: Record<NotificationChannel, number>;
+  }> {
+    return requestJson('/api/admin/notifications/special-discount', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getNotificationLogs(params?: {
+    channel?: NotificationChannel;
+    limit?: number;
+  }): Promise<{
+    logs: NotificationDeliveryLogItem[];
+    providerStatus: {
+      email: ResendServiceStatus;
+      sms: { smsConfigured: boolean; provider: string; sender: string | null };
+    };
+  }> {
+    const qs = new URLSearchParams();
+    if (params?.channel) qs.set('channel', params.channel);
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString();
+    return requestJson(suffix ? `/api/admin/notifications/logs?${suffix}` : '/api/admin/notifications/logs');
   },
 };

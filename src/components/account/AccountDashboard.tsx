@@ -14,6 +14,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Megaphone,
   MessageSquare,
   Package,
   Pencil,
@@ -22,9 +23,12 @@ import {
   Shield,
   SlidersHorizontal,
   Trash2,
+  TrendingDown,
   UserCheck,
 } from 'lucide-react';
+import { AdminBroadcastPanel } from './AdminBroadcastPanel';
 import { AdminHomeSliderManager } from './AdminHomeSliderManager';
+import { NotificationCenterPanel } from './NotificationCenterPanel';
 import { useStore } from '../../context/StoreContext';
 import { authApi } from '../../lib/authApi';
 import type { DemoUser, OrderRecord, SupportTicket, UserAddress } from '../../types/store';
@@ -58,7 +62,8 @@ type DashboardTab =
   | 'notifications'
   | 'tickets'
   | 'security'
-  | 'home-slider';
+  | 'home-slider'
+  | 'broadcast';
 
 const STATUS_LABELS: Record<OrderRecord['status'], string> = {
   pending_payment: 'در انتظار پرداخت',
@@ -117,18 +122,16 @@ async function resizeAvatarToDataUrl(file: File): Promise<string> {
 
 export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
   const {
+    route,
     orders,
     ordersLoading,
     wishlist,
     stockAlerts,
     toggleStockAlert,
-    notifications,
+    priceAlerts,
+    togglePriceAlert,
     unreadNotificationCount,
-    notificationsLoading,
     refreshNotifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    deleteNotification,
     products,
     buildHref,
     handleLinkClick,
@@ -147,8 +150,45 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
     showToast,
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const initialTabFromRoute = (
+    route.page === 'account' &&
+    route.tab &&
+    [
+      'overview',
+      'profile',
+      'addresses',
+      'orders',
+      'wishlist',
+      'notifications',
+      'tickets',
+      'security',
+      'home-slider',
+      'broadcast',
+    ].includes(route.tab)
+      ? route.tab
+      : 'overview'
+  ) as DashboardTab;
+
+  const [activeTab, setActiveTab] = useState<DashboardTab>(initialTabFromRoute);
   const workspaceRef = React.useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (route.page !== 'account' || !route.tab) return;
+    const allowed: DashboardTab[] = [
+      'overview',
+      'profile',
+      'addresses',
+      'orders',
+      'wishlist',
+      'notifications',
+      'tickets',
+      'security',
+      ...(user.role === 'admin' ? (['home-slider', 'broadcast'] as DashboardTab[]) : []),
+    ];
+    if (allowed.includes(route.tab as DashboardTab)) {
+      setActiveTab(route.tab as DashboardTab);
+    }
+  }, [route, user.role]);
 
   const handleTabChange = (tab: DashboardTab) => {
     setActiveTab(tab);
@@ -349,6 +389,10 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
   const alertProducts = useMemo(
     () => products.filter((p) => stockAlerts.includes(p.id)),
     [products, stockAlerts]
+  );
+  const priceAlertProducts = useMemo(
+    () => products.filter((p) => priceAlerts.includes(p.id)),
+    [products, priceAlerts]
   );
   const filteredOrders = useMemo(
     () =>
@@ -669,6 +713,11 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
     { id: 'security', label: 'امنیت و رمز عبور', icon: <Shield className="w-4 h-4" strokeWidth={1.5} /> },
     ...(user.role === 'admin'
       ? [
+          {
+            id: 'broadcast' as DashboardTab,
+            label: 'ارسال پیام و تخفیف گروهی',
+            icon: <Megaphone className="w-4 h-4" strokeWidth={1.5} />,
+          },
           {
             id: 'home-slider' as DashboardTab,
             label: 'مدیریت اسلایدر اصلی',
@@ -1847,113 +1896,50 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 </div>
               )}
             </section>
+            <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-4">
+              <h2 className="text-base font-semibold text-[#11161E] flex items-center gap-2">
+                <TrendingDown className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                <span>اعلان‌های کاهش قیمت کالا ({toPersianDigits(priceAlertProducts.length)})</span>
+              </h2>
+              {priceAlertProducts.length === 0 ? (
+                <p className="text-xs text-[#4A5464]">
+                  برای هیچ کالایی هشدار کاهش قیمت فعال نکرده‌اید.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {priceAlertProducts.map((p) => (
+                    <div
+                      key={p.id}
+                      className="p-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] flex items-center justify-between gap-3"
+                    >
+                      <a
+                        href={buildHref(`/product/${p.slug}`)}
+                        onClick={(e) => handleLinkClick(e, `/product/${p.slug}`)}
+                        className="text-xs font-medium text-[#11161E] hover:text-[#1453D6] text-right transition-colors"
+                      >
+                        {p.nameFa} — {formatToman(p.price)} تومان
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => togglePriceAlert(p.id)}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-[#E4E8EE] text-xs font-medium text-[#B42318] hover:bg-[#FEF3F2] shrink-0 transition-colors"
+                      >
+                        لغو هشدار قیمت
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
 
         {activeTab === 'notifications' && (
-          <section
-            data-testid="account-notifications-panel"
-            className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] flex items-center gap-2">
-                  <Bell className="w-5 h-5 text-[#1453D6]" strokeWidth={1.5} />
-                  <span>مرکز اعلان‌ها و پیام‌ها</span>
-                </h1>
-                <p className="text-xs text-[#4A5464] mt-1">
-                  اطلاع‌رسانی شارژ مجدد کالاهای ناموجود، وضعیت سفارش‌ها و پیام‌های سیستم در این بخش ثبت می‌شوند.
-                </p>
-              </div>
-              {unreadNotificationCount > 0 && (
-                <button
-                  type="button"
-                  data-testid="account-mark-all-read-btn"
-                  onClick={() => void markAllNotificationsRead()}
-                  className="h-10 px-4 rounded-lg bg-[#EEF3FC] hover:bg-[#DCE7FA] text-[#1453D6] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <CheckCheck className="w-4 h-4" strokeWidth={1.5} />
-                  <span>علامت‌گذاری همه به‌عنوان خوانده‌شده</span>
-                </button>
-              )}
-            </div>
-
-            {notificationsLoading && notifications.length === 0 ? (
-              <div className="space-y-3" aria-busy="true">
-                <OrderRowSkeleton />
-                <OrderRowSkeleton />
-              </div>
-            ) : notifications.length === 0 ? (
-              <div className="p-8 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] text-center space-y-2">
-                <p className="text-xs sm:text-sm text-[#4A5464]">
-                  هنوز اعلانی برای حساب کاربری شما ثبت نشده است.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {notifications.map((notif) => {
-                  const safeInternalLink =
-                    typeof notif.link === 'string' && notif.link.startsWith('/') ? notif.link : null;
-                  return (
-                    <div
-                      key={notif.id}
-                      data-testid={`notification-item-${notif.id}`}
-                      className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                        notif.isRead
-                          ? 'bg-[#F7F8FA] border-[#E4E8EE]'
-                          : 'bg-[#EEF3FC]/60 border-[#D4E2FC]'
-                      }`}
-                    >
-                      <div className="space-y-1 flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          {!notif.isRead && <span className="w-2 h-2 rounded-full bg-[#1453D6] shrink-0" />}
-                          <h2 className="text-xs sm:text-sm font-semibold text-[#11161E]">
-                            {notif.title}
-                          </h2>
-                          <span className="text-[11px] text-[#576071] tabular-nums-fa">
-                            · {formatPersianDate(notif.createdAt)}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#4A5464] leading-6">{notif.message}</p>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        {safeInternalLink && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!notif.isRead) void markNotificationRead(notif.id);
-                              navigate(safeInternalLink);
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-medium transition-colors"
-                          >
-                            مشاهده
-                          </button>
-                        )}
-                        {!notif.isRead && (
-                          <button
-                            type="button"
-                            onClick={() => void markNotificationRead(notif.id)}
-                            className="px-3 py-1.5 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#1453D6] text-xs font-medium text-[#11161E] transition-colors"
-                          >
-                            خوانده شد
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          aria-label={`حذف اعلان ${notif.title}`}
-                          onClick={() => void deleteNotification(notif.id)}
-                          className="p-2 rounded-lg bg-white border border-[#E4E8EE] text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+          <NotificationCenterPanel
+            initialSubTab={
+              route.page === 'account' && route.sub === 'preferences' ? 'preferences' : 'inbox'
+            }
+          />
         )}
 
         {activeTab === 'tickets' && (
@@ -2342,6 +2328,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
           </div>
         )}
 
+        {activeTab === 'broadcast' && user.role === 'admin' && <AdminBroadcastPanel />}
         {activeTab === 'home-slider' && user.role === 'admin' && <AdminHomeSliderManager />}
       </div>
     </div>

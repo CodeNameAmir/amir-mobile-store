@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  CreditCard,
   KeyRound,
   Lock,
   MapPin,
@@ -53,6 +54,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
     orders,
     lookupOrder,
     verifyGuestOrder,
+    processOrderPayment,
     cancelCustomerOrder,
     buildHref,
     handleLinkClick,
@@ -69,6 +71,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [cancellingOrder, setCancellingOrder] = useState(false);
+  const [paymentBusy, setPaymentBusy] = useState<'success' | 'failed' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -388,6 +391,73 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                 <span>یادداشت واحد ارسال: {order.adminNote}</span>
               </div>
             )}
+
+            {order.status !== 'cancelled' &&
+              order.status !== 'expired' &&
+              order.paymentStatus !== 'paid' && (
+                <div
+                  data-testid="tracking-payment-actions"
+                  className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <CreditCard className="w-4 h-4 text-[#1453D6] mt-0.5 shrink-0" strokeWidth={1.5} />
+                    <div>
+                      <p className="text-xs font-semibold text-[#11161E]">
+                        سفارش در انتظار تکمیل پرداخت است
+                      </p>
+                      <p className="text-[11px] text-[#4A5464] mt-0.5">
+                        برای نهایی‌سازی ارسال یا ثبت وضعیت ناموفق درگاه از گزینه‌های روبرو استفاده کنید.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={paymentBusy !== null}
+                      onClick={async () => {
+                        setPaymentBusy('success');
+                        try {
+                          const updated = await processOrderPayment(order.orderCode, 'success');
+                          setOrder(updated);
+                        } catch (err) {
+                          showToast(
+                            err instanceof Error ? err.message : 'خطا در تایید پرداخت.',
+                            'error'
+                          );
+                        } finally {
+                          setPaymentBusy(null);
+                        }
+                      }}
+                      className="h-9 px-4 rounded-lg bg-[#067647] hover:bg-[#05603A] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                    >
+                      {paymentBusy === 'success' ? 'در حال تایید...' : 'پرداخت موفق'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={paymentBusy !== null}
+                      onClick={async () => {
+                        setPaymentBusy('failed');
+                        try {
+                          const updated = await processOrderPayment(order.orderCode, 'failed', {
+                            reason: 'تراکنش در درگاه بانکی ناموفق بود.',
+                          });
+                          setOrder(updated);
+                        } catch (err) {
+                          showToast(
+                            err instanceof Error ? err.message : 'خطا در ثبت نتیجه پرداخت.',
+                            'error'
+                          );
+                        } finally {
+                          setPaymentBusy(null);
+                        }
+                      }}
+                      className="h-9 px-3 rounded-lg bg-white hover:bg-[#FEF3F2] border border-[#E4E8EE] text-[#B42318] text-xs font-medium whitespace-nowrap transition-colors"
+                    >
+                      پرداخت ناموفق
+                    </button>
+                  </div>
+                </div>
+              )}
 
             {order.status === 'expired' ? (
               <div
