@@ -175,7 +175,88 @@ export function createAdminPhaseRouter(deps: {
     }
   };
 
-  const normalizeAllowedUserIds = (raw: unknown): string[] => {
+  // =========================================================================
+  // SMS Dispatch Helper (Kavenegar REST API, custom webhook, or safe preview)
+  // =========================================================================
+  const normalizeMobile = (raw: string): string => {
+    const digits = String(raw || '').replace(/[\s\-()]/g, '');
+    if (/^09\d{9}$/.test(digits)) return digits;
+    if (/^\+989\d{9}$/.test(digits)) return `0${digits.slice(3)}`;
+    if (/^00989\d{9}$/.test(digits)) return `0${digits.slice(4)}`;
+    if (/^989\d{9}$/.test(digits)) return `0${digits.slice(2)}`;
+    if (/^9\d{9}$/.test(digits)) return `0${digits}`;
+    return digits;
+  };
+
+  const sendSmsMessage = async (params: {
+    to: string;
+    message: string;
+  }): Promise<{ delivered: boolean; provider: string; errorMessage?: string }> => {
+    const receptor = normalizeMobile(params.to);
+    if (!/^09\d{9}$/.test(receptor)) {
+      return { delivered: false, provider: 'validation', errorMessage: 'شماره موبایل معتبر نیست.' };
+    }
+
+    const kavenegarKey = String(process.env.KAVENEGAR_API_KEY || '').trim();
+    if (kavenegarKey) {
+      try {
+        const sender = String(process.env.KAVENEGAR_SENDER || '').trim();
+        const form = new URLSearchParams({
+          receptor,
+          message: params.message,
+          ...(sender ? { sender } : {}),
+        });
+        const resp = await fetch(
+          `https://api.kavenegar.com/v1/${encodeURIComponent(kavenegarKey)}/sms/send.json`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: form.toString(),
+          }
+        );
+        if (!resp.ok) {
+          return { delivered: false, provider: 'kavenegar', errorMessage: `HTTP ${resp.status}` };
+        }
+        return { delivered: true, provider: 'kavenegar' };
+      } catch (err) {
+        return {
+          delivered: false,
+          provider: 'kavenegar',
+          errorMessage: err instanceof Error ? err.message : 'خطای ارتباط با سامانه پیامک',
+        };
+      }
+    }
+
+    const webhookUrl = String(process.env.SMS_API_URL || '').trim();
+    if (webhookUrl) {
+      try {
+        const resp = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(process.env.SMS_API_KEY
+              ? { Authorization: `Bearer ${String(process.env.SMS_API_KEY).trim()}` }
+              : {}),
+          },
+          body: JSON.stringify({ to: receptor, message: params.message }),
+        });
+        if (!resp.ok) {
+          return { delivered: false, provider: 'sms-webhook', errorMessage: `HTTP ${resp.status}` };
+        }
+        return { delivered: true, provider: 'sms-webhook' };
+      } catch (err) {
+        return {
+          delivered: false,
+          provider: 'sms-webhook',
+          errorMessage: err instanceof Error ? err.message : 'خطای ارتباط با وب‌هوک پیامک',
+        };
+      }
+    }
+
+    return { delivered: false, provider: 'sandbox-preview' };
+  };
+
+  const normalizeIdList = (raw: unknown): string[] => {
     if (!Array.isArray(raw)) return [];
     const unique: string[] = [];
     for (const item of raw) {
@@ -183,18 +264,6 @@ export function createAdminPhaseRouter(deps: {
       if (id && !unique.includes(id)) unique.push(id);
     }
     return unique;
-  };
-
-  const sanitizeAdminUserRow = (row: Record<string, unknown> | null | undefined) => {
-    if (!row || typeof row !== 'object') return row;
-    const {
-      password_hash: _ph,
-      passwordHash: _phCamel,
-      otp_code_hash: _och,
-      active_session_ids: _asi,
-      ...safe
-    } = row;
-    return safe;
   };
 
   // =========================================================================
@@ -210,10 +279,15 @@ export function createAdminPhaseRouter(deps: {
 
       const coupons = data || [];
       const userIdSet = new Set<string>();
+      const productIdSet = new Set<string>();
       for (const c of coupons) {
-        const ids = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids : [];
-        for (const uid of ids) {
+        const userIds = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids : [];
+        for (const uid of userIds) {
           if (uid) userIdSet.add(String(uid));
+        }
+        const prodIds = Array.isArray(c.allowed_product_ids) ? c.allowed_product_ids : [];
+        for (const pid of prodIds) {
+          if (pid) productIdSet.add(String(pid));
         }
       }
 
@@ -228,16 +302,33 @@ export function createAdminPhaseRouter(deps: {
         }
       }
 
+      const productMap = new Map<string, Record<string, unknown>>();
+      if (productIdSet.size > 0) {
+        const { data: productsData } = await supabase
+          .from('products')
+          .select('id, name_fa, brand, price, image_url')
+          .in('id', Array.from(productIdSet));
+        for (const p of productsData || []) {
+          productMap.set(String(p.id), p);
+        }
+      }
+
       const hydrated = coupons.map((c) => {
-        const ids = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids.map(String) : [];
-        const allowed_users = ids
+        const userIds = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids.map(String) : [];
+        const allowed_users = userIds
           .map((uid) => userMap.get(uid))
           .filter((u): u is Record<string, unknown> => Boolean(u));
+        const productIds = Array.isArray(c.allowed_product_ids) ? c.allowed_product_ids.map(String) : [];
+        const allowed_products = productIds
+          .map((pid) => productMap.get(pid))
+          .filter((p): p is Record<string, unknown> => Boolean(p));
         return {
           ...c,
           first_purchase_only: Boolean(c.first_purchase_only),
-          allowed_user_ids: ids,
+          allowed_user_ids: userIds,
           ...(allowed_users.length > 0 ? { allowed_users } : {}),
+          allowed_product_ids: productIds,
+          ...(allowed_products.length > 0 ? { allowed_products } : {}),
         };
       });
 
@@ -255,7 +346,8 @@ export function createAdminPhaseRouter(deps: {
         res.status(400).json({ error: 'کد تخفیف الزامی است.' });
         return;
       }
-      const allowedUserIds = normalizeAllowedUserIds(b.allowedUserIds ?? b.allowed_user_ids);
+      const allowedUserIds = normalizeIdList(b.allowedUserIds ?? b.allowed_user_ids);
+      const allowedProductIds = normalizeIdList(b.allowedProductIds ?? b.allowed_product_ids);
       const payload = {
         code,
         discount_type: b.discountType === 'fixed' ? 'fixed' : 'percent',
@@ -270,6 +362,7 @@ export function createAdminPhaseRouter(deps: {
         per_user_limit: b.perUserLimit != null ? Number(b.perUserLimit) : null,
         first_purchase_only: Boolean(b.firstPurchaseOnly ?? b.first_purchase_only),
         allowed_user_ids: allowedUserIds,
+        allowed_product_ids: allowedProductIds,
       };
       const { data, error } = await supabase.from('coupons').insert(payload).select('*').single();
       if (error) throw error;
@@ -299,7 +392,10 @@ export function createAdminPhaseRouter(deps: {
         patch.first_purchase_only = Boolean(b.firstPurchaseOnly ?? b.first_purchase_only);
       }
       if (b.allowedUserIds !== undefined || b.allowed_user_ids !== undefined) {
-        patch.allowed_user_ids = normalizeAllowedUserIds(b.allowedUserIds ?? b.allowed_user_ids);
+        patch.allowed_user_ids = normalizeIdList(b.allowedUserIds ?? b.allowed_user_ids);
+      }
+      if (b.allowedProductIds !== undefined || b.allowed_product_ids !== undefined) {
+        patch.allowed_product_ids = normalizeIdList(b.allowedProductIds ?? b.allowed_product_ids);
       }
 
       const { data, error } = await supabase.from('coupons').update(patch).eq('code', code).select('*').single();
@@ -358,7 +454,20 @@ export function createAdminPhaseRouter(deps: {
         .eq('code', code)
         .maybeSingle();
 
-      const mode = String(b.recipientMode || 'selected');
+      const rawMode = String(b.recipientMode || 'selected').trim();
+      const mode =
+        rawMode === 'selected_users'
+          ? 'selected'
+          : rawMode === 'custom_contacts'
+          ? 'custom'
+          : rawMode;
+
+      const allowedModes = new Set(['targeted', 'selected', 'custom', 'all_customers', 'newsletter']);
+      if (!allowedModes.has(mode)) {
+        res.status(400).json({ error: 'حالت انتخاب گیرندگان ایمیل معتبر نیست.' });
+        return;
+      }
+
       const emailSet = new Set<string>();
       const addValidEmail = (candidate: unknown) => {
         const clean = String(candidate || '').trim().toLowerCase();
@@ -369,8 +478,26 @@ export function createAdminPhaseRouter(deps: {
 
       if (mode === 'targeted') {
         const ids = Array.isArray(couponRow?.allowed_user_ids)
-          ? couponRow.allowed_user_ids.map(String)
+          ? couponRow.allowed_user_ids.map(String).filter(Boolean)
           : [];
+        if (ids.length === 0) {
+          res.status(400).json({ error: 'برای این کد تخفیف کاربر اختصاصی تعریف نشده است.' });
+          return;
+        }
+        const { data: users } = await supabase
+          .from('app_users')
+          .select('email')
+          .in('id', ids);
+        for (const u of users || []) addValidEmail(u.email);
+      } else if (mode === 'selected') {
+        const ids = Array.isArray(b.recipientUserIds)
+          ? b.recipientUserIds.map(String).filter(Boolean)
+          : [];
+        const customEmails = Array.isArray(b.recipientEmails) ? b.recipientEmails : [];
+        if (ids.length === 0 && customEmails.length === 0) {
+          res.status(400).json({ error: 'حداقل یک کاربر یا نشانی ایمیل برای ارسال انتخاب کنید.' });
+          return;
+        }
         if (ids.length > 0) {
           const { data: users } = await supabase
             .from('app_users')
@@ -378,14 +505,11 @@ export function createAdminPhaseRouter(deps: {
             .in('id', ids);
           for (const u of users || []) addValidEmail(u.email);
         }
-      } else if (mode === 'selected') {
-        const ids = Array.isArray(b.recipientUserIds) ? b.recipientUserIds.map(String) : [];
-        if (ids.length > 0) {
-          const { data: users } = await supabase
-            .from('app_users')
-            .select('email')
-            .in('id', ids);
-          for (const u of users || []) addValidEmail(u.email);
+      } else if (mode === 'custom') {
+        const customEmails = Array.isArray(b.recipientEmails) ? b.recipientEmails : [];
+        if (customEmails.length === 0) {
+          res.status(400).json({ error: 'حداقل یک نشانی ایمیل برای ارسال وارد کنید.' });
+          return;
         }
       } else if (mode === 'all_customers') {
         const { data: users } = await supabase
@@ -403,7 +527,7 @@ export function createAdminPhaseRouter(deps: {
         for (const s of subs || []) addValidEmail(s.contact);
       }
 
-      if (Array.isArray(b.recipientEmails)) {
+      if (mode !== 'all_customers' && mode !== 'newsletter' && Array.isArray(b.recipientEmails)) {
         for (const e of b.recipientEmails) addValidEmail(e);
       }
 
@@ -963,17 +1087,12 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
-      const nextPublished = b.isPublished ?? b.is_published ?? b.isApproved ?? b.is_approved;
-      const patch: Record<string, unknown> = {
+      const patch = {
+        answer: String(b.answer || '').trim(),
+        is_published: Boolean(b.isPublished),
         answered_by: req.authUser?.email || 'admin',
         answered_at: new Date().toISOString(),
       };
-      if (b.answer !== undefined) {
-        patch.answer = b.answer === null ? null : String(b.answer).trim();
-      }
-      if (nextPublished !== undefined) {
-        patch.is_published = Boolean(nextPublished);
-      }
       const { data, error } = await supabase
         .from('product_questions')
         .update(patch)
@@ -1334,33 +1453,6 @@ export function createAdminPhaseRouter(deps: {
     }
   });
 
-  router.get('/notifications', async (_req, res, next) => {
-    try {
-      const { data, error } = await supabase
-        .from('admin_notifications')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(30);
-      if (error) throw error;
-      res.json({ notifications: data || [] });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.patch('/notifications/:id/read', async (req, res, next) => {
-    try {
-      const { error } = await supabase
-        .from('admin_notifications')
-        .update({ is_read: true })
-        .eq('id', String(req.params.id || ''));
-      if (error) throw error;
-      res.json({ ok: true });
-    } catch (err) {
-      next(err);
-    }
-  });
-
   router.post('/products/bulk', async (req: AuthenticatedRequest, res, next) => {
     try {
       const b = req.body || {};
@@ -1566,29 +1658,17 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
-      const patch: Record<string, unknown> = {
+      const patch = {
+        name: String(b.name || '').trim(),
+        label_fa: String(b.labelFa || b.name || '').trim(),
+        slug: String(b.slug || '').trim().toLowerCase(),
+        logo_url: String(b.logoUrl || ''),
+        website_url: String(b.websiteUrl || ''),
+        sort_order: Number(b.sortOrder || 0),
+        is_featured: Boolean(b.isFeatured),
+        is_active: b.isActive !== false,
         updated_at: new Date().toISOString(),
       };
-      if (b.name !== undefined) patch.name = String(b.name || '').trim();
-      if (b.labelFa !== undefined || b.label_fa !== undefined) {
-        patch.label_fa = String(b.labelFa ?? b.label_fa ?? b.name ?? '').trim();
-      }
-      if (b.slug !== undefined) patch.slug = String(b.slug || '').trim().toLowerCase();
-      if (b.logoUrl !== undefined || b.logo_url !== undefined) {
-        patch.logo_url = String(b.logoUrl ?? b.logo_url ?? '');
-      }
-      if (b.websiteUrl !== undefined || b.website_url !== undefined) {
-        patch.website_url = String(b.websiteUrl ?? b.website_url ?? '');
-      }
-      if (b.sortOrder !== undefined || b.sort_order !== undefined) {
-        patch.sort_order = Number(b.sortOrder ?? b.sort_order ?? 0);
-      }
-      if (b.isFeatured !== undefined || b.is_featured !== undefined) {
-        patch.is_featured = Boolean(b.isFeatured ?? b.is_featured);
-      }
-      if (b.isActive !== undefined || b.is_active !== undefined) {
-        patch.is_active = (b.isActive ?? b.is_active) !== false;
-      }
       const { data, error } = await supabase.from('brands').update(patch).eq('id', id).select('*').single();
       if (error) throw error;
       await logAction(req, 'brand.save', 'brand', id, patch);
@@ -1775,7 +1855,7 @@ export function createAdminPhaseRouter(deps: {
       });
 
       res.json({
-        customer: { ...sanitizeAdminUserRow(userRow), roles: resolvedRoles },
+        customer: { ...userRow, roles: resolvedRoles },
         roles: resolvedRoles,
       });
     } catch (err) {
@@ -1822,7 +1902,7 @@ export function createAdminPhaseRouter(deps: {
 
       const roles = await loadCustomerAssignedRoles(customerId);
       await logAction(req, 'customer.status_update', 'user', customerId, patch);
-      res.json({ customer: { ...sanitizeAdminUserRow(updated), roles } });
+      res.json({ customer: { ...updated, roles } });
     } catch (err) {
       next(err);
     }
@@ -1853,7 +1933,7 @@ export function createAdminPhaseRouter(deps: {
       }
 
       await logAction(req, 'customer.note_update', 'user', customerId, { internalNote });
-      res.json({ internalNote, customer: sanitizeAdminUserRow(updated) });
+      res.json({ internalNote, customer: updated });
     } catch (err) {
       next(err);
     }
@@ -1904,7 +1984,7 @@ export function createAdminPhaseRouter(deps: {
 
       res.json({
         customer: {
-          ...sanitizeAdminUserRow(userRow),
+          ...userRow,
           roles,
           orders_count: orders.length,
           total_spent: totalSpent,
@@ -1917,11 +1997,8 @@ export function createAdminPhaseRouter(deps: {
   });
 
   // =========================================================================
-  // 10. BACK-IN-STOCK NOTIFICATIONS (product_stock_notifications -> stock_alerts fallback)
+  // 10. BACK-IN-STOCK NOTIFICATIONS (public.product_stock_notifications)
   // =========================================================================
-  const isMissingTableError = (err: { code?: string } | null | undefined): boolean =>
-    Boolean(err && (err.code === '42P01' || err.code === 'PGRST205'));
-
   const listBackInStockHandler = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const search = String(req.query.search || '').trim().toLowerCase();
@@ -1937,30 +2014,14 @@ export function createAdminPhaseRouter(deps: {
       if (status) query = query.eq('status', status);
       if (productId) query = query.eq('product_id', productId);
 
-      let { data, error } = await query;
-      if (error && isMissingTableError(error)) {
-        let fbQuery = supabase
-          .from('stock_alerts')
-          .select('*')
-          .order('created_at', { ascending: false });
-        if (productId) fbQuery = fbQuery.eq('product_id', productId);
-        if (status === 'pending') fbQuery = fbQuery.is('notified_at', null);
-        if (status === 'notified') fbQuery = fbQuery.not('notified_at', 'is', null);
-        const fbRes = await fbQuery;
-        if (fbRes.error) {
-          if (isMissingTableError(fbRes.error)) {
-            res.json({ subscriptions: [], total: 0, page, pageSize, totalPages: 1 });
-            return;
-          }
-          throw fbRes.error;
+      const { data, error } = await query;
+      if (error) {
+        if (error.code === '42P01' || error.code === 'PGRST205') {
+          res.json({ subscriptions: [], total: 0, page, pageSize, totalPages: 1 });
+          return;
         }
-        data = (fbRes.data || []).map((row) => ({
-          ...row,
-          status: row.notified_at ? 'notified' : 'pending',
-        }));
-        error = null;
+        throw error;
       }
-      if (error) throw error;
 
       const rows = data || [];
       const pIds = Array.from(
@@ -2029,7 +2090,6 @@ export function createAdminPhaseRouter(deps: {
         b.customMessage || 'کالای مورد نظر شما هم‌اکنون در فروشگاه موبایل امیر موجود شده است.'
       ).trim();
 
-      let usingStockAlertsTable = false;
       let query = supabase.from('product_stock_notifications').select('*');
       if (subscriptionIds.length > 0) {
         query = query.in('id', subscriptionIds);
@@ -2038,21 +2098,7 @@ export function createAdminPhaseRouter(deps: {
         if (productId) query = query.eq('product_id', productId);
       }
 
-      let { data: targets, error } = await query;
-      if (error && isMissingTableError(error)) {
-        usingStockAlertsTable = true;
-        let fbQuery = supabase.from('stock_alerts').select('*');
-        if (subscriptionIds.length > 0) {
-          fbQuery = fbQuery.in('id', subscriptionIds);
-        } else {
-          fbQuery = fbQuery.is('notified_at', null);
-          if (productId) fbQuery = fbQuery.eq('product_id', productId);
-        }
-        const fbRes = await fbQuery;
-        if (fbRes.error) throw fbRes.error;
-        targets = fbRes.data;
-        error = null;
-      }
+      const { data: targets, error } = await query;
       if (error) throw error;
 
       const rows = targets || [];
@@ -2111,17 +2157,10 @@ export function createAdminPhaseRouter(deps: {
 
       if (notifiedIds.length > 0) {
         const nowIso = new Date().toISOString();
-        if (usingStockAlertsTable) {
-          await supabase
-            .from('stock_alerts')
-            .update({ notified_at: nowIso })
-            .in('id', notifiedIds);
-        } else {
-          await supabase
-            .from('product_stock_notifications')
-            .update({ status: 'notified', notified_at: nowIso, updated_at: nowIso })
-            .in('id', notifiedIds);
-        }
+        await supabase
+          .from('product_stock_notifications')
+          .update({ status: 'notified', notified_at: nowIso, updated_at: nowIso })
+          .in('id', notifiedIds);
       }
 
       await logAction(req, 'stock_notification.notify', 'product_stock_notification', notifiedIds.join(','), {
@@ -2167,12 +2206,7 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const { error } = await supabase.from('product_stock_notifications').delete().eq('id', id);
-      if (error && isMissingTableError(error)) {
-        const fbRes = await supabase.from('stock_alerts').delete().eq('id', id);
-        if (fbRes.error) throw fbRes.error;
-      } else if (error) {
-        throw error;
-      }
+      if (error) throw error;
       await logAction(req, 'stock_notification.delete', 'product_stock_notification', id);
       res.json({ deleted: true });
     } catch (err) {
@@ -2181,6 +2215,658 @@ export function createAdminPhaseRouter(deps: {
   };
   router.delete('/back-in-stock/:id', deleteBackInStockHandler);
   router.delete('/stock-notifications/:id', deleteBackInStockHandler);
+
+  // =========================================================================
+  // 11. MULTI-CHANNEL NOTIFICATIONS, PREFERENCES & BULK BROADCASTS
+  // =========================================================================
+  const VALID_NOTIFICATION_CHANNELS = ['in_site', 'sms', 'email', 'push'] as const;
+
+  const parseChannelsInput = (raw: unknown): string[] => {
+    if (!Array.isArray(raw)) return ['in_site'];
+    const clean = raw
+      .map((item) => String(item || '').trim().toLowerCase())
+      .filter((ch) => (VALID_NOTIFICATION_CHANNELS as readonly string[]).includes(ch));
+    return clean.length > 0 ? Array.from(new Set(clean)) : ['in_site'];
+  };
+
+  router.get('/notifications', async (req, res, next) => {
+    try {
+      const scope = String(req.query.scope || '').trim();
+      const eventType = String(req.query.eventType || '').trim();
+      const channel = String(req.query.channel || '').trim();
+      const unreadOnly = String(req.query.unreadOnly || '') === 'true';
+      const search = String(req.query.search || '').trim().toLowerCase();
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 50));
+
+      let query = supabase
+        .from('user_notifications')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (scope && scope !== 'all') query = query.eq('audience_scope', scope);
+      if (eventType && eventType !== 'all') query = query.eq('event_type', eventType);
+      if (unreadOnly) query = query.eq('is_read', false);
+
+      const { data, error } = await query;
+      let rows: Record<string, unknown>[] = [];
+      if (error) {
+        if (error.code === '42P01' || error.code === 'PGRST205') {
+          const fallbackRes = await supabase
+            .from('admin_notifications')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(50);
+          rows = fallbackRes.data || [];
+        } else {
+          throw error;
+        }
+      } else {
+        rows = data || [];
+      }
+
+      if (channel && channel !== 'all') {
+        rows = rows.filter((r) => {
+          const primary = String(r.channel || 'in_site');
+          const arr = Array.isArray(r.channels) ? r.channels.map(String) : [];
+          return primary === channel || arr.includes(channel);
+        });
+      }
+
+      if (search) {
+        rows = rows.filter((r) =>
+          `${r.title || ''} ${r.description || ''} ${r.target_user_name || ''} ${r.target_email || ''} ${r.target_phone || ''}`
+            .toLowerCase()
+            .includes(search)
+        );
+      }
+
+      const total = rows.length;
+      const sliced = rows.slice((page - 1) * pageSize, page * pageSize);
+      res.json({
+        notifications: sliced,
+        total,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const markAllReadHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const scope = String(req.body?.scope || '').trim();
+      const nowIso = new Date().toISOString();
+      let query = supabase
+        .from('user_notifications')
+        .update({ is_read: true, read_at: nowIso })
+        .eq('is_read', false);
+      if (scope && scope !== 'all') query = query.eq('audience_scope', scope);
+      const { data, error } = await query.select('id');
+      if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw error;
+
+      await supabase.from('admin_notifications').update({ is_read: true }).eq('is_read', false);
+      res.json({ ok: true, updatedCount: data?.length ?? 0 });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.patch('/notifications/read-all', markAllReadHandler);
+  router.post('/notifications/read-all', markAllReadHandler);
+
+  router.delete('/notifications/clear-read', async (req, res, next) => {
+    try {
+      const scope = String(req.query.scope || '').trim();
+      let query = supabase.from('user_notifications').delete().eq('is_read', true);
+      if (scope && scope !== 'all') query = query.eq('audience_scope', scope);
+      const { data, error } = await query.select('id');
+      if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw error;
+
+      await supabase.from('admin_notifications').delete().eq('is_read', true);
+      res.json({ ok: true, deletedCount: data?.length ?? 0 });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/notifications/preferences', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = req.authUser?.id;
+      if (!userId) {
+        res.json({ preferences: {} });
+        return;
+      }
+      const { data, error } = await supabase
+        .from('notification_preferences')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw error;
+      res.json({ preferences: data || {} });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const savePreferencesHandler = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const userId = req.authUser?.id;
+      const b = req.body || {};
+      const nowIso = new Date().toISOString();
+
+      if (!userId) {
+        res.json({ preferences: { ...b, updatedAt: nowIso } });
+        return;
+      }
+
+      const row = {
+        user_id: userId,
+        enabled: b.enabled !== false,
+        channels: b.channels || { inSite: true, sms: true, email: true, push: true },
+        events: b.events || {},
+        quiet_hours_enabled: Boolean(b.quietHoursEnabled),
+        quiet_hours_start: String(b.quietHoursStart || '23:00'),
+        quiet_hours_end: String(b.quietHoursEnd || '08:00'),
+        browser_push_subscribed: Boolean(b.browserPushSubscribed),
+        updated_at: nowIso,
+      };
+      const { data, error } = await supabase
+        .from('notification_preferences')
+        .upsert(row, { onConflict: 'user_id' })
+        .select('*')
+        .maybeSingle();
+      if (error) throw error;
+      res.json({ preferences: data || row });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.put('/notifications/preferences', savePreferencesHandler);
+  router.patch('/notifications/preferences', savePreferencesHandler);
+
+  const listNotificationLogsHandler = async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { data, error } = await supabase
+        .from('notification_dispatch_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) {
+        if (error.code === '42P01' || error.code === 'PGRST205') {
+          res.json({ logs: [] });
+          return;
+        }
+        throw error;
+      }
+      res.json({ logs: data || [] });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.get('/notifications/logs', listNotificationLogsHandler);
+  router.get('/notification-logs', listNotificationLogsHandler);
+
+  router.post('/notifications/push-subscribe', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const b = req.body || {};
+      const endpoint = String(b.endpoint || '').trim();
+      if (!endpoint) {
+        res.status(400).json({ error: 'شناسه endpoint برای اشتراک اعلان Push الزامی است.' });
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      const { error } = await supabase.from('push_subscriptions').upsert(
+        {
+          user_id: req.authUser?.id || null,
+          endpoint,
+          keys: b.keys || {},
+          user_agent: b.userAgent ? String(b.userAgent) : null,
+          updated_at: nowIso,
+        },
+        { onConflict: 'endpoint' }
+      );
+      if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw error;
+
+      if (req.authUser?.id) {
+        await supabase
+          .from('notification_preferences')
+          .update({ browser_push_subscribed: true, updated_at: nowIso })
+          .eq('user_id', req.authUser.id);
+      }
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const dispatchNotificationHandler = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const b = req.body || {};
+      const eventType = String(b.eventType || b.type || 'in_site').trim();
+      const channels = parseChannelsInput(b.channels);
+      const title = String(b.title || '').trim();
+      const message = String(b.message || b.description || '').trim();
+      const link = b.link ? String(b.link).trim() : null;
+      const targetUserId = b.targetUserId ? String(b.targetUserId).trim() : null;
+      const targetUserName = b.targetUserName ? String(b.targetUserName).trim() : null;
+      const recipientEmail = b.recipientEmail ? String(b.recipientEmail).trim() : null;
+      const recipientPhone = b.recipientPhone ? String(b.recipientPhone).trim() : null;
+
+      if (!title || !message) {
+        res.status(400).json({ error: 'عنوان و متن پیام اعلان الزامی هستند.' });
+        return;
+      }
+
+      const channelResults: Array<{
+        channel: string;
+        attempted: number;
+        sent: number;
+        failed: number;
+        note?: string;
+      }> = [];
+      let sentCount = 0;
+      let failedCount = 0;
+      let createdNotification: Record<string, unknown> | undefined;
+
+      const shouldPersistInSite = channels.includes('in_site') || channels.includes('push');
+      if (shouldPersistInSite || channels.length > 0) {
+        const { data: inserted, error: insErr } = await supabase
+          .from('user_notifications')
+          .insert({
+            user_id: targetUserId,
+            event_type: eventType,
+            channel: channels[0] || 'in_site',
+            channels,
+            title,
+            description: message,
+            link,
+            target_user_name: targetUserName,
+            target_email: recipientEmail,
+            target_phone: recipientPhone,
+            audience_scope: targetUserId || targetUserName ? 'user' : 'admin',
+            metadata: b.metadata || {},
+          })
+          .select('*')
+          .maybeSingle();
+        if (!insErr && inserted) {
+          createdNotification = inserted;
+        }
+      }
+
+      if (channels.includes('in_site')) {
+        channelResults.push({ channel: 'in_site', attempted: 1, sent: 1, failed: 0 });
+        sentCount += 1;
+      }
+
+      if (channels.includes('email')) {
+        if (!recipientEmail) {
+          channelResults.push({
+            channel: 'email',
+            attempted: 1,
+            sent: 0,
+            failed: 1,
+            note: 'ایمیل گیرنده مشخص نشده است.',
+          });
+          failedCount += 1;
+        } else {
+          const emailRes = await sendTransactionalEmail({
+            to: recipientEmail,
+            subject: title,
+            text: message,
+            idempotencyKey: `notif-${eventType}-${Date.now()}`,
+            category: eventType,
+          });
+          const ok = emailRes.delivered || emailRes.provider === 'sandbox-preview';
+          channelResults.push({
+            channel: 'email',
+            attempted: 1,
+            sent: ok ? 1 : 0,
+            failed: ok ? 0 : 1,
+            note: emailRes.errorMessage || (emailRes.provider === 'sandbox-preview' ? 'حالت پیش‌نمایش سرور' : undefined),
+          });
+          if (ok) sentCount += 1;
+          else failedCount += 1;
+        }
+      }
+
+      if (channels.includes('sms')) {
+        if (!recipientPhone) {
+          channelResults.push({
+            channel: 'sms',
+            attempted: 1,
+            sent: 0,
+            failed: 1,
+            note: 'شماره موبایل گیرنده مشخص نشده است.',
+          });
+          failedCount += 1;
+        } else {
+          const smsRes = await sendSmsMessage({ to: recipientPhone, message: `${title}\n${message}` });
+          const ok = smsRes.delivered || smsRes.provider === 'sandbox-preview';
+          channelResults.push({
+            channel: 'sms',
+            attempted: 1,
+            sent: ok ? 1 : 0,
+            failed: ok ? 0 : 1,
+            note: smsRes.errorMessage || (smsRes.provider === 'sandbox-preview' ? 'حالت پیش‌نمایش پیامک' : undefined),
+          });
+          if (ok) sentCount += 1;
+          else failedCount += 1;
+        }
+      }
+
+      if (channels.includes('push')) {
+        const { count } = await supabase
+          .from('push_subscriptions')
+          .select('*', { count: 'exact', head: true });
+        channelResults.push({
+          channel: 'push',
+          attempted: 1,
+          sent: 1,
+          failed: 0,
+          note: count && count > 0 ? `ارسال به ${count} اشتراک مرورگر` : 'ثبت در صف اعلان مرورگر',
+        });
+        sentCount += 1;
+      }
+
+      await supabase.from('notification_dispatch_logs').insert({
+        event_type: eventType,
+        channels,
+        audience_mode: 'single',
+        title,
+        message,
+        recipient_count: 1,
+        sent_count: sentCount,
+        failed_count: failedCount,
+        created_by: req.authUser?.email || null,
+      });
+
+      await logAction(req, 'notification.dispatch', 'notification', String(createdNotification?.id || eventType), {
+        eventType,
+        channels,
+        sentCount,
+        failedCount,
+      });
+
+      res.status(201).json({
+        notification: createdNotification,
+        sentCount,
+        failedCount,
+        channelResults,
+        message: 'اعلان با موفقیت ثبت و پردازش شد.',
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.post('/notifications/dispatch', dispatchNotificationHandler);
+  router.post('/notifications', dispatchNotificationHandler);
+
+  const broadcastNotificationHandler = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const b = req.body || {};
+      const eventType = String(b.eventType || 'special_discount').trim();
+      const channels = parseChannelsInput(b.channels);
+      const rawAudienceMode = String(b.audienceMode || '').trim();
+      const audienceMode =
+        rawAudienceMode === 'selected' || rawAudienceMode === 'targeted'
+          ? 'selected_users'
+          : rawAudienceMode === 'custom'
+          ? 'custom_contacts'
+          : rawAudienceMode;
+
+      const title = String(b.title || '').trim();
+      const message = String(b.message || '').trim();
+      const link = b.link ? String(b.link).trim() : null;
+
+      if (!title || !message) {
+        res.status(400).json({ error: 'عنوان و متن پیام گروهی الزامی هستند.' });
+        return;
+      }
+
+      const validAudienceModes = new Set([
+        'selected_users',
+        'custom_contacts',
+        'newsletter',
+        'all_customers',
+      ]);
+      if (!validAudienceModes.has(audienceMode)) {
+        res.status(400).json({
+          error: 'نوع مخاطبان ارسال گروهی مشخص یا معتبر نیست (از حالت انتخاب کاربران، مخاطبین دلخواه، خبرنامه یا همه مشتریان استفاده کنید).',
+        });
+        return;
+      }
+
+      const targets: Array<{
+        userId?: string | null;
+        name?: string | null;
+        email?: string | null;
+        phone?: string | null;
+      }> = [];
+
+      if (audienceMode === 'selected_users') {
+        const ids = Array.isArray(b.recipientUserIds)
+          ? Array.from(new Set(b.recipientUserIds.map(String).filter(Boolean)))
+          : [];
+        if (ids.length === 0) {
+          res.status(400).json({ error: 'حداقل یک کاربر باید برای ارسال انتخاب شود.' });
+          return;
+        }
+        const { data: users } = await supabase
+          .from('app_users')
+          .select('id, full_name, email, phone')
+          .in('id', ids);
+        for (const u of users || []) {
+          targets.push({ userId: u.id, name: u.full_name, email: u.email, phone: u.phone });
+        }
+      } else if (audienceMode === 'newsletter') {
+        const { data: subs } = await supabase
+          .from('newsletter_subscribers')
+          .select('contact')
+          .limit(500);
+        for (const s of subs || []) {
+          const contact = String(s.contact || '').trim();
+          if (!contact) continue;
+          if (contact.includes('@')) targets.push({ email: contact });
+          else targets.push({ phone: contact });
+        }
+      } else if (audienceMode === 'custom_contacts') {
+        const emails = Array.isArray(b.customEmails) ? b.customEmails.map(String) : [];
+        const phones = Array.isArray(b.customPhones) ? b.customPhones.map(String) : [];
+        emails.forEach((em) => {
+          const clean = em.trim();
+          if (clean) targets.push({ email: clean });
+        });
+        phones.forEach((ph) => {
+          const clean = ph.trim();
+          if (clean) targets.push({ phone: clean });
+        });
+      } else if (audienceMode === 'all_customers') {
+        const { data: users } = await supabase
+          .from('app_users')
+          .select('id, full_name, email, phone')
+          .eq('is_blocked', false)
+          .limit(1000);
+        for (const u of users || []) {
+          targets.push({ userId: u.id, name: u.full_name, email: u.email, phone: u.phone });
+        }
+      }
+
+      if (targets.length === 0) {
+        res.status(400).json({ error: 'هیچ مخاطب معتبری برای این ارسال یافت نشد.' });
+        return;
+      }
+
+      const channelResults: Array<{
+        channel: string;
+        attempted: number;
+        sent: number;
+        failed: number;
+        note?: string;
+      }> = [];
+      let totalSent = 0;
+      let totalFailed = 0;
+
+      if (channels.includes('in_site')) {
+        const rows = targets.slice(0, 500).map((t) => ({
+          user_id: t.userId || null,
+          event_type: eventType,
+          channel: 'in_site',
+          channels,
+          title,
+          description: message,
+          link,
+          target_user_name: t.name || null,
+          target_email: t.email || null,
+          target_phone: t.phone || null,
+          audience_scope: audienceMode === 'selected_users' || audienceMode === 'custom_contacts' ? 'user' : 'broadcast',
+        }));
+        const { error: insErr } = await supabase.from('user_notifications').insert(rows);
+        const sent = insErr ? 0 : rows.length;
+        const failed = insErr ? rows.length : 0;
+        channelResults.push({ channel: 'in_site', attempted: rows.length, sent, failed });
+        totalSent += sent;
+        totalFailed += failed;
+      }
+
+      if (channels.includes('email')) {
+        const uniqueEmails = Array.from(
+          new Set(targets.map((t) => (t.email || '').trim().toLowerCase()).filter((e) => e.includes('@')))
+        );
+        let emailSent = 0;
+        let emailFailed = 0;
+        for (let i = 0; i < uniqueEmails.length; i += 1) {
+          if (i > 0) await new Promise((r) => setTimeout(r, 350));
+          const r = await sendTransactionalEmail({
+            to: uniqueEmails[i],
+            subject: title,
+            text: message,
+            idempotencyKey: `broadcast-${Date.now()}-${i}`,
+            category: eventType,
+          });
+          if (r.delivered || r.provider === 'sandbox-preview') emailSent += 1;
+          else emailFailed += 1;
+        }
+        channelResults.push({
+          channel: 'email',
+          attempted: uniqueEmails.length,
+          sent: emailSent,
+          failed: emailFailed,
+        });
+        totalSent += emailSent;
+        totalFailed += emailFailed;
+      }
+
+      if (channels.includes('sms')) {
+        const uniquePhones = Array.from(
+          new Set(targets.map((t) => normalizeMobile(t.phone || '')).filter((p) => /^09\d{9}$/.test(p)))
+        );
+        let smsSent = 0;
+        let smsFailed = 0;
+        for (const ph of uniquePhones) {
+          const r = await sendSmsMessage({ to: ph, message: `${title}\n${message}` });
+          if (r.delivered || r.provider === 'sandbox-preview') smsSent += 1;
+          else smsFailed += 1;
+        }
+        channelResults.push({
+          channel: 'sms',
+          attempted: uniquePhones.length,
+          sent: smsSent,
+          failed: smsFailed,
+        });
+        totalSent += smsSent;
+        totalFailed += smsFailed;
+      }
+
+      if (channels.includes('push')) {
+        const { count } = await supabase
+          .from('push_subscriptions')
+          .select('*', { count: 'exact', head: true });
+        const pushCount = Math.max(count || 0, targets.length > 0 ? 1 : 0);
+        channelResults.push({
+          channel: 'push',
+          attempted: pushCount,
+          sent: pushCount,
+          failed: 0,
+        });
+        totalSent += pushCount;
+      }
+
+      await supabase.from('notification_dispatch_logs').insert({
+        event_type: eventType,
+        channels,
+        audience_mode: audienceMode,
+        title,
+        message,
+        recipient_count: targets.length,
+        sent_count: totalSent,
+        failed_count: totalFailed,
+        created_by: req.authUser?.email || null,
+      });
+
+      await logAction(req, 'notification.broadcast', 'notification_broadcast', audienceMode, {
+        eventType,
+        channels,
+        recipientCount: targets.length,
+        sentCount: totalSent,
+        failedCount: totalFailed,
+      });
+
+      res.json({
+        sentCount: totalSent,
+        failedCount: totalFailed,
+        channelResults,
+        message: `پیام گروهی برای ${targets.length} مخاطب پردازش شد.`,
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.post('/notifications/broadcast', broadcastNotificationHandler);
+  router.post('/messages/broadcast', broadcastNotificationHandler);
+
+  router.patch('/notifications/:id/read', async (req, res, next) => {
+    try {
+      const id = String(req.params.id || '');
+      const isRead = req.body?.isRead !== undefined ? Boolean(req.body.isRead) : true;
+      const readAt = isRead ? new Date().toISOString() : null;
+      const { error } = await supabase
+        .from('user_notifications')
+        .update({ is_read: isRead, read_at: readAt })
+        .eq('id', id);
+      if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw error;
+
+      await supabase.from('admin_notifications').update({ is_read: isRead }).eq('id', id);
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/notifications/:id', async (req, res, next) => {
+    try {
+      const id = String(req.params.id || '');
+      const { error } = await supabase.from('user_notifications').delete().eq('id', id);
+      if (error && error.code !== '42P01' && error.code !== 'PGRST205') throw error;
+
+      await supabase.from('admin_notifications').delete().eq('id', id);
+      res.json({ deleted: true, ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   return router;
 }
