@@ -13,6 +13,7 @@ import {
   DEFAULT_DEV_PRODUCTS,
   DEFAULT_DEV_REVIEWS,
   DEFAULT_DEV_ROLES,
+  DEFAULT_DEV_SEO_SETTINGS,
   DEFAULT_DEV_SETTINGS,
   DEFAULT_DEV_VARIANTS,
   DEFAULT_DEV_WAREHOUSE_STOCK,
@@ -39,6 +40,7 @@ import {
   type BlogPostDTO,
   type BrandDTO,
   type CategoryDTO,
+  type CoreWebVitalsSampleDTO,
   type CouponRuleDTO,
   type CustomSpecItemDTO,
   type HomeHeroSlideDTO,
@@ -60,6 +62,7 @@ import {
   type ProductSpecsDTO,
   type ProductVariantDTO,
   type PushSubscriptionRecordDTO,
+  type SeoSettingsDTO,
   type ShippingCarrierDTO,
   type StockAlertDTO,
   type StockMovementDTO,
@@ -326,6 +329,12 @@ export interface AuthStorageAdapter {
     customerPhone?: string;
   }): Promise<boolean>;
   getStoreSettings(): Promise<StoreSettingsDTO>;
+  getSeoSettings(): Promise<SeoSettingsDTO>;
+  saveSeoSettings(patch: Partial<SeoSettingsDTO>): Promise<SeoSettingsDTO>;
+  recordWebVital(
+    sample: Omit<CoreWebVitalsSampleDTO, 'id' | 'recordedAt'>
+  ): Promise<CoreWebVitalsSampleDTO>;
+  listWebVitals(): Promise<CoreWebVitalsSampleDTO[]>;
   listHomeSlides(): Promise<HomeHeroSlideDTO[]>;
   saveHomeSlides(slides: HomeHeroSlideDTO[]): Promise<HomeHeroSlideDTO[]>;
   listProductReviews(productId: string, includeUnapproved?: boolean): Promise<ProductReviewDTO[]>;
@@ -761,6 +770,95 @@ function mapSupabaseOtpRow(row: Record<string, unknown>): OtpChallengeRecord {
   };
 }
 
+function extractGoogleSiteVerificationToken(raw: unknown): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const match = trimmed.match(/content\s*=\s*["']([^"']+)["']/i);
+  if (match && match[1]) return match[1].trim();
+  return trimmed.slice(0, 180);
+}
+
+export function normalizeSeoSettings(raw: unknown): SeoSettingsDTO {
+  const input =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Partial<SeoSettingsDTO>)
+      : {};
+  const defaults = DEFAULT_DEV_SEO_SETTINGS;
+
+  const redirects = Array.isArray(input.redirects)
+    ? input.redirects
+        .map((r) => {
+          const fromRaw = String(r?.fromPath || '').trim();
+          const toRaw = String(r?.toPath || '').trim();
+          if (!fromRaw || !toRaw) return null;
+          const fromPath = (fromRaw.startsWith('/') ? fromRaw : `/${fromRaw}`).replace(/\/+$/, '') || '/';
+          const toPath =
+            /^https?:\/\//i.test(toRaw) || toRaw.startsWith('/') ? toRaw : `/${toRaw}`;
+          return {
+            id: String(r?.id || crypto.randomUUID()),
+            fromPath,
+            toPath,
+            statusCode: r?.statusCode === 302 ? (302 as const) : (301 as const),
+            isActive: r?.isActive !== false,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    : defaults.redirects.map((r) => ({ ...r }));
+
+  const robotsDisallowPaths = Array.isArray(input.robotsDisallowPaths)
+    ? Array.from(
+        new Set(
+          input.robotsDisallowPaths
+            .map((p) => String(p || '').trim())
+            .filter(Boolean)
+            .map((p) => (p.startsWith('/') ? p : `/${p}`))
+        )
+      )
+    : [...defaults.robotsDisallowPaths];
+
+  const orgIn =
+    input.organization && typeof input.organization === 'object'
+      ? input.organization
+      : defaults.organization;
+
+  const gaRaw = String(input.googleAnalyticsId ?? defaults.googleAnalyticsId ?? '').trim();
+  const googleAnalyticsId = /^[A-Z0-9-]+$/i.test(gaRaw) ? gaRaw.toUpperCase() : '';
+
+  return {
+    siteTitle: String(input.siteTitle || '').trim() || defaults.siteTitle,
+    siteDescription: String(input.siteDescription || '').trim() || defaults.siteDescription,
+    defaultOgImage: String(input.defaultOgImage || '').trim() || defaults.defaultOgImage,
+    googleSearchConsoleVerification: extractGoogleSiteVerificationToken(
+      input.googleSearchConsoleVerification ?? defaults.googleSearchConsoleVerification
+    ),
+    googleAnalyticsId,
+    robotsDisallowPaths,
+    organization: {
+      name: String(orgIn.name || '').trim() || defaults.organization.name,
+      alternateName:
+        orgIn.alternateName !== undefined
+          ? String(orgIn.alternateName || '').trim() || undefined
+          : defaults.organization.alternateName,
+      url: String(orgIn.url || '').trim() || defaults.organization.url,
+      phone: String(orgIn.phone || '').trim() || defaults.organization.phone,
+      email:
+        orgIn.email !== undefined
+          ? String(orgIn.email || '').trim() || undefined
+          : defaults.organization.email,
+      addressFa:
+        orgIn.addressFa !== undefined
+          ? String(orgIn.addressFa || '').trim() || undefined
+          : defaults.organization.addressFa,
+      logoUrl: String(orgIn.logoUrl || '').trim() || defaults.organization.logoUrl,
+      sameAs: Array.isArray(orgIn.sameAs)
+        ? orgIn.sameAs.map((u) => String(u || '').trim()).filter(Boolean)
+        : defaults.organization.sameAs || [],
+    },
+    redirects,
+    updatedAt: typeof input.updatedAt === 'string' ? input.updatedAt : undefined,
+  };
+}
+
 function mapSupabaseProductRow(row: Record<string, unknown>): ProductDTO {
   const parsedSpecs = parseJsonValue<unknown>(row.specs, {});
   const rawSpecs = (
@@ -770,6 +868,10 @@ function mapSupabaseProductRow(row: Record<string, unknown>): ProductDTO {
     __customSpecs?: unknown;
     __priceUpdatedAt?: unknown;
     __editorialReview?: unknown;
+    __seoTitle?: unknown;
+    __seoDescription?: unknown;
+    __imageAlt?: unknown;
+    __noindex?: unknown;
   };
   const parsedColors = parseJsonValue<unknown>(row.colors, []);
   const rawColors = Array.isArray(parsedColors) ? (parsedColors as ProductColorDTO[]) : [];
@@ -877,6 +979,25 @@ function mapSupabaseProductRow(row: Record<string, unknown>): ProductDTO {
     isPublished: row.is_published !== false,
     isFeaturedDeal: parseBooleanFlag(row.is_featured_deal, false),
     isPopular: parseBooleanFlag(row.is_popular, false),
+    seoTitle:
+      typeof row.seo_title === 'string' && row.seo_title.trim()
+        ? row.seo_title.trim()
+        : typeof rawSpecs.__seoTitle === 'string' && rawSpecs.__seoTitle.trim()
+        ? rawSpecs.__seoTitle.trim()
+        : undefined,
+    seoDescription:
+      typeof row.seo_description === 'string' && row.seo_description.trim()
+        ? row.seo_description.trim()
+        : typeof rawSpecs.__seoDescription === 'string' && rawSpecs.__seoDescription.trim()
+        ? rawSpecs.__seoDescription.trim()
+        : undefined,
+    imageAlt:
+      typeof row.image_alt === 'string' && row.image_alt.trim()
+        ? row.image_alt.trim()
+        : typeof rawSpecs.__imageAlt === 'string' && rawSpecs.__imageAlt.trim()
+        ? rawSpecs.__imageAlt.trim()
+        : undefined,
+    noindex: parseBooleanFlag(row.noindex ?? rawSpecs.__noindex, false),
     salesRank: Number(row.sales_rank ?? 100),
     releaseOrder: Number(row.release_order ?? 100),
     createdAt: row.created_at ? String(row.created_at) : undefined,
@@ -900,6 +1021,18 @@ export function toSupabaseProductRow(p: ProductDTO, includeExtendedColumns = fal
   if (p.priceUpdatedAt) specsPayload.__priceUpdatedAt = p.priceUpdatedAt;
   if (p.editorialReview && p.editorialReview.trim()) {
     specsPayload.__editorialReview = p.editorialReview.trim();
+  }
+  if (p.seoTitle && p.seoTitle.trim()) {
+    specsPayload.__seoTitle = p.seoTitle.trim();
+  }
+  if (p.seoDescription && p.seoDescription.trim()) {
+    specsPayload.__seoDescription = p.seoDescription.trim();
+  }
+  if (p.imageAlt && p.imageAlt.trim()) {
+    specsPayload.__imageAlt = p.imageAlt.trim();
+  }
+  if (typeof p.noindex === 'boolean') {
+    specsPayload.__noindex = p.noindex;
   }
 
   const baseRow: Record<string, unknown> = {
@@ -2466,19 +2599,43 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
     },
 
     async listBrands() {
+      let brandMetaMap: Record<string, Partial<BrandDTO>> = {};
+      try {
+        const { data: metaRow } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'brand_seo_meta')
+          .maybeSingle();
+        if (metaRow?.value && typeof metaRow.value === 'object' && !Array.isArray(metaRow.value)) {
+          brandMetaMap = metaRow.value as Record<string, Partial<BrandDTO>>;
+        }
+      } catch {
+        // Ignore
+      }
+      const mergeMeta = (b: BrandDTO): BrandDTO => {
+        const meta = brandMetaMap[b.id.toLowerCase()] || brandMetaMap[b.name.toLowerCase()];
+        return meta ? { ...b, ...meta, id: b.id, name: b.name } : b;
+      };
       try {
         const { data, error } = await supabase.from('brands').select('*');
         if (!error && Array.isArray(data) && data.length > 0) {
-          return data.map((row: Record<string, unknown>) => ({
-            id: String(row.id || row.name),
-            name: String(row.name || ''),
-            labelFa: row.label_fa ? String(row.label_fa) : undefined,
-            slug: row.slug ? String(row.slug) : String(row.id || '').toLowerCase(),
-            logoUrl: row.logo_url ? String(row.logo_url) : undefined,
-            websiteUrl: row.website_url ? String(row.website_url) : undefined,
-            isFeatured: Boolean(row.is_featured),
-            isActive: row.is_active !== false,
-          }));
+          return data.map((row: Record<string, unknown>) =>
+            mergeMeta({
+              id: String(row.id || row.name),
+              name: String(row.name || ''),
+              labelFa: row.label_fa ? String(row.label_fa) : undefined,
+              slug: row.slug ? String(row.slug) : String(row.id || '').toLowerCase(),
+              logoUrl: row.logo_url ? String(row.logo_url) : undefined,
+              websiteUrl: row.website_url ? String(row.website_url) : undefined,
+              descriptionFa: row.description_fa ? String(row.description_fa) : undefined,
+              seoTitle: row.seo_title ? String(row.seo_title) : undefined,
+              seoDescription: row.seo_description ? String(row.seo_description) : undefined,
+              seoContentFa: row.seo_content_fa ? String(row.seo_content_fa) : undefined,
+              noindex: row.noindex === true,
+              isFeatured: Boolean(row.is_featured),
+              isActive: row.is_active !== false,
+            })
+          );
         }
       } catch {
         // Fallback to store_settings
@@ -2490,15 +2647,43 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           .eq('key', 'catalog_brands')
           .maybeSingle();
         if (data?.value && Array.isArray(data.value) && data.value.length > 0) {
-          return data.value as BrandDTO[];
+          return (data.value as BrandDTO[]).map(mergeMeta);
         }
       } catch {
         // Ignore
       }
-      return DEFAULT_DEV_BRANDS.map((b) => ({ ...b }));
+      return DEFAULT_DEV_BRANDS.map((b) => mergeMeta({ ...b }));
     },
 
     async upsertBrand(brand: BrandDTO) {
+      const seoMetaEntry: Partial<BrandDTO> = {
+        slug: brand.slug || brand.id.toLowerCase(),
+        descriptionFa: brand.descriptionFa,
+        seoTitle: brand.seoTitle,
+        seoDescription: brand.seoDescription,
+        seoContentFa: brand.seoContentFa,
+        noindex: Boolean(brand.noindex),
+      };
+      try {
+        const { data: metaRow } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'brand_seo_meta')
+          .maybeSingle();
+        const prevMap =
+          metaRow?.value && typeof metaRow.value === 'object' && !Array.isArray(metaRow.value)
+            ? { ...(metaRow.value as Record<string, Partial<BrandDTO>>) }
+            : {};
+        prevMap[brand.id.toLowerCase()] = seoMetaEntry;
+        await supabase.from('store_settings').upsert({
+          key: 'brand_seo_meta',
+          value: prevMap,
+          updated_at: new Date().toISOString(),
+        });
+      } catch {
+        // Non-fatal
+      }
+
       try {
         const basePayload: Record<string, unknown> = {
           id: brand.id,
@@ -2511,6 +2696,11 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           slug: brand.slug || brand.id.toLowerCase(),
           logo_url: brand.logoUrl || null,
           website_url: brand.websiteUrl || null,
+          description_fa: brand.descriptionFa || null,
+          seo_title: brand.seoTitle || null,
+          seo_description: brand.seoDescription || null,
+          seo_content_fa: brand.seoContentFa || null,
+          noindex: Boolean(brand.noindex),
           is_featured: Boolean(brand.isFeatured),
         };
         let { data, error } = await supabase.from('brands').upsert(extPayload).select('*').single();
@@ -2524,10 +2714,15 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
             id: String(data.id),
             name: String(data.name),
             labelFa: data.label_fa ? String(data.label_fa) : undefined,
-            slug: data.slug ? String(data.slug) : undefined,
-            logoUrl: data.logo_url ? String(data.logo_url) : undefined,
-            websiteUrl: data.website_url ? String(data.website_url) : undefined,
-            isFeatured: Boolean(data.is_featured),
+            slug: brand.slug || (data.slug ? String(data.slug) : brand.id.toLowerCase()),
+            logoUrl: data.logo_url ? String(data.logo_url) : brand.logoUrl,
+            websiteUrl: data.website_url ? String(data.website_url) : brand.websiteUrl,
+            descriptionFa: brand.descriptionFa,
+            seoTitle: brand.seoTitle,
+            seoDescription: brand.seoDescription,
+            seoContentFa: brand.seoContentFa,
+            noindex: Boolean(brand.noindex),
+            isFeatured: Boolean(data.is_featured ?? brand.isFeatured),
             isActive: data.is_active !== false,
           };
         }
@@ -2671,6 +2866,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       const threshold = map.get('free_shipping_threshold');
       const phone = map.get('support_phone');
       const rawSlides = map.get('home_hero_slides');
+      const rawSeo = map.get('seo_settings');
       const homeSlides = Array.isArray(rawSlides)
         ? normalizeHomeSlidesList(rawSlides).filter((s) => s.isActive !== false)
         : DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
@@ -2685,7 +2881,74 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
             : DEFAULT_DEV_SETTINGS.freeShippingThreshold,
         supportPhone: typeof phone === 'string' ? phone : DEFAULT_DEV_SETTINGS.supportPhone,
         homeSlides,
+        seoSettings: normalizeSeoSettings(rawSeo),
       };
+    },
+
+    async getSeoSettings() {
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select('value')
+        .eq('key', 'seo_settings')
+        .maybeSingle();
+      if (error) throw new Error(`Supabase SEO settings failed: ${error.message}`);
+      return normalizeSeoSettings(data?.value);
+    },
+
+    async saveSeoSettings(patch: Partial<SeoSettingsDTO>) {
+      const current = await this.getSeoSettings();
+      const merged = normalizeSeoSettings({
+        ...current,
+        ...patch,
+        organization: patch.organization
+          ? { ...current.organization, ...patch.organization }
+          : current.organization,
+        updatedAt: new Date().toISOString(),
+      });
+      const { error } = await supabase.from('store_settings').upsert({
+        key: 'seo_settings',
+        value: merged,
+        updated_at: merged.updatedAt,
+      });
+      if (error) throw new Error(`Supabase save SEO settings failed: ${error.message}`);
+      return merged;
+    },
+
+    async recordWebVital(sample) {
+      const entry: CoreWebVitalsSampleDTO = {
+        id: crypto.randomUUID(),
+        name: sample.name,
+        value: Number(sample.value),
+        rating: sample.rating,
+        path: String(sample.path || '/').slice(0, 200),
+        deviceType: sample.deviceType || 'desktop',
+        recordedAt: new Date().toISOString(),
+      };
+      try {
+        const existing = await this.listWebVitals();
+        const next = [entry, ...existing].slice(0, 250);
+        await supabase.from('store_settings').upsert({
+          key: 'cwv_samples',
+          value: next,
+          updated_at: entry.recordedAt,
+        });
+      } catch {
+        // Non-fatal
+      }
+      return entry;
+    },
+
+    async listWebVitals() {
+      try {
+        const { data } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'cwv_samples')
+          .maybeSingle();
+        return Array.isArray(data?.value) ? (data.value as CoreWebVitalsSampleDTO[]) : [];
+      } catch {
+        return [];
+      }
     },
 
     async listHomeSlides() {
@@ -5519,7 +5782,12 @@ export function createMemoryAuthStorage(options?: {
     customerPhone: string;
     status: 'applied' | 'cancelled';
   }> = [];
-  const settings: StoreSettingsDTO = { ...DEFAULT_DEV_SETTINGS };
+  const settings: StoreSettingsDTO = {
+    ...DEFAULT_DEV_SETTINGS,
+    seoSettings: normalizeSeoSettings(DEFAULT_DEV_SEO_SETTINGS),
+  };
+  let seoSettingsStore: SeoSettingsDTO = normalizeSeoSettings(DEFAULT_DEV_SEO_SETTINGS);
+  const webVitalsSamples: CoreWebVitalsSampleDTO[] = [];
   let homeSlidesStore: HomeHeroSlideDTO[] = DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
   const reviewsByProduct = new Map<string, ProductReviewDTO[]>();
   const cartByUser = new Map<string, StoredCartItemRecord[]>();
@@ -6310,7 +6578,56 @@ export function createMemoryAuthStorage(options?: {
           .filter((s) => s.isActive !== false)
           .sort((a, b) => a.sortOrder - b.sortOrder)
           .map((s) => ({ ...s })),
+        seoSettings: {
+          ...seoSettingsStore,
+          robotsDisallowPaths: [...seoSettingsStore.robotsDisallowPaths],
+          organization: { ...seoSettingsStore.organization },
+          redirects: seoSettingsStore.redirects.map((r) => ({ ...r })),
+        },
       };
+    },
+
+    async getSeoSettings() {
+      return {
+        ...seoSettingsStore,
+        robotsDisallowPaths: [...seoSettingsStore.robotsDisallowPaths],
+        organization: { ...seoSettingsStore.organization },
+        redirects: seoSettingsStore.redirects.map((r) => ({ ...r })),
+      };
+    },
+
+    async saveSeoSettings(patch: Partial<SeoSettingsDTO>) {
+      seoSettingsStore = normalizeSeoSettings({
+        ...seoSettingsStore,
+        ...patch,
+        organization: patch.organization
+          ? { ...seoSettingsStore.organization, ...patch.organization }
+          : seoSettingsStore.organization,
+        updatedAt: new Date().toISOString(),
+      });
+      settings.seoSettings = seoSettingsStore;
+      return this.getSeoSettings();
+    },
+
+    async recordWebVital(sample) {
+      const entry: CoreWebVitalsSampleDTO = {
+        id: crypto.randomUUID(),
+        name: sample.name,
+        value: Number(sample.value),
+        rating: sample.rating,
+        path: String(sample.path || '/').slice(0, 200),
+        deviceType: sample.deviceType || 'desktop',
+        recordedAt: new Date().toISOString(),
+      };
+      webVitalsSamples.unshift(entry);
+      if (webVitalsSamples.length > 250) {
+        webVitalsSamples.length = 250;
+      }
+      return entry;
+    },
+
+    async listWebVitals() {
+      return webVitalsSamples.map((s) => ({ ...s }));
     },
 
     async listHomeSlides() {

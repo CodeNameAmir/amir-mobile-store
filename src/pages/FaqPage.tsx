@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronDown,
   CreditCard,
@@ -10,7 +10,15 @@ import {
   ShieldCheck,
   Truck,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { useStore } from '../context/StoreContext';
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqPageJsonLd,
+  removeJsonLdScript,
+  SITE_ORIGIN,
+  upsertJsonLdScript,
+} from '../utils/seo';
 
 type FaqCategoryId = 'all' | 'shipping' | 'warranty' | 'payment' | 'returns';
 
@@ -102,8 +110,32 @@ export const FaqPage: React.FC = () => {
     setOpenIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   };
 
+  useEffect(() => {
+    upsertJsonLdScript('faq-page-jsonld', buildFaqPageJsonLd(FAQ_ITEMS));
+    upsertJsonLdScript(
+      'faq-breadcrumb-jsonld',
+      buildBreadcrumbJsonLd(
+        [
+          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: 'پرسش‌های متداول', url: '/faq' },
+        ],
+        SITE_ORIGIN
+      )
+    );
+    return () => {
+      removeJsonLdScript('faq-page-jsonld');
+      removeJsonLdScript('faq-breadcrumb-jsonld');
+    };
+  }, []);
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 md:py-10 space-y-8">
+      <Breadcrumb
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: 'پرسش‌های متداول' },
+        ]}
+      />
       <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">

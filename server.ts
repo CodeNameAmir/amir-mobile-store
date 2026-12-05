@@ -2186,6 +2186,40 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
+  app.post('/api/seo/vitals', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const name = String(body.name || '').trim().toUpperCase();
+      if (!['LCP', 'INP', 'CLS', 'FCP', 'TTFB'].includes(name)) {
+        res.status(400).json({ error: 'نام شاخص Core Web Vitals معتبر نیست.' });
+        return;
+      }
+      const value = Number(body.value);
+      if (!Number.isFinite(value) || value < 0 || value > 120_000) {
+        res.status(400).json({ error: 'مقدار شاخص نامعتبر است.' });
+        return;
+      }
+      const rawRating = String(body.rating || '').trim();
+      const rating =
+        rawRating === 'good' || rawRating === 'needs-improvement' || rawRating === 'poor'
+          ? rawRating
+          : 'good';
+      const pathStr = String(body.path || '/').trim().slice(0, 200) || '/';
+      const deviceType = body.deviceType === 'mobile' ? 'mobile' : 'desktop';
+
+      const recorded = await storage.recordWebVital({
+        name: name as 'LCP' | 'INP' | 'CLS' | 'FCP' | 'TTFB',
+        value,
+        rating,
+        path: pathStr,
+        deviceType,
+      });
+      res.status(202).json({ ok: true, id: recorded.id });
+    } catch {
+      res.status(202).json({ ok: false });
+    }
+  });
+
   app.get('/api/home-slides', async (_req, res, next) => {
     try {
       res.setHeader('Cache-Control', 'no-cache');
@@ -3543,6 +3577,29 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     });
   };
 
+  app.get('/robots.txt', async (_req, res) => {
+    const siteOrigin = (
+      env.VITE_SITE_URL ||
+      corsCfg.allowedOrigins.find((o) => !o.includes('admin')) ||
+      'https://amir-mobile-store.codenameamir.ir'
+    ).replace(/\/+$/, '');
+    const seoSettings = await storage.getSeoSettings().catch(() => null);
+    const disallowPaths =
+      seoSettings && seoSettings.robotsDisallowPaths.length > 0
+        ? seoSettings.robotsDisallowPaths
+        : ['/admin', '/account', '/cart', '/checkout', '/order-confirmed', '/tracking', '/status', '/api'];
+    const lines = [
+      'User-agent: *',
+      'Allow: /',
+      ...disallowPaths.map((p) => `Disallow: ${p}`),
+      '',
+      `Sitemap: ${siteOrigin}/sitemap.xml`,
+    ];
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    res.send(`${lines.join('\n')}\n`);
+  });
+
   app.get('/sitemap.xml', async (_req, res, next) => {
     try {
       const siteOrigin = (
@@ -3550,42 +3607,77 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         corsCfg.allowedOrigins.find((o) => !o.includes('admin')) ||
         'https://amir-mobile-store.codenameamir.ir'
       ).replace(/\/+$/, '');
-      const [products, blogRes] = await Promise.all([
+      const [products, categories, brands, blogRes] = await Promise.all([
         storage.listProducts({}).catch(() => []),
-        storage.listBlogPosts({ page: 1, limit: 100 }).catch(() => ({ posts: [] })),
+        storage.listCategories(false).catch(() => []),
+        storage.listBrands().catch(() => []),
+        storage.listBlogPosts({ page: 1, limit: 200 }).catch(() => ({ posts: [] })),
       ]);
-      const staticRoutes = [
-        '/',
-        '/catalog',
-        '/compare',
-        '/installments',
-        '/blog',
-        '/faq',
-        '/about',
-        '/contact',
-        '/terms',
+      const staticRoutes: Array<{ path: string; priority: string; changefreq: string }> = [
+        { path: '/', priority: '1.0', changefreq: 'daily' },
+        { path: '/catalog', priority: '0.9', changefreq: 'daily' },
+        { path: '/brands', priority: '0.8', changefreq: 'weekly' },
+        { path: '/compare', priority: '0.7', changefreq: 'weekly' },
+        { path: '/installments', priority: '0.7', changefreq: 'monthly' },
+        { path: '/blog', priority: '0.8', changefreq: 'weekly' },
+        { path: '/faq', priority: '0.6', changefreq: 'monthly' },
+        { path: '/about', priority: '0.5', changefreq: 'monthly' },
+        { path: '/contact', priority: '0.5', changefreq: 'monthly' },
+        { path: '/terms', priority: '0.4', changefreq: 'monthly' },
       ];
       const xmlEscape = (s: string) =>
         s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       const urls: string[] = [];
+      const seenLocs = new Set<string>();
+      const pushUrl = (loc: string, lastmod: string, changefreq: string, priority: string) => {
+        if (seenLocs.has(loc)) return;
+        seenLocs.add(loc);
+        urls.push(
+          `  <url>\n    <loc>${xmlEscape(loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
+        );
+      };
       const today = new Date().toISOString().slice(0, 10);
       for (const route of staticRoutes) {
-        urls.push(
-          `  <url>\n    <loc>${xmlEscape(`${siteOrigin}${route}`)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n  </url>`
+        pushUrl(`${siteOrigin}${route.path}`, today, route.changefreq, route.priority);
+      }
+      for (const cat of categories) {
+        if (cat.isActive === false || cat.noindex) continue;
+        pushUrl(
+          `${siteOrigin}/category/${encodeURIComponent(cat.slug)}`,
+          today,
+          'daily',
+          '0.8'
+        );
+      }
+      for (const b of brands) {
+        if (b.isActive === false || b.noindex) continue;
+        const bSlug = (b.slug || b.id || b.name).trim().toLowerCase().replace(/\s+/g, '-');
+        if (!bSlug) continue;
+        pushUrl(
+          `${siteOrigin}/brand/${encodeURIComponent(bSlug)}`,
+          today,
+          'weekly',
+          '0.8'
         );
       }
       for (const p of products) {
-        if (p.isPublished === false) continue;
+        if (p.isPublished === false || p.noindex) continue;
         const lastmod = (p.updatedAt || p.createdAt || today).slice(0, 10);
-        urls.push(
-          `  <url>\n    <loc>${xmlEscape(`${siteOrigin}/product/${encodeURIComponent(p.slug)}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n  </url>`
+        pushUrl(
+          `${siteOrigin}/product/${encodeURIComponent(p.slug)}`,
+          lastmod,
+          'daily',
+          '0.9'
         );
       }
       for (const post of blogRes.posts) {
         if (!post.isPublished) continue;
         const lastmod = (post.updatedAt || post.publishedAt || today).slice(0, 10);
-        urls.push(
-          `  <url>\n    <loc>${xmlEscape(`${siteOrigin}/blog/${encodeURIComponent(post.slug)}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n  </url>`
+        pushUrl(
+          `${siteOrigin}/blog/${encodeURIComponent(post.slug)}`,
+          lastmod,
+          'weekly',
+          '0.7'
         );
       }
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
@@ -3597,9 +3689,77 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
-  serveCrawlerStaticFile('/robots.txt', 'robots.txt', 'text/plain; charset=utf-8');
-  serveCrawlerStaticFile('/sitemap.xml', 'sitemap.xml', 'application/xml; charset=utf-8');
   serveCrawlerStaticFile('/llms.txt', 'llms.txt', 'text/plain; charset=utf-8');
+
+  // SEO redirects for changed / legacy URLs + X-Robots-Tag for private/utility routes
+  app.use(async (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    const reqPath = (req.path || '/').length > 1 ? req.path.replace(/\/+$/, '') : req.path || '/';
+    if (
+      reqPath.startsWith('/api') ||
+      reqPath.startsWith('/assets') ||
+      reqPath.startsWith('/src') ||
+      reqPath.startsWith('/@') ||
+      /\.[a-z0-9]{2,6}$/i.test(reqPath)
+    ) {
+      next();
+      return;
+    }
+
+    // Legacy / pluralized URL normalization redirects (301)
+    const querySuffix = req.originalUrl.includes('?')
+      ? req.originalUrl.slice(req.originalUrl.indexOf('?'))
+      : '';
+    if (reqPath.startsWith('/products/')) {
+      res.redirect(301, `/product/${reqPath.slice('/products/'.length)}${querySuffix}`);
+      return;
+    }
+    if (reqPath.startsWith('/categories/')) {
+      res.redirect(301, `/category/${reqPath.slice('/categories/'.length)}${querySuffix}`);
+      return;
+    }
+    if (reqPath.startsWith('/brands/')) {
+      res.redirect(301, `/brand/${reqPath.slice('/brands/'.length)}${querySuffix}`);
+      return;
+    }
+    if (reqPath === '/mag' || reqPath.startsWith('/mag/')) {
+      const rest = reqPath === '/mag' ? '' : `/${reqPath.slice('/mag/'.length)}`;
+      res.redirect(301, `/blog${rest}${querySuffix}`);
+      return;
+    }
+
+    try {
+      const seoSettings = await storage.getSeoSettings();
+      const matchedRule = seoSettings.redirects.find(
+        (r) => r.isActive && r.fromPath.toLowerCase() === reqPath.toLowerCase()
+      );
+      if (matchedRule) {
+        res.redirect(matchedRule.statusCode === 302 ? 302 : 301, matchedRule.toPath);
+        return;
+      }
+    } catch {
+      // Non-fatal
+    }
+
+    const isNoindexRoute =
+      reqPath === '/admin' ||
+      reqPath.startsWith('/admin/') ||
+      reqPath === '/account' ||
+      reqPath.startsWith('/account/') ||
+      reqPath === '/cart' ||
+      reqPath === '/checkout' ||
+      reqPath.startsWith('/order-confirmed') ||
+      reqPath.startsWith('/tracking') ||
+      reqPath === '/status' ||
+      (reqPath === '/catalog' && typeof req.query.q === 'string' && req.query.q.trim().length > 0);
+    if (isNoindexRoute) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+    next();
+  });
 
   const enableHmr = env.ENABLE_HMR === 'true' && env.DISABLE_HMR !== 'true';
   if (!isProd && !options.disableVite) {
@@ -3639,9 +3799,46 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         },
       })
     );
-    app.get('*', (_req, res) => {
+    app.get('*', async (req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(indexPath);
+      try {
+        const seoSettings = await storage.getSeoSettings();
+        let html = fs.readFileSync(indexPath, 'utf8');
+        const headSnippets: string[] = [];
+        const escAttr = (s: string) =>
+          s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        if (seoSettings.googleSearchConsoleVerification) {
+          headSnippets.push(
+            `<meta name="google-site-verification" content="${escAttr(seoSettings.googleSearchConsoleVerification)}" />`
+          );
+        }
+        if (seoSettings.googleAnalyticsId && /^[A-Z0-9-]+$/i.test(seoSettings.googleAnalyticsId)) {
+          const gaId = escAttr(seoSettings.googleAnalyticsId);
+          headSnippets.push(
+            `<script async src="https://www.googletagmanager.com/gtag/js?id=${gaId}"></script>`,
+            `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');</script>`
+          );
+        }
+        const reqPath = (req.path || '/').toLowerCase();
+        if (
+          reqPath.startsWith('/account') ||
+          reqPath === '/cart' ||
+          reqPath === '/checkout' ||
+          reqPath.startsWith('/order-confirmed') ||
+          reqPath.startsWith('/tracking') ||
+          reqPath === '/status' ||
+          (reqPath === '/catalog' && typeof req.query.q === 'string' && req.query.q.trim().length > 0)
+        ) {
+          headSnippets.push('<meta name="robots" content="noindex, nofollow" />');
+        }
+        if (headSnippets.length > 0) {
+          html = html.replace('</head>', `    ${headSnippets.join('\n    ')}\n  </head>`);
+        }
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(html);
+      } catch {
+        res.sendFile(indexPath);
+      }
     });
   } else if (isAiStudioPreview && !options.disableVite) {
     const { createServer: createViteServer } = await import('vite');

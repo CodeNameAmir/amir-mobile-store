@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -8,13 +8,35 @@ import {
   PhoneCall,
   Send,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { useStore } from '../context/StoreContext';
 import { storeApi } from '../lib/authApi';
 import type { ContactFormData, SupportTicket } from '../types/store';
+import {
+  buildBreadcrumbJsonLd,
+  removeJsonLdScript,
+  SITE_ORIGIN,
+  upsertJsonLdScript,
+} from '../utils/seo';
 import { validateContactForm } from '../utils/storeLogic';
 
 export const ContactPage: React.FC = () => {
   const { buildHref, handleLinkClick, showToast } = useStore();
+  useEffect(() => {
+    upsertJsonLdScript(
+      'contact-breadcrumb-jsonld',
+      buildBreadcrumbJsonLd(
+        [
+          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: 'تماس با ما', url: '/contact' },
+        ],
+        SITE_ORIGIN
+      )
+    );
+    return () => {
+      removeJsonLdScript('contact-breadcrumb-jsonld');
+    };
+  }, []);
   const [form, setForm] = useState<ContactFormData>({
     fullName: '',
     phone: '',
@@ -59,6 +81,12 @@ export const ContactPage: React.FC = () => {
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-8">
+      <Breadcrumb
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: 'تماس و پشتیبانی' },
+        ]}
+      />
       <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-10 space-y-3">
         <span className="inline-block px-3 py-1 rounded-lg bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] text-xs font-medium">
           مرکز ارتباط و پشتیبانی مشتریان

@@ -46,13 +46,23 @@ import {
 import { DEFAULT_HOME_SLIDES } from '../utils/homeSlider';
 import {
   applyDocumentSeoMeta,
+  applyGoogleSearchConsoleVerification,
+  buildOrganizationJsonLd,
   buildRouteSeoMetadata,
+  findBrandBySlugOrName,
+  getBrandSlug,
   SITE_ORIGIN,
+  upsertJsonLdScript,
 } from '../utils/seo';
+import { initGoogleAnalytics, trackEcommerceEvent, trackPageView } from '../utils/analytics';
+import { startWebVitalsReporting } from '../utils/webVitals';
 
 export type AppRoute =
   | { page: 'home' }
   | { page: 'catalog' }
+  | { page: 'category'; slug: string }
+  | { page: 'brands' }
+  | { page: 'brand'; slug: string }
   | { page: 'product'; slug: string }
   | { page: 'blog' }
   | { page: 'blog-detail'; slug: string }
@@ -121,6 +131,21 @@ function parseAppUrl(urlInput: string): {
     const q = params.get('q') || undefined;
     const brand = params.get('brand') || undefined;
     return { route: { page: 'catalog' }, categoryParam: cat, queryParam: q, brandParam: brand };
+  }
+  if (path.startsWith('/category/')) {
+    const slug = decodeURIComponent(path.replace('/category/', '').trim());
+    return slug
+      ? { route: { page: 'category', slug }, categoryParam: slug as CategoryId }
+      : { route: { page: 'not-found', path } };
+  }
+  if (path === '/brands') {
+    return { route: { page: 'brands' } };
+  }
+  if (path.startsWith('/brand/')) {
+    const slug = decodeURIComponent(path.replace('/brand/', '').trim());
+    return slug
+      ? { route: { page: 'brand', slug }, brandParam: slug }
+      : { route: { page: 'not-found', path } };
   }
   if (path.startsWith('/product/')) {
     const slug = decodeURIComponent(path.replace('/product/', '').trim());
@@ -251,6 +276,7 @@ interface StoreContextValue {
   clearRecentSearches: () => void;
   couponRules: CouponRule[];
   storeSettings: StoreSettings;
+  refreshStoreConfig: () => Promise<void>;
   homeSlides: HomeSlideItem[];
   setHomeSlides: React.Dispatch<React.SetStateAction<HomeSlideItem[]>>;
   refreshHomeSlides: () => Promise<void>;
@@ -797,6 +823,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
+  const refreshStoreConfig = useCallback(async () => {
+    try {
+      const fetchedConfig = await storeApi.getStoreConfig();
+      if (fetchedConfig) {
+        if (Array.isArray(fetchedConfig.coupons)) {
+          setCouponRules(fetchedConfig.coupons);
+        }
+        if (fetchedConfig.settings) {
+          setStoreSettings(fetchedConfig.settings);
+          if (Array.isArray(fetchedConfig.settings.homeSlides)) {
+            setHomeSlides(fetchedConfig.settings.homeSlides);
+          }
+        }
+      }
+    } catch {
+      // Keep existing store config
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     let lastRefreshAt = Date.now();
@@ -1019,6 +1064,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   useEffect(() => {
+    startWebVitalsReporting();
+  }, []);
+
+  useEffect(() => {
     const syncFromLocation = () => {
       const target =
         window.location.hash && window.location.hash.startsWith('#/')
@@ -1026,12 +1075,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           : `${window.location.pathname}${window.location.search}`;
       const parsed = parseAppUrl(target);
       setRoute(parsed.route);
-      if (parsed.route.page === 'catalog') {
+      if (parsed.route.page === 'catalog' || parsed.route.page === 'category') {
         setFilters((prev) => ({
           ...prev,
           category: parsed.categoryParam ?? prev.category,
           searchQuery: parsed.queryParam !== undefined ? parsed.queryParam : prev.searchQuery,
-          brands: parsed.brandParam ? [parsed.brandParam] : prev.brands,
+          brands: parsed.brandParam ? [parsed.brandParam] : [],
         }));
       }
       triggerNavigationTransition();
@@ -1051,13 +1100,36 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const seoMeta = buildRouteSeoMetadata({
       route,
       categories,
+      brands,
       products,
       activeCategory: filters.category,
+      activeBrand: filters.brands[0] || '',
       searchQuery: filters.searchQuery,
+      seoSettings: storeSettings.seoSettings,
       origin: SITE_ORIGIN,
     });
     applyDocumentSeoMeta(seoMeta);
-  }, [categories, filters.category, filters.searchQuery, products, route]);
+    applyGoogleSearchConsoleVerification(
+      storeSettings.seoSettings?.googleSearchConsoleVerification
+    );
+    upsertJsonLdScript(
+      'org-jsonld',
+      buildOrganizationJsonLd(SITE_ORIGIN, storeSettings.seoSettings)
+    );
+    initGoogleAnalytics(storeSettings.seoSettings?.googleAnalyticsId);
+    if (typeof window !== 'undefined') {
+      trackPageView(`${window.location.pathname}${window.location.search}`, seoMeta.title);
+    }
+  }, [
+    brands,
+    categories,
+    filters.brands,
+    filters.category,
+    filters.searchQuery,
+    products,
+    route,
+    storeSettings.seoSettings,
+  ]);
 
   const buildHref = useCallback((to: string): string => normalizeAppTarget(to), []);
 
@@ -1070,7 +1142,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       const parsed = parseAppUrl(normalized);
       setRoute(parsed.route);
-      if (parsed.route.page === 'catalog') {
+      if (parsed.route.page === 'catalog' || parsed.route.page === 'category') {
         const nextCat = parsed.categoryParam ?? 'all';
         setFilters((prev) => ({
           ...prev,
@@ -1133,6 +1205,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         brands: opts?.brand ? [opts.brand] : [],
         discountedOnly: Boolean(opts?.discountedOnly),
       });
+      if (cat !== 'all' && cat !== 'offers' && !q.trim() && !opts?.brand && !opts?.discountedOnly) {
+        navigate(`/category/${encodeURIComponent(cat)}`);
+        return;
+      }
+      if (opts?.brand && cat === 'all' && !q.trim() && !opts?.discountedOnly) {
+        const matchedBrand = findBrandBySlugOrName(brands, opts.brand);
+        const brandSlug = matchedBrand
+          ? getBrandSlug(matchedBrand)
+          : opts.brand.trim().toLowerCase().replace(/\s+/g, '-');
+        navigate(`/brand/${encodeURIComponent(brandSlug)}`);
+        return;
+      }
       const params = new URLSearchParams();
       if (cat !== 'all') params.set('cat', cat);
       if (q.trim()) params.set('q', q.trim());
@@ -1140,7 +1224,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const suffix = params.toString();
       navigate(suffix ? `/catalog?${suffix}` : '/catalog');
     },
-    [addRecentSearch, navigate]
+    [addRecentSearch, brands, navigate]
   );
 
   const resetFilters = useCallback(() => {
@@ -1245,6 +1329,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       setCartPulseTick((n) => n + 1);
+      trackEcommerceEvent('add_to_cart', {
+        currency: 'IRR',
+        value: unitPrice * Math.min(remainingShelfStock, addQty) * 10,
+        items: [
+          {
+            item_id: product.id,
+            item_name: product.nameFa,
+            item_brand: product.brand,
+            price: unitPrice * 10,
+            quantity: Math.min(remainingShelfStock, addQty),
+          },
+        ],
+      });
       showToast(`«${product.nameFa}» به سبد خرید اضافه شد.`, 'success', {
         image: product.image,
         actionLabel: 'مشاهده سبد',
@@ -2093,6 +2190,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         clearRecentSearches,
         couponRules,
         storeSettings,
+        refreshStoreConfig,
         homeSlides,
         setHomeSlides,
         refreshHomeSlides,

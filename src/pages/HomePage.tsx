@@ -35,6 +35,7 @@ import { storeApi } from '../lib/authApi';
 import type { BlogPostItem, BrandId, CategoryId } from '../types/store';
 import { resolveHomeSlidesForStorefront } from '../utils/homeSlider';
 import { optimizeImageUrl } from '../utils/imageOptimize';
+import { getBrandSlug } from '../utils/seo';
 import {
   extractAvailableBrands,
   filterAndSortProducts,
@@ -435,7 +436,7 @@ export const HomePage: React.FC = () => {
           {activeCategories.map((cat) => (
             <a
               key={`mob-strip-${cat.id}`}
-              href={buildHref(`/catalog?cat=${encodeURIComponent(cat.slug)}`)}
+              href={buildHref(`/category/${encodeURIComponent(cat.slug)}`)}
               onClick={(e) => {
                 if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
                   e.preventDefault();
@@ -603,7 +604,7 @@ export const HomePage: React.FC = () => {
           {activeCategories.map((cat) => (
             <a
               key={cat.id}
-              href={buildHref(`/catalog?cat=${encodeURIComponent(cat.slug)}`)}
+              href={buildHref(`/category/${encodeURIComponent(cat.slug)}`)}
               onClick={(e) => {
                 if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
                   e.preventDefault();
@@ -653,8 +654,8 @@ export const HomePage: React.FC = () => {
               </p>
             </div>
             <a
-              href={buildHref('/catalog')}
-              onClick={(e) => handleLinkClick(e, '/catalog')}
+              href={buildHref('/brands')}
+              onClick={(e) => handleLinkClick(e, '/brands')}
               className="text-xs sm:text-sm font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1 py-1 shrink-0"
             >
               <span>مشاهده همه</span>
@@ -663,17 +664,15 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-4 lg:grid-cols-8 md:gap-3 md:overflow-visible md:pb-0">
-            {popularBrandsList.map((brand) => (
+            {popularBrandsList.map((brand) => {
+              const brandSlug = getBrandSlug(brand);
+              const brandUrl = `/brand/${encodeURIComponent(brandSlug)}`;
+              return (
               <a
                 key={brand.id}
-                href={buildHref(`/catalog?brand=${encodeURIComponent(brand.name)}`)}
+                href={buildHref(brandUrl)}
                 data-testid={`popular-brand-card-${brand.name.toLowerCase()}`}
-                onClick={(e) => {
-                  if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-                    e.preventDefault();
-                    navigateToCatalog({ brand: brand.name });
-                  }
-                }}
+                onClick={(e) => handleLinkClick(e, brandUrl)}
                 className="group w-[112px] shrink-0 snap-start md:w-auto bg-white rounded-xl border border-[#E4E8EE] hover:border-[#1453D6] hover:shadow-sm p-3 sm:p-4 flex flex-col items-center justify-center text-center gap-2 transition-colors"
               >
                 <BrandLogo
@@ -693,7 +692,8 @@ export const HomePage: React.FC = () => {
                   </p>
                 </div>
               </a>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -840,8 +840,8 @@ export const HomePage: React.FC = () => {
                 <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
               </a>
               <a
-                href={buildHref('/catalog?cat=chargers')}
-                onClick={(e) => handleLinkClick(e, '/catalog?cat=chargers')}
+                href={buildHref('/category/chargers')}
+                onClick={(e) => handleLinkClick(e, '/category/chargers')}
                 className="h-9 sm:h-10 px-4 sm:px-5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs sm:text-sm font-medium inline-flex items-center transition-colors"
               >
                 همه شارژرها و پاوربانک‌ها

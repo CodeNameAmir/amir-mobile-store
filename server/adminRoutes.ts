@@ -7,6 +7,7 @@ import {
 } from './authStore.ts';
 import type { NotificationDispatcher } from './notificationService.ts';
 import { getResendProviderStatus } from './resendService.ts';
+import { generateSeoContentWithGemini, SeoAiConfigError } from './seoAiService.ts';
 import { getSmsProviderStatus } from './smsService.ts';
 import {
   DEFAULT_DEV_HOME_SLIDES,
@@ -18,6 +19,7 @@ import {
   type AttributeDefinitionDTO,
   type BrandDTO,
   type CategoryDTO,
+  type CoreWebVitalsMetricNameDTO,
   type CustomSpecItemDTO,
   type HomeHeroSlideDTO,
   type NotificationChannel,
@@ -217,8 +219,29 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
             ? String(body.editorialReview ?? body.editorial_review).trim()
             : undefined,
         priceUpdatedAt: String(body.priceUpdatedAt || nowIso),
+        descriptionFa:
+          typeof (body.descriptionFa ?? body.description_fa) === 'string' &&
+          String(body.descriptionFa ?? body.description_fa).trim()
+            ? String(body.descriptionFa ?? body.description_fa).trim()
+            : undefined,
         isFeaturedDeal: Boolean(body.isFeaturedDeal),
         isPopular: Boolean(body.isPopular),
+        seoTitle:
+          typeof (body.seoTitle ?? body.seo_title) === 'string' &&
+          String(body.seoTitle ?? body.seo_title).trim()
+            ? String(body.seoTitle ?? body.seo_title).trim()
+            : undefined,
+        seoDescription:
+          typeof (body.seoDescription ?? body.seo_description) === 'string' &&
+          String(body.seoDescription ?? body.seo_description).trim()
+            ? String(body.seoDescription ?? body.seo_description).trim()
+            : undefined,
+        imageAlt:
+          typeof (body.imageAlt ?? body.image_alt) === 'string' &&
+          String(body.imageAlt ?? body.image_alt).trim()
+            ? String(body.imageAlt ?? body.image_alt).trim()
+            : undefined,
+        noindex: Boolean(body.noindex),
         salesRank: Math.max(1, Math.floor(Number(body.salesRank ?? 100))),
         releaseOrder: Math.max(1, Math.floor(Number(body.releaseOrder ?? 100))),
       };
@@ -319,10 +342,31 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
           }))
           .filter((item: CustomSpecItemDTO) => item.label && item.value);
       }
+      if (body.slug !== undefined) {
+        const cleanSlug = slugifyProductInput(String(body.slug || ''));
+        if (cleanSlug.length >= 2) patch.slug = cleanSlug;
+      }
+      if (body.descriptionFa !== undefined || body.description_fa !== undefined) {
+        const rawDesc = body.descriptionFa ?? body.description_fa;
+        patch.descriptionFa = rawDesc ? String(rawDesc).trim() : undefined;
+      }
       if (body.editorialReview !== undefined || body.editorial_review !== undefined) {
         const rawEditorial = body.editorialReview ?? body.editorial_review;
         patch.editorialReview = rawEditorial ? String(rawEditorial).trim() : undefined;
       }
+      if (body.seoTitle !== undefined || body.seo_title !== undefined) {
+        const rawSeoTitle = body.seoTitle ?? body.seo_title;
+        patch.seoTitle = rawSeoTitle ? String(rawSeoTitle).trim() : undefined;
+      }
+      if (body.seoDescription !== undefined || body.seo_description !== undefined) {
+        const rawSeoDesc = body.seoDescription ?? body.seo_description;
+        patch.seoDescription = rawSeoDesc ? String(rawSeoDesc).trim() : undefined;
+      }
+      if (body.imageAlt !== undefined || body.image_alt !== undefined) {
+        const rawAlt = body.imageAlt ?? body.image_alt;
+        patch.imageAlt = rawAlt ? String(rawAlt).trim() : undefined;
+      }
+      if (typeof body.noindex === 'boolean') patch.noindex = body.noindex;
       if (typeof body.isFeaturedDeal === 'boolean') patch.isFeaturedDeal = body.isFeaturedDeal;
       if (typeof body.isPopular === 'boolean') patch.isPopular = body.isPopular;
       if (body.salesRank !== undefined) patch.salesRank = Number(body.salesRank);
@@ -673,6 +717,7 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         image: String(body.image || '').trim(),
         seoTitle: String(body.seoTitle || '').trim(),
         seoDescription: String(body.seoDescription || '').trim(),
+        noindex: Boolean(body.noindex),
         sortOrder: Number.isFinite(Number(body.sortOrder)) ? Math.floor(Number(body.sortOrder)) : 100,
       };
 
@@ -746,6 +791,11 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         slug: req.body?.slug ? slugifyProductInput(String(req.body.slug)) : id,
         logoUrl: req.body?.logoUrl ? String(req.body.logoUrl).trim() : undefined,
         websiteUrl: req.body?.websiteUrl ? String(req.body.websiteUrl).trim() : undefined,
+        descriptionFa: req.body?.descriptionFa ? String(req.body.descriptionFa).trim() : undefined,
+        seoTitle: req.body?.seoTitle ? String(req.body.seoTitle).trim() : undefined,
+        seoDescription: req.body?.seoDescription ? String(req.body.seoDescription).trim() : undefined,
+        seoContentFa: req.body?.seoContentFa ? String(req.body.seoContentFa).trim() : undefined,
+        noindex: Boolean(req.body?.noindex),
         isFeatured: Boolean(req.body?.isFeatured),
         isActive: req.body?.isActive !== false,
       };
@@ -1788,6 +1838,319 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
 
       res.json({ ok: true, id: targetId, slides: saved });
     } catch (err) {
+      next(err);
+    }
+  });
+
+  // ============================================================================
+  // SEO Management, Search Console, Analytics, Core Web Vitals & Gemini SEO Copy
+  // ============================================================================
+  router.get('/seo/settings', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const seoSettings = await storage.getSeoSettings();
+      res.json({ seoSettings });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/seo/settings', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const saved = await storage.saveSeoSettings(req.body || {});
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'seo.settings_update',
+        entityType: 'seo_settings',
+        entityId: 'global',
+        details: sanitizeAuditDetails({
+          hasGscVerification: Boolean(saved.googleSearchConsoleVerification),
+          hasAnalyticsId: Boolean(saved.googleAnalyticsId),
+          redirectsCount: saved.redirects.length,
+          disallowCount: saved.robotsDisallowPaths.length,
+        }),
+      });
+      res.json({ seoSettings: saved });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/seo/vitals', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const samples = await storage.listWebVitals();
+      const specs: Array<{
+        name: CoreWebVitalsMetricNameDTO;
+        labelFa: string;
+        unit: string;
+        good: number;
+        poor: number;
+      }> = [
+        { name: 'LCP', labelFa: 'بزرگ‌ترین ترسیم محتوایی (LCP)', unit: 'ms', good: 2500, poor: 4000 },
+        { name: 'INP', labelFa: 'تأخیر تعامل تا رنگ‌دهی بعدی (INP)', unit: 'ms', good: 200, poor: 500 },
+        { name: 'CLS', labelFa: 'تغییر چیدمان تجمعی (CLS)', unit: '', good: 0.1, poor: 0.25 },
+        { name: 'FCP', labelFa: 'نخستین ترسیم محتوایی (FCP)', unit: 'ms', good: 1800, poor: 3000 },
+        { name: 'TTFB', labelFa: 'زمان اولین بایت (TTFB)', unit: 'ms', good: 800, poor: 1800 },
+      ];
+
+      const summary = specs.map((spec) => {
+        const list = samples.filter((s) => s.name === spec.name);
+        if (list.length === 0) {
+          return {
+            name: spec.name,
+            labelFa: spec.labelFa,
+            unit: spec.unit,
+            sampleCount: 0,
+            latestValue: null,
+            averageValue: null,
+            p75Value: null,
+            latestRating: null,
+            thresholds: { good: spec.good, poor: spec.poor },
+          };
+        }
+        const sorted = list.map((x) => x.value).sort((a, b) => a - b);
+        const avg = sorted.reduce((acc, v) => acc + v, 0) / sorted.length;
+        const p75Idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.75));
+        const roundVal = (n: number) =>
+          spec.name === 'CLS' ? Number(n.toFixed(3)) : Math.round(n);
+        return {
+          name: spec.name,
+          labelFa: spec.labelFa,
+          unit: spec.unit,
+          sampleCount: list.length,
+          latestValue: roundVal(list[0].value),
+          averageValue: roundVal(avg),
+          p75Value: roundVal(sorted[p75Idx]),
+          latestRating: list[0].rating,
+          thresholds: { good: spec.good, poor: spec.poor },
+        };
+      });
+
+      res.json({
+        summary,
+        recentSamples: samples.slice(0, 30),
+        totalSamples: samples.length,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/seo/audit', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const [products, categories, brands, seoSettings] = await Promise.all([
+        storage.listProducts({}),
+        storage.listCategories(true),
+        storage.listBrands(),
+        storage.getSeoSettings(),
+      ]);
+
+      const issues: Array<{
+        id: string;
+        entityType: 'product' | 'category' | 'brand' | 'settings';
+        entityId: string;
+        entityLabel: string;
+        severity: 'error' | 'warning';
+        code: string;
+        message: string;
+        path: string;
+      }> = [];
+
+      if (!seoSettings.googleSearchConsoleVerification) {
+        issues.push({
+          id: 'settings-gsc-missing',
+          entityType: 'settings',
+          entityId: 'global',
+          entityLabel: 'تنظیمات عمومی سئو',
+          severity: 'warning',
+          code: 'GSC_MISSING',
+          message: 'کد تایید Google Search Console هنوز ثبت نشده است.',
+          path: '/',
+        });
+      }
+
+      if (!seoSettings.googleAnalyticsId) {
+        issues.push({
+          id: 'settings-ga-missing',
+          entityType: 'settings',
+          entityId: 'global',
+          entityLabel: 'تنظیمات عمومی سئو',
+          severity: 'warning',
+          code: 'GA4_MISSING',
+          message: 'شناسه Google Analytics (G-XXXXXXXXXX) هنوز پیکربندی نشده است.',
+          path: '/',
+        });
+      }
+
+      const seenSlugs = new Map<string, string>();
+      for (const p of products) {
+        if (p.isPublished === false) continue;
+        const slugKey = p.slug.toLowerCase();
+        if (seenSlugs.has(slugKey)) {
+          issues.push({
+            id: `prod-dup-slug-${p.id}`,
+            entityType: 'product',
+            entityId: p.id,
+            entityLabel: p.nameFa,
+            severity: 'error',
+            code: 'DUPLICATE_SLUG',
+            message: `آدرس (Slug) تکراری با محصول دیگری: /product/${p.slug}`,
+            path: `/product/${p.slug}`,
+          });
+        } else {
+          seenSlugs.set(slugKey, p.id);
+        }
+
+        const effectiveTitle = p.seoTitle?.trim() || `${p.nameFa} | فروشگاه موبایل امیر`;
+        if (!p.seoTitle?.trim()) {
+          issues.push({
+            id: `prod-title-auto-${p.id}`,
+            entityType: 'product',
+            entityId: p.id,
+            entityLabel: p.nameFa,
+            severity: 'warning',
+            code: 'MISSING_CUSTOM_SEO_TITLE',
+            message: 'عنوان سئوی اختصاصی ثبت نشده و از عنوان پیش‌فرض محصول استفاده می‌شود.',
+            path: `/product/${p.slug}`,
+          });
+        } else if (effectiveTitle.length > 72) {
+          issues.push({
+            id: `prod-title-long-${p.id}`,
+            entityType: 'product',
+            entityId: p.id,
+            entityLabel: p.nameFa,
+            severity: 'warning',
+            code: 'LONG_SEO_TITLE',
+            message: `عنوان سئو طولانی است (${effectiveTitle.length} کاراکتر؛ حد مطلوب ۶۵ کاراکتر).`,
+            path: `/product/${p.slug}`,
+          });
+        }
+
+        const effectiveDesc = p.seoDescription?.trim() || p.descriptionFa?.trim() || '';
+        if (!effectiveDesc) {
+          issues.push({
+            id: `prod-desc-missing-${p.id}`,
+            entityType: 'product',
+            entityId: p.id,
+            entityLabel: p.nameFa,
+            severity: 'error',
+            code: 'MISSING_META_DESCRIPTION',
+            message: 'توضیحات متا و معرفی سئویی محصول خالی است.',
+            path: `/product/${p.slug}`,
+          });
+        } else if (effectiveDesc.length < 70) {
+          issues.push({
+            id: `prod-desc-short-${p.id}`,
+            entityType: 'product',
+            entityId: p.id,
+            entityLabel: p.nameFa,
+            severity: 'warning',
+            code: 'SHORT_META_DESCRIPTION',
+            message: `توضیحات متا کوتاه است (${effectiveDesc.length} کاراکتر؛ توصیه: ۱۲۰ تا ۱۶۰ کاراکتر).`,
+            path: `/product/${p.slug}`,
+          });
+        }
+
+        if (!p.image || !p.image.trim()) {
+          issues.push({
+            id: `prod-img-missing-${p.id}`,
+            entityType: 'product',
+            entityId: p.id,
+            entityLabel: p.nameFa,
+            severity: 'warning',
+            code: 'MISSING_PRODUCT_IMAGE',
+            message: 'تصویر شاخص اختصاصی برای ایندکس تصاویر و Open Graph تعریف نشده است.',
+            path: `/product/${p.slug}`,
+          });
+        }
+      }
+
+      for (const c of categories) {
+        if (!c.isActive) continue;
+        if (!c.seoTitle?.trim() || !c.seoDescription?.trim()) {
+          issues.push({
+            id: `cat-seo-${c.id}`,
+            entityType: 'category',
+            entityId: c.id,
+            entityLabel: c.label,
+            severity: 'warning',
+            code: 'CATEGORY_INCOMPLETE_SEO',
+            message: 'عنوان یا توضیحات متای اختصاصی این دسته‌بندی ناقص است.',
+            path: `/category/${c.slug}`,
+          });
+        }
+      }
+
+      for (const b of brands) {
+        if (b.isActive === false) continue;
+        if (!b.seoTitle?.trim() || !b.seoDescription?.trim()) {
+          issues.push({
+            id: `brand-seo-${b.id}`,
+            entityType: 'brand',
+            entityId: b.id,
+            entityLabel: b.labelFa || b.name,
+            severity: 'warning',
+            code: 'BRAND_INCOMPLETE_SEO',
+            message: 'صفحه برند هنوز عنوان یا توضیحات متای اختصاصی سئو ندارد.',
+            path: `/brand/${b.slug || b.id}`,
+          });
+        }
+      }
+
+      res.json({
+        summary: {
+          totalChecked: products.length + categories.length + brands.length,
+          errorsCount: issues.filter((i) => i.severity === 'error').length,
+          warningsCount: issues.filter((i) => i.severity === 'warning').length,
+          customProductSeoCount: products.filter((p) => Boolean(p.seoTitle?.trim())).length,
+          customCategorySeoCount: categories.filter((c) => Boolean(c.seoTitle?.trim())).length,
+          customBrandSeoCount: brands.filter((b) => Boolean(b.seoTitle?.trim())).length,
+        },
+        issues: issues.slice(0, 120),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/seo/generate', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const body = req.body || {};
+      const targetType =
+        body.targetType === 'category' || body.targetType === 'brand' ? body.targetType : 'product';
+      const nameFa = String(body.nameFa || '').trim();
+      if (!nameFa) {
+        res.status(400).json({ error: 'نام فارسی آیتم برای تولید محتوای سئو الزامی است.' });
+        return;
+      }
+
+      const generated = await generateSeoContentWithGemini({
+        targetType,
+        nameFa,
+        nameEn: body.nameEn ? String(body.nameEn).trim() : undefined,
+        brand: body.brand ? String(body.brand).trim() : undefined,
+        category: body.category ? String(body.category).trim() : undefined,
+        specsSummary: body.specsSummary ? String(body.specsSummary).trim() : undefined,
+        currentDescription: body.currentDescription ? String(body.currentDescription).trim() : undefined,
+      });
+
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'seo.ai_generate',
+        entityType: targetType,
+        entityId: String(body.targetId || nameFa).slice(0, 80),
+        details: sanitizeAuditDetails({ model: generated.model, targetType }),
+      });
+
+      res.json({ generated });
+    } catch (err) {
+      if (err instanceof SeoAiConfigError) {
+        res.status(err.statusCode).json({ error: err.message });
+        return;
+      }
       next(err);
     }
   });

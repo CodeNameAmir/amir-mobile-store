@@ -5,6 +5,8 @@ import type {
   BrandItem,
   CartItem,
   CategoryItem,
+  CoreWebVitalsSample,
+  CoreWebVitalsSummaryItem,
   CouponRule,
   DemoUser,
   HomeSlideItem,
@@ -26,6 +28,8 @@ import type {
   ProductVariant,
   PublicUserProfile,
   ResendServiceStatus,
+  SeoAuditIssue,
+  SeoSettings,
   StockAlertItem,
   StockMovementItem,
   StoreSettings,
@@ -1328,5 +1332,66 @@ export const adminApi = {
     if (params?.limit) qs.set('limit', String(params.limit));
     const suffix = qs.toString();
     return requestJson(suffix ? `/api/admin/notifications/logs?${suffix}` : '/api/admin/notifications/logs');
+  },
+
+  async getSeoSettings(): Promise<SeoSettings> {
+    const res = await requestJson<{ seoSettings: SeoSettings }>('/api/admin/seo/settings');
+    return res.seoSettings;
+  },
+
+  async saveSeoSettings(patch: Partial<SeoSettings>): Promise<SeoSettings> {
+    const res = await requestJson<{ seoSettings: SeoSettings }>('/api/admin/seo/settings', {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+    return res.seoSettings;
+  },
+
+  async getWebVitalsSummary(): Promise<{
+    summary: CoreWebVitalsSummaryItem[];
+    recentSamples: CoreWebVitalsSample[];
+    totalSamples: number;
+  }> {
+    return requestJson('/api/admin/seo/vitals');
+  },
+
+  async getSeoAudit(): Promise<{
+    summary: {
+      totalChecked: number;
+      errorsCount: number;
+      warningsCount: number;
+      customProductSeoCount: number;
+      customCategorySeoCount: number;
+      customBrandSeoCount: number;
+    };
+    issues: SeoAuditIssue[];
+  }> {
+    return requestJson('/api/admin/seo/audit');
+  },
+
+  async generateSeoContent(payload: {
+    targetType: 'product' | 'category' | 'brand';
+    targetId?: string;
+    nameFa: string;
+    nameEn?: string;
+    brand?: string;
+    category?: string;
+    specsSummary?: string;
+    currentDescription?: string;
+  }): Promise<{
+    generated: {
+      seoTitle: string;
+      seoDescription: string;
+      descriptionFa: string;
+      longContent: string;
+      imageAlt: string;
+      focusKeywords: string[];
+      model: string;
+    };
+  }> {
+    return requestJson('/api/admin/seo/generate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 };

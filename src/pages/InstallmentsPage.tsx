@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Calculator,
@@ -7,8 +7,15 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { InstallmentsPageSkeleton } from '../components/Skeleton';
 import { useStore } from '../context/StoreContext';
+import {
+  buildBreadcrumbJsonLd,
+  removeJsonLdScript,
+  SITE_ORIGIN,
+  upsertJsonLdScript,
+} from '../utils/seo';
 import {
   calculateInstallmentPlan,
   formatToman,
@@ -52,12 +59,34 @@ export const InstallmentsPage: React.FC = () => {
     [effectivePrice, downPercent, months]
   );
 
+  useEffect(() => {
+    upsertJsonLdScript(
+      'installments-breadcrumb-jsonld',
+      buildBreadcrumbJsonLd(
+        [
+          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: 'محاسبه‌گر خرید اقساطی', url: '/installments' },
+        ],
+        SITE_ORIGIN
+      )
+    );
+    return () => {
+      removeJsonLdScript('installments-breadcrumb-jsonld');
+    };
+  }, []);
+
   if (productsLoading) {
     return <InstallmentsPageSkeleton />;
   }
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-8">
+      <Breadcrumb
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: 'محاسبه‌گر خرید اقساطی و تعویض' },
+        ]}
+      />
       {/* Header */}
       <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-10 space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">

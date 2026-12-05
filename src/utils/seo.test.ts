@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import {
   buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  buildFaqPageJsonLd,
+  buildOrganizationJsonLd,
   buildProductJsonLd,
   buildRouteSeoMetadata,
   resolveAbsoluteAssetUrl,
   resolveCanonicalUrl,
   SITE_ORIGIN,
 } from './seo';
-import type { BlogPostItem, Product } from '../types/store';
+import type { BlogPostItem, BrandItem, CategoryItem, Product, ProductReview, SeoSettings } from '../types/store';
 
 const SAMPLE_PRODUCT: Product = {
   id: 'iphone-16-pro-max',
@@ -51,6 +54,35 @@ const SAMPLE_PRODUCT: Product = {
   releaseOrder: 1,
 };
 
+const SAMPLE_CATEGORIES: CategoryItem[] = [
+  {
+    id: 'phones',
+    slug: 'phones',
+    label: 'گوشی موبایل',
+    subtitle: 'پرچمداران اپل، سامسونگ و شیائومی',
+    descriptionFa: 'راهنمای کامل خرید گوشی موبایل اصل با رجیستری قانونی همتا.',
+    image: '/assets/cat-phones.jpg',
+    parentId: null,
+    seoTitle: 'خرید گوشی موبایل اصل با گارانتی ۱۸ ماهه | موبایل امیر',
+    seoDescription: 'مقایسه قیمت و خرید جدیدترین گوشی‌های آیفون، سامسونگ و شیائومی با رجیستری همتا.',
+    isActive: true,
+    sortOrder: 1,
+  },
+];
+
+const SAMPLE_BRANDS: BrandItem[] = [
+  {
+    id: 'apple',
+    name: 'Apple',
+    labelFa: 'اپل',
+    slug: 'apple',
+    logoUrl: '/assets/brand-apple.png',
+    seoTitle: 'خرید محصولات اپل (Apple) اورجینال | موبایل امیر',
+    seoDescription: 'فروش تخصصی آیفون، اپل واچ و ایرپاد با گارانتی معتبر ۱۸ ماهه.',
+    isActive: true,
+  },
+];
+
 test('resolveCanonicalUrl normalizes trailing slashes and queries', () => {
   assert.equal(resolveCanonicalUrl('/'), `${SITE_ORIGIN}/`);
   assert.equal(resolveCanonicalUrl('/catalog/?cat=phones'), `${SITE_ORIGIN}/catalog`);
@@ -60,16 +92,35 @@ test('resolveCanonicalUrl normalizes trailing slashes and queries', () => {
 test('resolveAbsoluteAssetUrl handles relative, absolute, and asset: tokens', () => {
   assert.equal(resolveAbsoluteAssetUrl('/images/p1.jpg'), `${SITE_ORIGIN}/images/p1.jpg`);
   assert.equal(resolveAbsoluteAssetUrl('https://cdn.example.com/a.jpg'), 'https://cdn.example.com/a.jpg');
-  assert.equal(resolveAbsoluteAssetUrl('asset:iphoneCamera'), `${SITE_ORIGIN}/icons/icon-512.png`);
+  assert.equal(resolveAbsoluteAssetUrl('asset:iphoneCamera'), `${SITE_ORIGIN}/assets/aistudio/logo_9d83163d.png`);
 });
 
-test('buildRouteSeoMetadata covers blog, blog-detail, product, and faq routes', () => {
+test('buildRouteSeoMetadata covers blog, category, brand, product, and noindex routes', () => {
   const blogMeta = buildRouteSeoMetadata({ route: { page: 'blog' } });
   assert.match(blogMeta.title, /مجله تخصصی/);
   assert.equal(blogMeta.canonicalUrl, `${SITE_ORIGIN}/blog`);
+  assert.equal(blogMeta.robots, 'index, follow');
+  assert.equal(blogMeta.twitterCard, 'summary_large_image');
 
-  const faqMeta = buildRouteSeoMetadata({ route: { page: 'faq' } });
-  assert.equal(faqMeta.canonicalUrl, `${SITE_ORIGIN}/faq`);
+  const categoryMeta = buildRouteSeoMetadata({
+    route: { page: 'category', slug: 'phones' },
+    categories: SAMPLE_CATEGORIES,
+  });
+  assert.equal(categoryMeta.canonicalUrl, `${SITE_ORIGIN}/category/phones`);
+  assert.equal(categoryMeta.title, 'خرید گوشی موبایل اصل با گارانتی ۱۸ ماهه | موبایل امیر');
+  assert.equal(categoryMeta.robots, 'index, follow');
+
+  const brandsMeta = buildRouteSeoMetadata({ route: { page: 'brands' } });
+  assert.equal(brandsMeta.canonicalUrl, `${SITE_ORIGIN}/brands`);
+  assert.match(brandsMeta.title, /برندهای رسمی/);
+
+  const brandMeta = buildRouteSeoMetadata({
+    route: { page: 'brand', slug: 'apple' },
+    brands: SAMPLE_BRANDS,
+  });
+  assert.equal(brandMeta.canonicalUrl, `${SITE_ORIGIN}/brand/apple`);
+  assert.equal(brandMeta.title, 'خرید محصولات اپل (Apple) اورجینال | موبایل امیر');
+  assert.equal(brandMeta.ogImage, `${SITE_ORIGIN}/assets/brand-apple.png`);
 
   const prodMeta = buildRouteSeoMetadata({
     route: { page: 'product', slug: 'iphone-16-pro-max' },
@@ -78,10 +129,45 @@ test('buildRouteSeoMetadata covers blog, blog-detail, product, and faq routes', 
   assert.match(prodMeta.title, /iPhone 16 Pro Max/);
   assert.equal(prodMeta.ogType, 'product');
   assert.equal(prodMeta.ogImage, `${SITE_ORIGIN}/assets/iphone.jpg`);
+
+  const noindexProductMeta = buildRouteSeoMetadata({
+    route: { page: 'product', slug: 'iphone-16-pro-max' },
+    products: [{ ...SAMPLE_PRODUCT, noindex: true }],
+  });
+  assert.equal(noindexProductMeta.robots, 'noindex, nofollow');
+
+  const searchCatalogMeta = buildRouteSeoMetadata({
+    route: { page: 'catalog' },
+    searchQuery: 'آیفون ۱۶',
+  });
+  assert.equal(searchCatalogMeta.robots, 'noindex, follow');
+
+  const accountMeta = buildRouteSeoMetadata({ route: { page: 'account' } });
+  assert.equal(accountMeta.robots, 'noindex, nofollow');
 });
 
-test('buildProductJsonLd produces valid Schema.org Product with IRR price and conditional AggregateRating', () => {
-  const withRating = buildProductJsonLd(SAMPLE_PRODUCT);
+test('buildProductJsonLd produces valid Schema.org Product with IRR price, AggregateRating, and Review[]', () => {
+  const reviews: ProductReview[] = [
+    {
+      id: 'rev-1',
+      author: 'سارا محمدی',
+      dateLabel: '۱۴۰۴/۰۸/۱۲',
+      rating: 5,
+      comment: 'رجیستری سریع و بسته‌بندی پلمپ و اصلی بود.',
+      verified: true,
+      isApproved: true,
+    },
+    {
+      id: 'rev-hidden',
+      author: 'مخفی',
+      dateLabel: '۱۴۰۴/۰۸/۱۳',
+      rating: 1,
+      comment: 'تایید نشده',
+      verified: false,
+      isApproved: false,
+    },
+  ];
+  const withRating = buildProductJsonLd(SAMPLE_PRODUCT, { reviews });
   assert.equal(withRating['@type'], 'Product');
   assert.equal((withRating.brand as Record<string, unknown>).name, 'Apple');
   const offer = withRating.offers as Record<string, unknown>;
@@ -89,6 +175,11 @@ test('buildProductJsonLd produces valid Schema.org Product with IRR price and co
   assert.equal(offer.price, 942_000_000);
   assert.equal(offer.availability, 'https://schema.org/InStock');
   assert.equal((withRating.aggregateRating as Record<string, unknown>).reviewCount, 12);
+
+  const schemaReviews = withRating.review as Array<Record<string, unknown>>;
+  assert.equal(schemaReviews.length, 1);
+  assert.equal(schemaReviews[0]['@type'], 'Review');
+  assert.equal((schemaReviews[0].author as Record<string, unknown>).name, 'سارا محمدی');
 
   const noRating = buildProductJsonLd({
     ...SAMPLE_PRODUCT,
@@ -101,15 +192,58 @@ test('buildProductJsonLd produces valid Schema.org Product with IRR price and co
   assert.equal(noRating.aggregateRating, undefined);
 });
 
+test('buildOrganizationJsonLd, buildCollectionPageJsonLd, and buildFaqPageJsonLd emit valid schemas', () => {
+  const customSettings: SeoSettings = {
+    siteTitle: 'فروشگاه موبایل امیر',
+    siteDescription: 'توضیحات آزمایشی فروشگاه',
+    defaultOgImage: '/assets/logo.png',
+    googleSearchConsoleVerification: 'gsc-token-123',
+    googleAnalyticsId: 'G-TEST1234',
+    robotsDisallowPaths: ['/account'],
+    organization: {
+      name: 'موبایل امیر',
+      alternateName: 'Amir Mobile',
+      url: SITE_ORIGIN,
+      phone: '021-88889999',
+      email: 'info@codenameamir.ir',
+      addressFa: 'تهران، خیابان ولیعصر',
+      logoUrl: '/assets/logo.png',
+    },
+    redirects: [],
+  };
+
+  const orgSchema = buildOrganizationJsonLd(SITE_ORIGIN, customSettings);
+  assert.equal(orgSchema['@type'], 'Store');
+  assert.equal(orgSchema.name, 'موبایل امیر');
+  assert.equal(orgSchema.email, 'info@codenameamir.ir');
+  assert.equal((orgSchema.address as Record<string, unknown>).addressCountry, 'IR');
+
+  const collectionSchema = buildCollectionPageJsonLd({
+    name: 'گوشی موبایل',
+    description: 'انواع گوشی موبایل',
+    url: '/category/phones',
+    items: [{ name: SAMPLE_PRODUCT.nameFa, url: `/product/${SAMPLE_PRODUCT.slug}` }],
+  });
+  assert.equal(collectionSchema['@type'], 'CollectionPage');
+  assert.equal(collectionSchema.url, `${SITE_ORIGIN}/category/phones`);
+  assert.equal((collectionSchema.mainEntity as Record<string, unknown>)['@type'], 'ItemList');
+
+  const faqSchema = buildFaqPageJsonLd([
+    { question: 'آیا گوشی‌ها رجیستر هستند؟', answer: 'بله، همگی با کد رجیستری همتا عرضه می‌شوند.' },
+  ]);
+  assert.equal(faqSchema['@type'], 'FAQPage');
+  assert.equal((faqSchema.mainEntity as Array<Record<string, unknown>>).length, 1);
+});
+
 test('buildBreadcrumbJsonLd and buildBlogPostingJsonLd structure items properly', () => {
   const breadcrumb = buildBreadcrumbJsonLd([
     { name: 'خانه', url: '/' },
-    { name: 'گوشی موبایل', url: '/catalog?cat=phones' },
+    { name: 'گوشی موبایل', url: '/category/phones' },
   ]);
   const list = breadcrumb.itemListElement as Array<Record<string, unknown>>;
   assert.equal(list.length, 2);
   assert.equal(list[0].position, 1);
-  assert.equal(list[1].item, `${SITE_ORIGIN}/catalog`);
+  assert.equal(list[1].item, `${SITE_ORIGIN}/category/phones`);
 
   const post: BlogPostItem = {
     id: 'b1',

@@ -8,10 +8,18 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { DualPriceRangeSlider } from '../components/DualPriceRangeSlider';
 import { ProductCard } from '../components/ProductCard';
 import { ProductCardSkeleton, SkeletonBox } from '../components/Skeleton';
 import { useStore } from '../context/StoreContext';
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  removeJsonLdScript,
+  SITE_ORIGIN,
+  upsertJsonLdScript,
+} from '../utils/seo';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import { buildCatalogPrefetchKey, consumePrefetchedCatalog } from '../lib/routePrefetch';
@@ -412,14 +420,59 @@ export const CatalogPage: React.FC = () => {
     filters,
   ]);
 
+  const activeCategoryObj = useMemo(
+    () => categories.find((c) => c.slug === filters.category || c.id === filters.category),
+    [categories, filters.category]
+  );
+
   const categoryTitle = useMemo(() => {
     if (filters.category === 'all') return 'همه محصولات فروشگاه امیر';
     if (filters.category === 'offers') return 'پیشنهادات طلایی و تخفیف‌دار';
-    return (
-      categories.find((c) => c.slug === filters.category || c.id === filters.category)?.label ??
-      'فهرست محصولات'
+    return activeCategoryObj?.label ?? 'فهرست محصولات';
+  }, [activeCategoryObj, filters.category]);
+
+  useEffect(() => {
+    const pageUrl =
+      filters.category !== 'all' && filters.category !== 'offers'
+        ? `/category/${encodeURIComponent(activeCategoryObj?.slug || filters.category)}`
+        : filters.category === 'offers'
+        ? '/catalog?cat=offers'
+        : '/catalog';
+    const desc =
+      activeCategoryObj?.seoDescription ||
+      activeCategoryObj?.descriptionFa ||
+      activeCategoryObj?.subtitle ||
+      'مشاهده و مقایسه جدیدترین گوشی‌های موبایل، تبلت و لوازم جانبی اصل با گارانتی ۱۸ ماهه.';
+
+    upsertJsonLdScript(
+      'catalog-collection-jsonld',
+      buildCollectionPageJsonLd({
+        name: categoryTitle,
+        description: desc,
+        url: pageUrl,
+        siteOrigin: SITE_ORIGIN,
+      })
     );
-  }, [categories, filters.category]);
+    upsertJsonLdScript(
+      'catalog-breadcrumb-jsonld',
+      buildBreadcrumbJsonLd(
+        [
+          { name: 'فروشگاه موبایل امیر', url: '/' },
+          ...(filters.category !== 'all'
+            ? [
+                { name: 'کاتالوگ محصولات', url: '/catalog' },
+                { name: categoryTitle, url: pageUrl },
+              ]
+            : [{ name: 'کاتالوگ محصولات', url: '/catalog' }]),
+        ],
+        SITE_ORIGIN
+      )
+    );
+    return () => {
+      removeJsonLdScript('catalog-collection-jsonld');
+      removeJsonLdScript('catalog-breadcrumb-jsonld');
+    };
+  }, [activeCategoryObj, categoryTitle, filters.category]);
 
   const activeFacets = useMemo<CatalogFacets>(() => {
     if (useServerPagination && serverPageState.facets) {
@@ -1090,17 +1143,20 @@ export const CatalogPage: React.FC = () => {
       {/* Breadcrumb + Header */}
       <div className="bg-white rounded-2xl border border-[#E4E8EE] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs text-[#576071]">
-            <a
-              href={buildHref('/')}
-              onClick={(e) => handleLinkClick(e, '/')}
-              className="hover:text-[#11161E]"
-            >
-              فروشگاه موبایل امیر
-            </a>
-            <span>/</span>
-            <span className="font-medium text-[#1453D6]">{categoryTitle}</span>
-          </div>
+          <Breadcrumb
+            items={
+              filters.category !== 'all'
+                ? [
+                    { label: 'فروشگاه موبایل امیر', href: '/' },
+                    { label: 'کاتالوگ محصولات', href: '/catalog' },
+                    { label: categoryTitle },
+                  ]
+                : [
+                    { label: 'فروشگاه موبایل امیر', href: '/' },
+                    { label: categoryTitle },
+                  ]
+            }
+          />
           <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E]">{categoryTitle}</h1>
         </div>
 
@@ -1533,6 +1589,17 @@ export const CatalogPage: React.FC = () => {
                 <span>بازنشانی تمام فیلترها</span>
               </button>
             </div>
+          )}
+
+          {activeCategoryObj?.descriptionFa && !filters.searchQuery.trim() && (
+            <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-2.5">
+              <h2 className="text-base font-semibold text-[#11161E]">
+                راهنمای خرید {activeCategoryObj.label}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#4A5464] leading-7 whitespace-pre-line">
+                {activeCategoryObj.descriptionFa}
+              </p>
+            </section>
           )}
 
           {/* Category Buying Guide FAQ */}

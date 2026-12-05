@@ -143,8 +143,8 @@ export const Footer: React.FC = () => {
           <ul className="space-y-0.5 text-xs text-[#4A5464]">
             <li>
               <a
-                href={buildHref('/catalog?cat=phones')}
-                onClick={(e) => handleLinkClick(e, '/catalog?cat=phones')}
+                href={buildHref('/category/phones')}
+                onClick={(e) => handleLinkClick(e, '/category/phones')}
                 className="hover:text-[#1453D6] transition-colors inline-flex items-center py-1"
               >
                 گوشی‌های پرچمدار
@@ -152,8 +152,8 @@ export const Footer: React.FC = () => {
             </li>
             <li>
               <a
-                href={buildHref('/catalog?cat=chargers')}
-                onClick={(e) => handleLinkClick(e, '/catalog?cat=chargers')}
+                href={buildHref('/category/chargers')}
+                onClick={(e) => handleLinkClick(e, '/category/chargers')}
                 className="hover:text-[#1453D6] transition-colors inline-flex items-center py-1"
               >
                 شارژر و پاوربانک GaN
@@ -161,11 +161,20 @@ export const Footer: React.FC = () => {
             </li>
             <li>
               <a
-                href={buildHref('/catalog?cat=audio')}
-                onClick={(e) => handleLinkClick(e, '/catalog?cat=audio')}
+                href={buildHref('/category/audio')}
+                onClick={(e) => handleLinkClick(e, '/category/audio')}
                 className="hover:text-[#1453D6] transition-colors inline-flex items-center py-1"
               >
                 هدفون و ایرپاد
+              </a>
+            </li>
+            <li>
+              <a
+                href={buildHref('/brands')}
+                onClick={(e) => handleLinkClick(e, '/brands')}
+                className="hover:text-[#1453D6] transition-colors inline-flex items-center py-1"
+              >
+                برندهای رسمی
               </a>
             </li>
             <li>

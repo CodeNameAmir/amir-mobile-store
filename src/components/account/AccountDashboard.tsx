@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Globe,
   Heart,
   KeyRound,
   LayoutDashboard,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import { AdminBroadcastPanel } from './AdminBroadcastPanel';
 import { AdminHomeSliderManager } from './AdminHomeSliderManager';
+import { AdminSeoManager } from './AdminSeoManager';
 import { NotificationCenterPanel } from './NotificationCenterPanel';
 import { useStore } from '../../context/StoreContext';
 import { authApi } from '../../lib/authApi';
@@ -63,7 +65,8 @@ type DashboardTab =
   | 'tickets'
   | 'security'
   | 'home-slider'
-  | 'broadcast';
+  | 'broadcast'
+  | 'seo';
 
 const STATUS_LABELS: Record<OrderRecord['status'], string> = {
   pending_payment: 'در انتظار پرداخت',
@@ -164,6 +167,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
       'security',
       'home-slider',
       'broadcast',
+      'seo',
     ].includes(route.tab)
       ? route.tab
       : 'overview'
@@ -183,7 +187,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
       'notifications',
       'tickets',
       'security',
-      ...(user.role === 'admin' ? (['home-slider', 'broadcast'] as DashboardTab[]) : []),
+      ...(user.role === 'admin' ? (['home-slider', 'broadcast', 'seo'] as DashboardTab[]) : []),
     ];
     if (allowed.includes(route.tab as DashboardTab)) {
       setActiveTab(route.tab as DashboardTab);
@@ -722,6 +726,11 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             id: 'home-slider' as DashboardTab,
             label: 'مدیریت اسلایدر اصلی',
             icon: <SlidersHorizontal className="w-4 h-4" strokeWidth={1.5} />,
+          },
+          {
+            id: 'seo' as DashboardTab,
+            label: 'سئو و بهینه‌سازی گوگل',
+            icon: <Globe className="w-4 h-4" strokeWidth={1.5} />,
           },
         ]
       : []),
@@ -2330,6 +2339,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
 
         {activeTab === 'broadcast' && user.role === 'admin' && <AdminBroadcastPanel />}
         {activeTab === 'home-slider' && user.role === 'admin' && <AdminHomeSliderManager />}
+        {activeTab === 'seo' && user.role === 'admin' && <AdminSeoManager />}
       </div>
     </div>
   );

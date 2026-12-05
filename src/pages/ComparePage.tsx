@@ -9,12 +9,19 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { ComparePageSkeleton } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { Product } from '../types/store';
+import {
+  buildBreadcrumbJsonLd,
+  removeJsonLdScript,
+  SITE_ORIGIN,
+  upsertJsonLdScript,
+} from '../utils/seo';
 import { computeCompareWinners, formatToman, toPersianDigits } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 
@@ -230,12 +237,34 @@ export const ComparePage: React.FC = () => {
     [selectedProducts]
   );
 
+  useEffect(() => {
+    upsertJsonLdScript(
+      'compare-breadcrumb-jsonld',
+      buildBreadcrumbJsonLd(
+        [
+          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: 'مقایسه تخصصی محصولات', url: '/compare' },
+        ],
+        SITE_ORIGIN
+      )
+    );
+    return () => {
+      removeJsonLdScript('compare-breadcrumb-jsonld');
+    };
+  }, []);
+
   if (productsLoading) {
     return <ComparePageSkeleton />;
   }
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: 'مقایسه تخصصی محصولات' },
+        ]}
+      />
       <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">

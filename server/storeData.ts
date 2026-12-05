@@ -47,6 +47,7 @@ export interface CategoryDTO {
   image: string;
   seoTitle: string;
   seoDescription: string;
+  noindex?: boolean;
   sortOrder: number;
 }
 
@@ -57,6 +58,11 @@ export interface BrandDTO {
   slug?: string;
   logoUrl?: string;
   websiteUrl?: string;
+  descriptionFa?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoContentFa?: string;
+  noindex?: boolean;
   isFeatured?: boolean;
   isActive: boolean;
 }
@@ -261,6 +267,10 @@ export interface ProductDTO {
   isPublished?: boolean;
   isFeaturedDeal?: boolean;
   isPopular?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  imageAlt?: string;
+  noindex?: boolean;
   salesRank: number;
   releaseOrder: number;
   createdAt?: string;
@@ -303,11 +313,55 @@ export interface HomeHeroSlideDTO {
   updatedAt?: string;
 }
 
+export interface SeoRedirectRuleDTO {
+  id: string;
+  fromPath: string;
+  toPath: string;
+  statusCode: 301 | 302;
+  isActive: boolean;
+}
+
+export interface SeoOrganizationConfigDTO {
+  name: string;
+  alternateName?: string;
+  url: string;
+  phone: string;
+  email?: string;
+  addressFa?: string;
+  logoUrl?: string;
+  sameAs?: string[];
+}
+
+export interface SeoSettingsDTO {
+  siteTitle: string;
+  siteDescription: string;
+  defaultOgImage: string;
+  googleSearchConsoleVerification: string;
+  googleAnalyticsId: string;
+  robotsDisallowPaths: string[];
+  organization: SeoOrganizationConfigDTO;
+  redirects: SeoRedirectRuleDTO[];
+  updatedAt?: string;
+}
+
+export type CoreWebVitalsMetricNameDTO = 'LCP' | 'INP' | 'CLS' | 'FCP' | 'TTFB';
+
+export interface CoreWebVitalsSampleDTO {
+  id: string;
+  name: CoreWebVitalsMetricNameDTO;
+  value: number;
+  rating: 'good' | 'needs-improvement' | 'poor';
+  path: string;
+  deviceType?: 'mobile' | 'desktop';
+  recordedAt: string;
+}
+
 export interface StoreSettingsDTO {
   announcementText: string;
   freeShippingThreshold: number;
   supportPhone: string;
   homeSlides?: HomeHeroSlideDTO[];
+  seoSettings?: SeoSettingsDTO;
 }
 
 export interface ProductReviewDTO {
@@ -846,11 +900,42 @@ export const DEFAULT_DEV_HOME_SLIDES: HomeHeroSlideDTO[] = [
   },
 ];
 
+export const DEFAULT_DEV_SEO_SETTINGS: SeoSettingsDTO = {
+  siteTitle: 'فروشگاه موبایل امیر | خرید گوشی موبایل، تبلت و لوازم جانبی اصل',
+  siteDescription:
+    'فروشگاه اینترنتی تخصصی موبایل و لوازم جانبی اورجینال با تضمین اصالت، رجیستری قانونی همتا و گارانتی ۱۸ ماهه شرکتی معتبر (مدیا پردازش، داریا همراه و هماهنگ).',
+  defaultOgImage: '/assets/aistudio/logo_9d83163d.png',
+  googleSearchConsoleVerification: '',
+  googleAnalyticsId: '',
+  robotsDisallowPaths: [
+    '/admin',
+    '/account',
+    '/cart',
+    '/checkout',
+    '/order-confirmed',
+    '/tracking',
+    '/status',
+    '/api',
+  ],
+  organization: {
+    name: 'فروشگاه موبایل امیر | Amir Mobile Store',
+    alternateName: 'موبایل امیر',
+    url: 'https://amir-mobile-store.codenameamir.ir/',
+    phone: '۰۲۱-۸۸۸۸۹۹۹۹',
+    email: 'support@codenameamir.ir',
+    addressFa: 'تهران، خیابان ولیعصر، بالاتر از میدان ونک، مجتمع فناوری موبایل امیر',
+    logoUrl: '/assets/aistudio/logo_9d83163d.png',
+    sameAs: [],
+  },
+  redirects: [],
+};
+
 export const DEFAULT_DEV_SETTINGS: StoreSettingsDTO = {
   announcementText: 'ارسال رایگان برای خریدهای بالای ۱ میلیون تومان به سراسر ایران',
   freeShippingThreshold: FREE_SHIPPING_THRESHOLD_DEFAULT,
   supportPhone: '۰۲۱-۸۸۸۸۹۹۹۹',
   homeSlides: DEFAULT_DEV_HOME_SLIDES,
+  seoSettings: DEFAULT_DEV_SEO_SETTINGS,
 };
 
 export const DEFAULT_DEV_REVIEWS: ProductReviewDTO[] = [

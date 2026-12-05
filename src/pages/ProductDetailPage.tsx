@@ -28,6 +28,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { ProductCard } from '../components/ProductCard';
 import {
   ProductBuyBoxSkeleton,
@@ -57,6 +58,8 @@ import {
   buildBreadcrumbJsonLd,
   buildProductJsonLd,
   buildRouteSeoMetadata,
+  findBrandBySlugOrName,
+  getBrandSlug,
   removeJsonLdScript,
   SITE_ORIGIN,
   upsertJsonLdScript,
@@ -70,6 +73,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const {
     products,
     categories,
+    brands,
     productsLoading,
     upsertProduct,
     buildHref,
@@ -255,11 +259,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     const activeCat = categories.find(
       (c) => c.slug === product.category || c.id === product.category
     );
-    const liveReviewCount = reviews.length > 0 ? Math.max(reviews.length, product.reviewCount) : product.reviewCount;
+    const liveReviewCount =
+      reviews.length > 0 ? Math.max(reviews.length, product.reviewCount) : product.reviewCount;
     const seoMeta = buildRouteSeoMetadata({
       route: { page: 'product', slug: product.slug },
       categories,
+      brands,
       products: [product],
+      seoSettings: storeSettings.seoSettings,
       origin: SITE_ORIGIN,
     });
     applyDocumentSeoMeta(seoMeta);
@@ -270,6 +277,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
         siteOrigin: SITE_ORIGIN,
         reviewCount: liveReviewCount,
         ratingValue: product.rating,
+        reviews,
       })
     );
     upsertJsonLdScript(
@@ -279,7 +287,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           { name: 'فروشگاه موبایل امیر', url: '/' },
           {
             name: activeCat?.label || 'کاتالوگ محصولات',
-            url: activeCat ? `/catalog?cat=${encodeURIComponent(activeCat.slug)}` : '/catalog',
+            url: activeCat ? `/category/${encodeURIComponent(activeCat.slug)}` : '/catalog',
           },
           { name: product.nameFa, url: `/product/${encodeURIComponent(product.slug)}` },
         ],
@@ -291,7 +299,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       removeJsonLdScript('product-jsonld');
       removeJsonLdScript('product-breadcrumb-jsonld');
     };
-  }, [categories, product, reviews.length]);
+  }, [brands, categories, product, reviews, storeSettings.seoSettings]);
 
   const galleryImages = useMemo(() => {
     if (!product) return [];
@@ -564,33 +572,28 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     setGuestPriceBoxOpen((prev) => !prev);
   };
 
+  const activeCategoryObj = categories.find(
+    (c) => c.id === product.category || c.slug === product.category
+  );
+  const categoryHref = activeCategoryObj
+    ? `/category/${encodeURIComponent(activeCategoryObj.slug)}`
+    : '/catalog';
+  const matchedBrandObj = findBrandBySlugOrName(brands, product.brand);
+  const brandSlug = matchedBrandObj
+    ? getBrandSlug(matchedBrandObj)
+    : product.brand.trim().toLowerCase().replace(/\s+/g, '-');
+  const brandHref = `/brand/${encodeURIComponent(brandSlug)}`;
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 md:py-8 space-y-10">
       {/* Breadcrumb */}
-      <nav aria-label="مسیر صفحه" className="flex flex-wrap items-center gap-2 text-xs text-[#576071]">
-        <a
-          href={buildHref('/')}
-          onClick={(e) => handleLinkClick(e, '/')}
-          className="hover:text-[#11161E]"
-        >
-          فروشگاه موبایل امیر
-        </a>
-        <span>/</span>
-        <a
-          href={buildHref(`/catalog?cat=${encodeURIComponent(product.category)}`)}
-          onClick={(e) => {
-            if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-              e.preventDefault();
-              navigateToCatalog({ category: product.category as CategoryId });
-            }
-          }}
-          className="hover:text-[#11161E]"
-        >
-          {categoryLabel}
-        </a>
-        <span>/</span>
-        <span className="font-medium text-[#11161E] line-clamp-1">{product.nameFa}</span>
-      </nav>
+      <Breadcrumb
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: categoryLabel, href: categoryHref },
+          { label: product.nameFa },
+        ]}
+      />
 
       {/* Main 3-Column PDP Grid */}
       <div className="bg-white rounded-2xl border border-[#E4E8EE] p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -606,7 +609,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
             >
               <SmartImage
                 src={currentGalleryImg}
-                alt={`${product.nameFa} - تصویر ${toPersianDigits(activeImageIndex + 1)}`}
+                alt={
+                  activeImageIndex === 0 && product.imageAlt?.trim()
+                    ? product.imageAlt.trim()
+                    : `${product.nameFa} - تصویر ${toPersianDigits(activeImageIndex + 1)}`
+                }
                 loading="eager"
                 fetchPriority="high"
                 optimizeWidth={640}
@@ -760,13 +767,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           <div className="space-y-2 border-b border-[#E4E8EE] pb-5">
             <div className="flex items-center justify-between gap-2">
               <a
-                href={buildHref(`/catalog?brand=${encodeURIComponent(product.brand)}`)}
-                onClick={(e) => {
-                  if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-                    e.preventDefault();
-                    navigateToCatalog({ brand: product.brand });
-                  }
-                }}
+                href={buildHref(brandHref)}
+                onClick={(e) => handleLinkClick(e, brandHref)}
                 className="text-xs font-medium text-[#1453D6] hover:underline"
               >
                 {product.brand}

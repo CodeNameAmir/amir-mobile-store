@@ -8,6 +8,7 @@ import {
   Tag,
   User,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import { resolveBlogCoverImage } from '../data/catalog';
@@ -17,6 +18,7 @@ import {
   applyDocumentSeoMeta,
   buildBlogPostingJsonLd,
   buildBreadcrumbJsonLd,
+  DEFAULT_SITE_NAME,
   removeJsonLdScript,
   resolveAbsoluteAssetUrl,
   resolveCanonicalUrl,
@@ -79,13 +81,16 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
     applyDocumentSeoMeta({
       title: `${post.title} | مجله تخصصی موبایل امیر`,
       description: post.excerpt,
+      robots: 'index, follow',
       canonicalPath: `/blog/${encodeURIComponent(post.slug)}`,
       canonicalUrl,
+      ogSiteName: DEFAULT_SITE_NAME,
       ogTitle: post.title,
       ogDescription: post.excerpt,
       ogType: 'article',
       ogUrl: canonicalUrl,
       ogImage,
+      twitterCard: 'summary_large_image',
     });
 
     upsertJsonLdScript(
@@ -170,25 +175,14 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-10">
       {/* Breadcrumb */}
-      <nav aria-label="مسیر صفحه" className="max-w-4xl mx-auto flex flex-wrap items-center gap-2 text-xs text-[#576071]">
-        <a
-          href={buildHref('/')}
-          onClick={(e) => handleLinkClick(e, '/')}
-          className="hover:text-[#1453D6] transition-colors"
-        >
-          صفحه اصلی
-        </a>
-        <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-        <a
-          href={buildHref('/blog')}
-          onClick={(e) => handleLinkClick(e, '/blog')}
-          className="hover:text-[#1453D6] transition-colors"
-        >
-          مجله تخصصی
-        </a>
-        <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-        <span className="text-[#11161E] font-medium line-clamp-1">{post.title}</span>
-      </nav>
+      <Breadcrumb
+        className="max-w-4xl mx-auto"
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: 'مجله تخصصی', href: '/blog' },
+          { label: post.title },
+        ]}
+      />
 
       {/* Main Article */}
       <article className="max-w-4xl mx-auto bg-white rounded-2xl border border-[#E4E8EE] p-5 sm:p-8 lg:p-10 space-y-6">

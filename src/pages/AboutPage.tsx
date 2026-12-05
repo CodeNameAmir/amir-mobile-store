@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -8,15 +8,44 @@ import {
   Truck,
   Users,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import { STORE_ASSETS } from '../data/assets';
+import {
+  buildBreadcrumbJsonLd,
+  removeJsonLdScript,
+  SITE_ORIGIN,
+  upsertJsonLdScript,
+} from '../utils/seo';
 
 export const AboutPage: React.FC = () => {
   const { buildHref, handleLinkClick } = useStore();
 
+  useEffect(() => {
+    upsertJsonLdScript(
+      'about-breadcrumb-jsonld',
+      buildBreadcrumbJsonLd(
+        [
+          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: 'درباره ما', url: '/about' },
+        ],
+        SITE_ORIGIN
+      )
+    );
+    return () => {
+      removeJsonLdScript('about-breadcrumb-jsonld');
+    };
+  }, []);
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-12">
+      <Breadcrumb
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: 'درباره فروشگاه موبایل امیر' },
+        ]}
+      />
       {/* Story Hero */}
       <section className="bg-white rounded-2xl border border-[#E4E8EE] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-6 p-7 sm:p-12 space-y-5 flex flex-col justify-center">

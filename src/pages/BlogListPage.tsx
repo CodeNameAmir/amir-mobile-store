@@ -10,15 +10,38 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { Breadcrumb } from '../components/Breadcrumb';
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import { resolveBlogCoverImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { BlogPostItem } from '../types/store';
+import {
+  buildBreadcrumbJsonLd,
+  removeJsonLdScript,
+  SITE_ORIGIN,
+  upsertJsonLdScript,
+} from '../utils/seo';
 import { formatPersianDate, toPersianDigits } from '../utils/storeLogic';
 
 export const BlogListPage: React.FC = () => {
   const { buildHref, handleLinkClick } = useStore();
+
+  useEffect(() => {
+    upsertJsonLdScript(
+      'blog-list-breadcrumb-jsonld',
+      buildBreadcrumbJsonLd(
+        [
+          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: 'مجله تخصصی موبایل امیر', url: '/blog' },
+        ],
+        SITE_ORIGIN
+      )
+    );
+    return () => {
+      removeJsonLdScript('blog-list-breadcrumb-jsonld');
+    };
+  }, []);
 
   const initialUrlParams =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -91,17 +114,12 @@ export const BlogListPage: React.FC = () => {
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-8">
       {/* Breadcrumb */}
-      <nav aria-label="مسیر صفحه" className="flex items-center gap-2 text-xs text-[#576071]">
-        <a
-          href={buildHref('/')}
-          onClick={(e) => handleLinkClick(e, '/')}
-          className="hover:text-[#1453D6] transition-colors"
-        >
-          صفحه اصلی
-        </a>
-        <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-        <span className="text-[#11161E] font-medium">مجله تخصصی موبایل امیر</span>
-      </nav>
+      <Breadcrumb
+        items={[
+          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: 'مجله تخصصی موبایل امیر' },
+        ]}
+      />
 
       {/* Editorial Header + Search */}
       <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">

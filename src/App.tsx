@@ -27,6 +27,9 @@ const BlogDetailPage = lazyWithRetry(() =>
 const BlogListPage = lazyWithRetry(() =>
   import('./pages/BlogListPage').then((m) => ({ default: m.BlogListPage }))
 );
+const BrandPage = lazyWithRetry(() =>
+  import('./pages/BrandPage').then((m) => ({ default: m.BrandPage }))
+);
 const CartCheckoutPage = lazyWithRetry(() =>
   import('./pages/CartCheckoutPage').then((m) => ({ default: m.CartCheckoutPage }))
 );
@@ -206,7 +209,7 @@ const ToastStack: React.FC = () => {
               <div className="w-8 h-8 rounded-lg bg-white overflow-hidden shrink-0 border border-white/15">
                 <img
                   src={toast.image}
-                  alt=""
+                  alt={toast.message || 'تصویر محصول'}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -264,6 +267,10 @@ const StoreShell: React.FC = () => {
 
   const pageKey = (() => {
     switch (route.page) {
+      case 'category':
+        return `category:${route.slug}`;
+      case 'brand':
+        return `brand:${route.slug}`;
       case 'product':
         return `product:${route.slug}`;
       case 'blog-detail':
@@ -287,7 +294,12 @@ const StoreShell: React.FC = () => {
       case 'home':
         return <HomePage />;
       case 'catalog':
+      case 'category':
         return <CatalogPage />;
+      case 'brands':
+        return <BrandPage mode="directory" />;
+      case 'brand':
+        return <BrandPage mode="detail" slug={route.slug} />;
       case 'product':
         return <ProductDetailPage slug={route.slug} />;
       case 'blog':

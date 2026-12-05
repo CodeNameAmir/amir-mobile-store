@@ -21,6 +21,7 @@ import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { CategoryId, Product } from '../types/store';
+import { getBrandSlug } from '../utils/seo';
 import {
   buildSearchSuggestions,
   formatPersianDate,
@@ -175,6 +176,7 @@ export const Navbar: React.FC = () => {
         href: '/catalog',
         category: 'all' as CategoryId,
       },
+      { key: 'brands', label: 'برندها', href: '/brands' },
       {
         key: 'offers',
         label: 'پیشنهادات طلایی',
@@ -254,12 +256,13 @@ export const Navbar: React.FC = () => {
 
   const isNavItemActive = (item: NavEntry) => {
     if (item.href === '/' && route.page === 'home') return true;
+    if (item.href === '/brands' && (route.page === 'brands' || route.page === 'brand')) return true;
     if (item.href === '/installments' && route.page === 'installments') return true;
     if (item.href === '/compare' && route.page === 'compare') return true;
     if (item.href === '/blog' && (route.page === 'blog' || route.page === 'blog-detail')) return true;
     if (item.href === '/tracking' && route.page === 'tracking') return true;
     if (item.href === '/faq' && route.page === 'faq') return true;
-    if (item.key === 'shop' && route.page === 'catalog') {
+    if (item.key === 'shop' && (route.page === 'catalog' || route.page === 'category')) {
       return filters.category !== 'offers' && !filters.discountedOnly;
     }
     if (item.category === 'offers' && route.page === 'catalog') {
@@ -469,7 +472,7 @@ export const Navbar: React.FC = () => {
                     {suggestions.brands.map((brand) => (
                       <a
                         key={`brand-${brand.id}`}
-                        href={buildHref(`/catalog?brand=${encodeURIComponent(brand.name)}`)}
+                        href={buildHref(`/brand/${encodeURIComponent(getBrandSlug(brand))}`)}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={(e) => {
                           addRecentSearch(searchValue.trim() || brand.labelFa || brand.name);
@@ -488,7 +491,7 @@ export const Navbar: React.FC = () => {
                     {suggestions.categories.map((cat) => (
                       <a
                         key={`cat-${cat.id}`}
-                        href={buildHref(`/catalog?cat=${encodeURIComponent(cat.slug)}`)}
+                        href={buildHref(`/category/${encodeURIComponent(cat.slug)}`)}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={(e) => {
                           addRecentSearch(searchValue.trim() || cat.label);
@@ -1020,7 +1023,7 @@ export const Navbar: React.FC = () => {
                         {suggestions.brands.map((brand) => (
                           <a
                             key={`mob-brand-${brand.id}`}
-                            href={buildHref(`/catalog?brand=${encodeURIComponent(brand.name)}`)}
+                            href={buildHref(`/brand/${encodeURIComponent(getBrandSlug(brand))}`)}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={(e) => {
                               addRecentSearch(searchValue.trim() || brand.labelFa || brand.name);
@@ -1039,7 +1042,7 @@ export const Navbar: React.FC = () => {
                         {suggestions.categories.map((cat) => (
                           <a
                             key={`mob-cat-${cat.id}`}
-                            href={buildHref(`/catalog?cat=${encodeURIComponent(cat.slug)}`)}
+                            href={buildHref(`/category/${encodeURIComponent(cat.slug)}`)}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={(e) => {
                               addRecentSearch(searchValue.trim() || cat.label);
@@ -1130,7 +1133,7 @@ export const Navbar: React.FC = () => {
         {/* Scrollable Quick Links Bar */}
         <nav aria-label="دسترسی سریع موبایل" className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <a
-            href={buildHref('/catalog?cat=phones')}
+            href={buildHref('/category/phones')}
             onClick={(e) => {
               if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
                 e.preventDefault();
@@ -1138,12 +1141,23 @@ export const Navbar: React.FC = () => {
               }
             }}
             className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
-              route.page === 'catalog' && filters.category === 'phones'
+              (route.page === 'catalog' || route.page === 'category') && filters.category === 'phones'
                 ? 'bg-[#EEF3FC] text-[#1453D6]'
                 : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
             }`}
           >
             گوشی موبایل
+          </a>
+          <a
+            href={buildHref('/brands')}
+            onClick={(e) => handleLinkClick(e, '/brands')}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+              route.page === 'brands' || route.page === 'brand'
+                ? 'bg-[#EEF3FC] text-[#1453D6]'
+                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+            }`}
+          >
+            برندها
           </a>
           <a
             href={buildHref('/catalog?cat=offers')}

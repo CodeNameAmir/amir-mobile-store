@@ -62,6 +62,7 @@ export interface CategoryItem {
   image: string;
   seoTitle: string;
   seoDescription: string;
+  noindex?: boolean;
   sortOrder: number;
 }
 
@@ -72,6 +73,11 @@ export interface BrandItem {
   slug?: string;
   logoUrl?: string;
   websiteUrl?: string;
+  descriptionFa?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoContentFa?: string;
+  noindex?: boolean;
   isFeatured?: boolean;
   isActive: boolean;
 }
@@ -219,6 +225,10 @@ export interface Product {
   isPublished?: boolean;
   isFeaturedDeal?: boolean;
   isPopular?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  imageAlt?: string;
+  noindex?: boolean;
   salesRank: number;
   releaseOrder: number;
   createdAt?: string;
@@ -632,11 +642,78 @@ export interface HomeSlideItem {
   updatedAt?: string;
 }
 
+export interface SeoRedirectRule {
+  id: string;
+  fromPath: string;
+  toPath: string;
+  statusCode: 301 | 302;
+  isActive: boolean;
+}
+
+export interface SeoOrganizationConfig {
+  name: string;
+  alternateName?: string;
+  url: string;
+  phone: string;
+  email?: string;
+  addressFa?: string;
+  logoUrl?: string;
+  sameAs?: string[];
+}
+
+export interface SeoSettings {
+  siteTitle: string;
+  siteDescription: string;
+  defaultOgImage: string;
+  googleSearchConsoleVerification: string;
+  googleAnalyticsId: string;
+  robotsDisallowPaths: string[];
+  organization: SeoOrganizationConfig;
+  redirects: SeoRedirectRule[];
+  updatedAt?: string;
+}
+
+export type CoreWebVitalsMetricName = 'LCP' | 'INP' | 'CLS' | 'FCP' | 'TTFB';
+
+export interface CoreWebVitalsSample {
+  id: string;
+  name: CoreWebVitalsMetricName;
+  value: number;
+  rating: 'good' | 'needs-improvement' | 'poor';
+  path: string;
+  deviceType?: 'mobile' | 'desktop';
+  recordedAt: string;
+}
+
+export interface CoreWebVitalsSummaryItem {
+  name: CoreWebVitalsMetricName;
+  labelFa: string;
+  unit: string;
+  sampleCount: number;
+  latestValue: number | null;
+  averageValue: number | null;
+  p75Value: number | null;
+  latestRating: 'good' | 'needs-improvement' | 'poor' | null;
+  thresholds: { good: number; poor: number };
+}
+
+export interface SeoAuditIssue {
+  id: string;
+  entityType: 'product' | 'category' | 'brand' | 'settings';
+  entityId: string;
+  entityLabel: string;
+  severity: 'error' | 'warning';
+  code: string;
+  message: string;
+  path: string;
+}
+
 export interface StoreSettings {
   announcementText: string;
   freeShippingThreshold: number;
   supportPhone: string;
   homeSlides?: HomeSlideItem[];
+  seoSettings?: SeoSettings;
 }
 
 export interface BlogPostItem {
