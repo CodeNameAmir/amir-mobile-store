@@ -26,7 +26,7 @@ import {
   validateSignupForm,
   validateUsername,
 } from '../../utils/authLogic';
-import { toPersianDigits } from '../../utils/storeLogic';
+import { formatDigits } from '../../utils/storeLogic';
 
 type AuthTab = 'password-login' | 'otp-login' | 'signup' | 'reset-password';
 
@@ -42,7 +42,7 @@ interface OtpPendingState {
 }
 
 export const AuthPanel: React.FC = () => {
-  const { setAuthenticatedUser, showToast } = useStore();
+  const { numeralMode, setAuthenticatedUser, showToast } = useStore();
 
   const [tab, setTab] = useState<AuthTab>('password-login');
   const [submitting, setSubmitting] = useState(false);
@@ -470,10 +470,10 @@ export const AuthPanel: React.FC = () => {
 
   return (
     <section className="max-w-[560px] mx-auto">
-      <div className="bg-white rounded-2xl border border-[#E4E8EE] overflow-hidden">
+      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
         {/* Clean Branded Header Strip */}
-        <div className="px-6 sm:px-8 pt-6 pb-5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-white border border-[#E4E8EE] p-1 flex items-center justify-center shrink-0">
+        <div className="px-6 sm:px-8 pt-6 pb-5 bg-[#F7F8FA] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-xl bg-white dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] p-1 flex items-center justify-center shrink-0">
             <img
               src="/assets/logo-nobg-96.webp"
               alt="لوگوی فروشگاه موبایل امیر"
@@ -484,10 +484,10 @@ export const AuthPanel: React.FC = () => {
             />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-semibold text-[#11161E]">
+            <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               حساب کاربری فروشگاه موبایل امیر
             </h1>
-            <p className="text-xs text-[#4A5464] mt-1">
+            <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
               ورود به پنل خریدار، پیگیری مرسوله‌ها و مدیریت آدرس‌های ارسال
             </p>
           </div>
@@ -499,17 +499,17 @@ export const AuthPanel: React.FC = () => {
             <div
               role="tablist"
               aria-label="روش احراز هویت"
-              className="grid grid-cols-3 gap-1 p-1 bg-[#F1F3F6] border border-[#E4E8EE] rounded-xl"
+              className="grid grid-cols-3 gap-1 p-1 bg-[#F1F3F6] dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] rounded-xl"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={tab === 'password-login' || tab === 'reset-password'}
                 onClick={() => switchTab('password-login')}
-                className={`h-10 px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`min-h-[40px] px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                   tab === 'password-login' || tab === 'reset-password'
-                    ? 'bg-white text-[#1453D6] font-semibold border border-[#E4E8EE]'
-                    : 'text-[#4A5464] hover:text-[#11161E]'
+                    ? 'bg-white dark:bg-[#141A24] text-[#1453D6] dark:text-[#93B4F5] font-semibold border border-[#E4E8EE] dark:border-[#242E3E]'
+                    : 'text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
                 }`}
               >
                 ورود با رمز عبور
@@ -519,10 +519,10 @@ export const AuthPanel: React.FC = () => {
                 role="tab"
                 aria-selected={tab === 'otp-login'}
                 onClick={() => switchTab('otp-login')}
-                className={`h-10 px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`min-h-[40px] px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                   tab === 'otp-login'
-                    ? 'bg-white text-[#1453D6] font-semibold border border-[#E4E8EE]'
-                    : 'text-[#4A5464] hover:text-[#11161E]'
+                    ? 'bg-white dark:bg-[#141A24] text-[#1453D6] dark:text-[#93B4F5] font-semibold border border-[#E4E8EE] dark:border-[#242E3E]'
+                    : 'text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
                 }`}
               >
                 ورود با کد ایمیل
@@ -532,10 +532,10 @@ export const AuthPanel: React.FC = () => {
                 role="tab"
                 aria-selected={tab === 'signup'}
                 onClick={() => switchTab('signup')}
-                className={`h-10 px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`min-h-[40px] px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                   tab === 'signup'
-                    ? 'bg-white text-[#1453D6] font-semibold border border-[#E4E8EE]'
-                    : 'text-[#4A5464] hover:text-[#11161E]'
+                    ? 'bg-white dark:bg-[#141A24] text-[#1453D6] dark:text-[#93B4F5] font-semibold border border-[#E4E8EE] dark:border-[#242E3E]'
+                    : 'text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
                 }`}
               >
                 ثبت‌نام جدید
@@ -546,7 +546,7 @@ export const AuthPanel: React.FC = () => {
           {errorMsg && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-xs font-medium text-[#B42318] leading-6 space-y-2"
+              className="p-3.5 rounded-xl bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] text-xs font-medium text-[#B42318] dark:text-[#FDA29B] leading-6 space-y-2"
             >
               <p>{errorMsg}</p>
               {offerSignupEmail && (
@@ -557,7 +557,7 @@ export const AuthPanel: React.FC = () => {
                     switchTab('signup');
                     setSignupEmail(emailToCopy);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#FECDCA] text-[#1453D6] hover:bg-[#EEF3FC] transition-colors font-medium"
+                  className="btn-tap min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#FECDCA] dark:border-[#7A271A] text-[#1453D6] dark:text-[#93B4F5] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] transition-colors font-medium"
                 >
                   <UserPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>ساخت حساب کاربری با همین ایمیل</span>
@@ -569,17 +569,17 @@ export const AuthPanel: React.FC = () => {
           {/* OTP / 2FA Verification Step */}
           {otpPending ? (
             <form onSubmit={handleVerifyOtp} className="space-y-5" noValidate>
-              <div className="p-4 rounded-xl bg-[#EEF3FC] border border-[#D4E2FC] space-y-2">
+              <div className="p-4 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     {otpPending.purpose === 'login-2fa' && (
-                      <ShieldCheck className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
+                      <ShieldCheck className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
                     )}
-                    <span className="text-xs font-semibold text-[#11161E]">
+                    <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                       {otpPending.purpose === 'login-2fa'
                         ? 'تایید دومرحله‌ای (2FA): '
                         : 'تایید ایمیل: '}
-                      <span dir="ltr" className="text-[#1453D6] font-mono">
+                      <span dir="ltr" className="text-[#1453D6] dark:text-[#93B4F5] font-mono">
                         {otpPending.displayTarget}
                       </span>
                     </span>
@@ -590,13 +590,13 @@ export const AuthPanel: React.FC = () => {
                       setOtpPending(null);
                       setErrorMsg(null);
                     }}
-                    className="text-xs font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="min-h-[36px] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>بازگشت</span>
                   </button>
                 </div>
-                <p className="text-xs text-[#4A5464] leading-6">
+                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
                   {otpPending.provider === 'resend'
                     ? otpPending.purpose === 'login-2fa'
                       ? 'رمز عبور شما تایید شد. کد ۶ رقمی تایید دومرحله‌ای به ایمیلتان ارسال شد؛ لطفاً صندوق ورودی یا پوشه Spam را بررسی کنید.'
@@ -604,13 +604,13 @@ export const AuthPanel: React.FC = () => {
                     : otpPending.warning}
                 </p>
                 {otpPending.provider === 'sandbox-preview' && otpPending.previewCode && (
-                  <div className="mt-2 p-3 rounded-lg bg-white border border-[#E4E8EE] flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-xs text-[#11161E]">
+                  <div className="mt-2 p-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs text-[#11161E] dark:text-[#F0F4F8]">
                       کد آزمایشی:{' '}
                       <strong
                         dir="ltr"
                         data-testid="sandbox-otp-code"
-                        className="font-mono text-base font-semibold text-[#1453D6]"
+                        className="font-mono text-base font-semibold text-[#1453D6] dark:text-[#93B4F5]"
                       >
                         {otpPending.previewCode}
                       </strong>
@@ -618,7 +618,7 @@ export const AuthPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setOtpCode(otpPending.previewCode || '')}
-                      className="h-8 px-3 rounded-lg bg-[#EEF3FC] hover:bg-[#DCE7FA] text-[#1453D6] text-xs font-medium whitespace-nowrap transition-colors"
+                      className="btn-tap min-h-[36px] px-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#253B63] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium whitespace-nowrap transition-colors"
                     >
                       درج خودکار کد
                     </button>
@@ -627,7 +627,7 @@ export const AuthPanel: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="auth-otp-code" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="auth-otp-code" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   کد تایید ۶ رقمی ارسال‌شده به ایمیل
                 </label>
                 <input
@@ -639,17 +639,21 @@ export const AuthPanel: React.FC = () => {
                   autoComplete="one-time-code"
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value)}
+                  aria-invalid={fieldErrors.otpCode ? true : undefined}
+                  aria-describedby={fieldErrors.otpCode ? 'auth-otp-code-err' : undefined}
                   placeholder="123456"
-                  className="w-full h-12 px-4 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-center font-mono text-lg text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                  className="w-full h-12 px-4 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-center font-mono text-lg text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                 />
                 {fieldErrors.otpCode && (
-                  <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.otpCode}</p>
+                  <p id="auth-otp-code-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                    {fieldErrors.otpCode}
+                  </p>
                 )}
               </div>
 
               {otpPending.purpose === 'reset-password' && (
                 <div className="space-y-1.5">
-                  <label htmlFor="reset-new-pw" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="reset-new-pw" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     رمز عبور جدید (حداقل ۸ کاراکتر شامل حرف و عدد)
                   </label>
                   <div className="relative">
@@ -659,26 +663,28 @@ export const AuthPanel: React.FC = () => {
                       dir="ltr"
                       value={resetNewPassword}
                       onChange={(e) => setResetNewPassword(e.target.value)}
+                      aria-invalid={fieldErrors.resetNewPassword ? true : undefined}
+                      aria-describedby={fieldErrors.resetNewPassword ? 'reset-new-pw-err' : undefined}
                       placeholder="••••••••"
-                      className="w-full h-11 px-3.5 pl-10 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-11 px-3.5 pl-11 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowResetPw((v) => !v)}
                       aria-label={showResetPw ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#4A5464] hover:text-[#11161E]"
+                      className="w-9 h-9 flex items-center justify-center rounded-md absolute left-1.5 top-1/2 -translate-y-1/2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]"
                     >
                       {showResetPw ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
                     </button>
                   </div>
                   {resetNewPassword && (
-                    <p className="text-[11px] text-[#4A5464]">
+                    <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
                       قدرت رمز عبور:{' '}
-                      <strong className="text-[#1453D6] font-semibold">{resetStrength.labelFa}</strong>
+                      <strong className="text-[#1453D6] dark:text-[#93B4F5] font-semibold">{resetStrength.labelFa}</strong>
                     </p>
                   )}
                   {fieldErrors.resetNewPassword && (
-                    <p className="text-[11px] font-medium text-[#B42318]">
+                    <p id="reset-new-pw-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
                       {fieldErrors.resetNewPassword}
                     </p>
                   )}
@@ -690,7 +696,7 @@ export const AuthPanel: React.FC = () => {
                   type="submit"
                   disabled={submitting}
                   data-testid="verify-otp-submit"
-                  className="flex-1 h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                  className="btn-tap flex-1 h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                   <span>
@@ -710,12 +716,12 @@ export const AuthPanel: React.FC = () => {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={submitting || otpPending.cooldown > 0}
-                  className="h-11 px-4 rounded-lg bg-[#F1F3F6] hover:bg-[#E4E8EE] disabled:opacity-60 text-[#11161E] text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="btn-tap h-11 px-4 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#E4E8EE] dark:hover:bg-[#253042] disabled:opacity-60 text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors tabular-nums"
                 >
                   <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>
                     {otpPending.cooldown > 0
-                      ? `ارسال مجدد (${toPersianDigits(otpPending.cooldown)} ثانیه)`
+                      ? `ارسال مجدد (${formatDigits(otpPending.cooldown, numeralMode)} ثانیه)`
                       : 'ارسال مجدد کد'}
                   </span>
                 </button>
@@ -724,7 +730,7 @@ export const AuthPanel: React.FC = () => {
           ) : tab === 'password-login' ? (
             <form onSubmit={handlePasswordLogin} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <label htmlFor="pw-login-email" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="pw-login-email" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   ایمیل یا نام کاربری
                 </label>
                 <div className="relative">
@@ -734,20 +740,24 @@ export const AuthPanel: React.FC = () => {
                     dir="ltr"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
+                    aria-invalid={fieldErrors.loginEmail ? true : undefined}
+                    aria-describedby={fieldErrors.loginEmail ? 'pw-login-email-err' : undefined}
                     placeholder="name@example.com / @username"
                     data-testid="pw-login-identifier"
-                    className="w-full h-11 pr-3.5 pl-10 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 pr-3.5 pl-10 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
-                  <AtSign className="w-4 h-4 text-[#576071] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                  <AtSign className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
                 </div>
                 {fieldErrors.loginEmail && (
-                  <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.loginEmail}</p>
+                  <p id="pw-login-email-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                    {fieldErrors.loginEmail}
+                  </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="pw-login-password" className="text-xs font-medium text-[#11161E]">
+                  <label htmlFor="pw-login-password" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">
                     رمز عبور
                   </label>
                   <button
@@ -756,7 +766,7 @@ export const AuthPanel: React.FC = () => {
                       setResetEmail(loginEmail);
                       switchTab('reset-password');
                     }}
-                    className="text-[11px] font-medium text-[#1453D6] hover:underline"
+                    className="min-h-[32px] text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
                   >
                     فراموشی رمز عبور
                   </button>
@@ -768,20 +778,22 @@ export const AuthPanel: React.FC = () => {
                     dir="ltr"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
+                    aria-invalid={fieldErrors.loginPassword ? true : undefined}
+                    aria-describedby={fieldErrors.loginPassword ? 'pw-login-pw-err' : undefined}
                     placeholder="••••••••"
-                    className="w-full h-11 px-3.5 pl-10 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 pl-11 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPw((v) => !v)}
                     aria-label={showLoginPw ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#4A5464] hover:text-[#11161E]"
+                    className="w-9 h-9 flex items-center justify-center rounded-md absolute left-1.5 top-1/2 -translate-y-1/2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]"
                   >
                     {showLoginPw ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
                   </button>
                 </div>
                 {fieldErrors.loginPassword && (
-                  <p className="text-[11px] font-medium text-[#B42318]">
+                  <p id="pw-login-pw-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
                     {fieldErrors.loginPassword}
                   </p>
                 )}
@@ -791,7 +803,7 @@ export const AuthPanel: React.FC = () => {
                 type="submit"
                 disabled={submitting}
                 data-testid="login-password-submit"
-                className="w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                className="btn-tap w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <Lock className="w-4 h-4" strokeWidth={1.5} />
                 <span>{submitting ? 'در حال ورود...' : 'ورود به حساب کاربری'}</span>
@@ -800,7 +812,7 @@ export const AuthPanel: React.FC = () => {
           ) : tab === 'otp-login' ? (
             <form onSubmit={handleRequestOtpLogin} className="space-y-4" noValidate>
               <div className="space-y-1.5">
-                <label htmlFor="otp-login-email" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="otp-login-email" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   ایمیل یا نام کاربری ثبت‌شده
                 </label>
                 <div className="relative">
@@ -810,16 +822,20 @@ export const AuthPanel: React.FC = () => {
                     dir="ltr"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
+                    aria-invalid={fieldErrors.loginEmail ? true : undefined}
+                    aria-describedby={fieldErrors.loginEmail ? 'otp-login-email-err' : undefined}
                     placeholder="name@example.com / @username"
                     data-testid="otp-login-identifier"
-                    className="w-full h-11 pr-3.5 pl-10 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 pr-3.5 pl-10 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
-                  <Mail className="w-4 h-4 text-[#576071] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                  <Mail className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
                 </div>
                 {fieldErrors.loginEmail && (
-                  <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.loginEmail}</p>
+                  <p id="otp-login-email-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                    {fieldErrors.loginEmail}
+                  </p>
                 )}
-                <p className="text-[11px] text-[#4A5464] leading-5">
+                <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5">
                   کد ۶ رقمی یک‌بارمصرف به ایمیل حساب کاربری شما ارسال می‌شود.
                 </p>
               </div>
@@ -828,7 +844,7 @@ export const AuthPanel: React.FC = () => {
                 type="submit"
                 disabled={submitting}
                 data-testid="send-otp-login-btn"
-                className="w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                className="btn-tap w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <Mail className="w-4 h-4" strokeWidth={1.5} />
                 <span>{submitting ? 'در حال ارسال کد...' : 'ارسال کد ورود به ایمیل'}</span>
@@ -837,17 +853,17 @@ export const AuthPanel: React.FC = () => {
           ) : tab === 'reset-password' ? (
             <form onSubmit={handleResetRequest} className="space-y-4" noValidate>
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#11161E]">بازیابی رمز عبور</h2>
+                <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">بازیابی رمز عبور</h2>
                 <button
                   type="button"
                   onClick={() => switchTab('password-login')}
-                  className="text-xs font-medium text-[#1453D6] hover:underline"
+                  className="min-h-[36px] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
                 >
                   بازگشت به ورود
                 </button>
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="reset-email-input" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="reset-email-input" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   ایمیل یا نام کاربری ثبت‌شده در حساب کاربری
                 </label>
                 <input
@@ -856,18 +872,22 @@ export const AuthPanel: React.FC = () => {
                   dir="ltr"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
+                  aria-invalid={fieldErrors.resetEmail ? true : undefined}
+                  aria-describedby={fieldErrors.resetEmail ? 'reset-email-err' : undefined}
                   placeholder="name@example.com / @username"
                   data-testid="reset-identifier-input"
-                  className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                 />
                 {fieldErrors.resetEmail && (
-                  <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.resetEmail}</p>
+                  <p id="reset-email-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                    {fieldErrors.resetEmail}
+                  </p>
                 )}
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                className="btn-tap w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <KeyRound className="w-4 h-4" strokeWidth={1.5} />
                 <span>{submitting ? 'در حال ارسال...' : 'ارسال کد بازیابی رمز عبور'}</span>
@@ -878,7 +898,7 @@ export const AuthPanel: React.FC = () => {
             <form onSubmit={handleSignupSubmit} className="space-y-4" noValidate>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="signup-fullname" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="signup-fullname" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     نام و نام خانوادگی
                   </label>
                   <input
@@ -886,16 +906,20 @@ export const AuthPanel: React.FC = () => {
                     type="text"
                     value={signupName}
                     onChange={(e) => setSignupName(e.target.value)}
+                    aria-invalid={fieldErrors.fullName ? true : undefined}
+                    aria-describedby={fieldErrors.fullName ? 'signup-fullname-err' : undefined}
                     placeholder="مثال: امیرحسین کریمی"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {fieldErrors.fullName && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.fullName}</p>
+                    <p id="signup-fullname-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {fieldErrors.fullName}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="signup-phone" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="signup-phone" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     شماره موبایل (اختیاری)
                   </label>
                   <input
@@ -904,17 +928,21 @@ export const AuthPanel: React.FC = () => {
                     dir="ltr"
                     value={signupPhone}
                     onChange={(e) => setSignupPhone(e.target.value)}
+                    aria-invalid={fieldErrors.phone ? true : undefined}
+                    aria-describedby={fieldErrors.phone ? 'signup-phone-err' : undefined}
                     placeholder="09123456789"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {fieldErrors.phone && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.phone}</p>
+                    <p id="signup-phone-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {fieldErrors.phone}
+                    </p>
                   )}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="signup-email" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="signup-email" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   آدرس ایمیل
                 </label>
                 <input
@@ -923,17 +951,21 @@ export const AuthPanel: React.FC = () => {
                   dir="ltr"
                   value={signupEmail}
                   onChange={(e) => setSignupEmail(e.target.value)}
+                  aria-invalid={fieldErrors.email ? true : undefined}
+                  aria-describedby={fieldErrors.email ? 'signup-email-err' : undefined}
                   placeholder="name@example.com"
-                  className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                 />
                 {fieldErrors.email && (
-                  <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.email}</p>
+                  <p id="signup-email-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                    {fieldErrors.email}
+                  </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="signup-username" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="signup-username" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     نام کاربری (اختیاری - با حروف انگلیسی)
                   </label>
                   {normalizeUsername(signupUsername) && (
@@ -941,10 +973,10 @@ export const AuthPanel: React.FC = () => {
                       data-testid="signup-username-status"
                       className={`text-[11px] font-medium ${
                         usernameStatus.checking
-                          ? 'text-[#4A5464]'
+                          ? 'text-[#4A5464] dark:text-[#B4BECC]'
                           : usernameStatus.available
-                          ? 'text-[#067647]'
-                          : 'text-[#B42318]'
+                          ? 'text-[#067647] dark:text-[#6CE9A6]'
+                          : 'text-[#B42318] dark:text-[#FDA29B]'
                       }`}
                     >
                       {usernameStatus.checking
@@ -962,25 +994,29 @@ export const AuthPanel: React.FC = () => {
                     dir="ltr"
                     value={signupUsername}
                     onChange={(e) => setSignupUsername(e.target.value)}
+                    aria-invalid={fieldErrors.username ? true : undefined}
+                    aria-describedby={fieldErrors.username ? 'signup-username-err' : undefined}
                     placeholder="amir_mobile"
                     data-testid="signup-username-input"
-                    className="w-full h-11 pr-3.5 pl-9 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] font-mono text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 pr-3.5 pl-9 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] font-mono text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
-                  <AtSign className="w-4 h-4 text-[#1453D6] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                  <AtSign className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
                 </div>
                 {fieldErrors.username && (
-                  <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.username}</p>
+                  <p id="signup-username-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                    {fieldErrors.username}
+                  </p>
                 )}
                 {quickUsernameSuggestions.length > 0 && !usernameStatus.available && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <span className="text-[11px] text-[#4A5464]">پیشنهادها:</span>
+                    <span className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">پیشنهادها:</span>
                     {quickUsernameSuggestions.slice(0, 3).map((sug) => (
                       <button
                         key={sug}
                         type="button"
                         dir="ltr"
                         onClick={() => setSignupUsername(sug)}
-                        className="px-2 py-0.5 rounded-lg bg-[#EEF3FC] hover:bg-[#DCE7FA] text-[#1453D6] font-mono text-[11px] font-medium transition-colors"
+                        className="min-h-[30px] px-2.5 py-0.5 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#253B63] text-[#1453D6] dark:text-[#93B4F5] font-mono text-[11px] font-medium transition-colors"
                       >
                         @{sug}
                       </button>
@@ -991,7 +1027,7 @@ export const AuthPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="signup-password" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="signup-password" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     رمز عبور
                   </label>
                   <div className="relative">
@@ -1001,14 +1037,16 @@ export const AuthPanel: React.FC = () => {
                       dir="ltr"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
+                      aria-invalid={fieldErrors.password ? true : undefined}
+                      aria-describedby={fieldErrors.password ? 'signup-pw-err' : undefined}
                       placeholder="حداقل ۸ کاراکتر"
-                      className="w-full h-11 px-3.5 pl-10 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-11 px-3.5 pl-11 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowSignupPw((v) => !v)}
                       aria-label={showSignupPw ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#4A5464] hover:text-[#11161E]"
+                      className="w-9 h-9 flex items-center justify-center rounded-md absolute left-1.5 top-1/2 -translate-y-1/2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]"
                     >
                       {showSignupPw ? <EyeOff className="w-4 h-4" strokeWidth={1.5} /> : <Eye className="w-4 h-4" strokeWidth={1.5} />}
                     </button>
@@ -1022,25 +1060,27 @@ export const AuthPanel: React.FC = () => {
                             className={`h-1 rounded-full ${
                               signupStrength.score >= step
                                 ? signupStrength.score >= 3
-                                  ? 'bg-[#067647]'
-                                  : 'bg-[#A84500]'
-                                : 'bg-[#E4E8EE]'
+                                  ? 'bg-[#067647] dark:bg-[#6CE9A6]'
+                                  : 'bg-[#A84500] dark:bg-[#FBBF24]'
+                                : 'bg-[#E4E8EE] dark:bg-[#242E3E]'
                             }`}
                           />
                         ))}
                       </div>
-                      <p className="text-[11px] text-[#4A5464]">
-                        قدرت رمز عبور: <strong className="font-semibold">{signupStrength.labelFa}</strong>
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
+                        قدرت رمز عبور: <strong className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">{signupStrength.labelFa}</strong>
                       </p>
                     </div>
                   )}
                   {fieldErrors.password && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{fieldErrors.password}</p>
+                    <p id="signup-pw-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {fieldErrors.password}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="signup-confirm-pw" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="signup-confirm-pw" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     تکرار رمز عبور
                   </label>
                   <input
@@ -1049,11 +1089,13 @@ export const AuthPanel: React.FC = () => {
                     dir="ltr"
                     value={signupConfirmPassword}
                     onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                    aria-invalid={fieldErrors.confirmPassword ? true : undefined}
+                    aria-describedby={fieldErrors.confirmPassword ? 'signup-confirm-pw-err' : undefined}
                     placeholder="تکرار رمز عبور"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {fieldErrors.confirmPassword && (
-                    <p className="text-[11px] font-medium text-[#B42318]">
+                    <p id="signup-confirm-pw-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
                       {fieldErrors.confirmPassword}
                     </p>
                   )}
@@ -1064,7 +1106,7 @@ export const AuthPanel: React.FC = () => {
                 type="submit"
                 disabled={submitting}
                 data-testid="signup-submit-btn"
-                className="w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                className="btn-tap w-full h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <UserPlus className="w-4 h-4" strokeWidth={1.5} />
                 <span>{submitting ? 'در حال ارسال کد تایید...' : 'ایجاد حساب و ارسال کد تایید'}</span>
@@ -1074,14 +1116,14 @@ export const AuthPanel: React.FC = () => {
 
           {/* Subtle Footer Switch Link */}
           {!otpPending && (
-            <div className="pt-4 border-t border-[#E4E8EE] text-center text-xs text-[#4A5464]">
+            <div className="pt-4 border-t border-[#E4E8EE] dark:border-[#242E3E] text-center text-xs text-[#4A5464] dark:text-[#B4BECC]">
               {tab === 'signup' ? (
                 <span>
                   قبلاً ثبت‌نام کرده‌اید؟{' '}
                   <button
                     type="button"
                     onClick={() => switchTab('password-login')}
-                    className="font-semibold text-[#1453D6] hover:underline"
+                    className="font-semibold text-[#1453D6] dark:text-[#93B4F5] hover:underline"
                   >
                     ورود به حساب کاربری
                   </button>
@@ -1092,7 +1134,7 @@ export const AuthPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => switchTab('signup')}
-                    className="font-semibold text-[#1453D6] hover:underline"
+                    className="font-semibold text-[#1453D6] dark:text-[#93B4F5] hover:underline"
                   >
                     ایجاد حساب جدید
                   </button>

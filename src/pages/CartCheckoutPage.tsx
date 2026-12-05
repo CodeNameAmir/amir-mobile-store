@@ -17,12 +17,14 @@ import {
   Truck,
   Wallet,
 } from 'lucide-react';
+import { EmptyState } from '../components/StateFeedback';
 import { SmartImage } from '../components/SmartImage';
 import { useStore } from '../context/StoreContext';
 import type { CheckoutFormData, PaymentMethod, Product, ShippingCarrier } from '../types/store';
 import {
   calculateCartSummary,
   calculateSnappPayPreview,
+  formatDigits,
   formatToman,
   getPaymentMethodLabel,
   getShippingCarrierLabel,
@@ -30,7 +32,6 @@ import {
   NATIONAL_POST_SHIPPING_FEE,
   resolveDeliverySlot,
   TEHRAN_EXPRESS_SHIPPING_FEE,
-  toPersianDigits,
   validateCheckoutForm,
 } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
@@ -41,11 +42,12 @@ interface CrossSellCardProps {
 }
 
 const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
+  const { numeralMode } = useStore();
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
 
   return (
-    <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex items-center gap-3">
-      <div className="w-14 h-14 rounded-lg overflow-hidden bg-white shrink-0">
+    <div className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center gap-3">
+      <div className="w-14 h-14 rounded-lg overflow-hidden bg-white border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
         <SmartImage
           src={product.image}
           alt={product.nameFa}
@@ -57,9 +59,9 @@ const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
         />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-semibold text-[#11161E] line-clamp-1">{product.nameFa}</p>
-        <p className="text-xs font-semibold text-[#1453D6] tabular-nums-fa mt-0.5">
-          {formatToman(product.price)} تومان
+        <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] line-clamp-1">{product.nameFa}</p>
+        <p className="text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums mt-0.5">
+          {formatToman(product.price, numeralMode)} تومان
         </p>
       </div>
       <button
@@ -72,10 +74,10 @@ const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
             triggerAdded();
           }
         }}
-        className={`btn-tap px-3 py-1.5 rounded-lg border text-xs font-medium shrink-0 min-w-[72px] inline-flex items-center justify-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
+        className={`btn-tap min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-medium shrink-0 min-w-[76px] inline-flex items-center justify-center gap-1 disabled:opacity-45 disabled:pointer-events-none transition-colors ${
           recentlyAdded
-            ? 'bg-[#ECFDF3] border-[#ABEFC6] text-[#067647]'
-            : 'bg-white border-[#E4E8EE] hover:bg-[#1453D6] hover:text-white hover:border-[#1453D6]'
+            ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
+            : 'bg-white dark:bg-[#141A24] border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#1453D6] hover:text-white hover:border-[#1453D6]'
         }`}
       >
         {recentlyAdded ? (
@@ -102,6 +104,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
     products,
     couponRules,
     storeSettings,
+    numeralMode,
     addToCart,
     updateCartQty,
     removeCartItem,
@@ -265,31 +268,18 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
   if (cart.length === 0) {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-16">
-        <div className="max-w-lg mx-auto bg-white rounded-2xl border border-[#E4E8EE] p-10 text-center space-y-5">
-          <div className="w-14 h-14 rounded-xl bg-[#F1F3F6] text-[#4A5464] flex items-center justify-center mx-auto">
-            <ShoppingBag className="w-7 h-7" strokeWidth={1.5} />
-          </div>
-          <h1 className="text-xl font-semibold text-[#11161E]">سبد خرید شما در حال حاضر خالی است</h1>
-          <p className="text-xs sm:text-sm text-[#4A5464] leading-6">
-            می‌توانید جدیدترین گوشی‌های پرچمدار و لوازم جانبی اورجینال را در فروشگاه مشاهده کنید و به سبد خرید خود بیفزایید.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a
-              href={buildHref('/catalog')}
-              onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold transition-colors inline-flex items-center"
-            >
-              مشاهده فروشگاه و محصولات
-            </a>
-            <a
-              href={buildHref('/')}
-              onClick={(e) => handleLinkClick(e, '/')}
-              className="h-10 px-5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs sm:text-sm font-medium inline-flex items-center transition-colors"
-            >
-              صفحه اصلی
-            </a>
-          </div>
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-12 sm:py-16">
+        <div className="max-w-lg mx-auto">
+          <EmptyState
+            testId="empty-cart-state"
+            icon={<ShoppingBag className="w-7 h-7" strokeWidth={1.5} />}
+            title="سبد خرید شما در حال حاضر خالی است"
+            description="می‌توانید جدیدترین گوشی‌های پرچمدار و لوازم جانبی اورجینال را در فروشگاه مشاهده کنید و به سبد خرید خود بیفزایید."
+            actionLabel="مشاهده فروشگاه و محصولات"
+            actionHref="/catalog"
+            secondaryLabel="صفحه اصلی"
+            secondaryHref="/"
+          />
         </div>
       </div>
     );
@@ -298,59 +288,61 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 md:py-8 space-y-6">
       {/* 3-Step Stepper */}
-      <div className="bg-white rounded-2xl border border-[#E4E8EE] p-4 sm:p-5">
+      <nav aria-label="مراحل خرید" className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <a
               href={buildHref('/cart')}
               onClick={(e) => handleLinkClick(e, '/cart')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 ${
+              aria-current={mode === 'cart' ? 'step' : undefined}
+              className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 tabular-nums transition-colors ${
                 mode === 'cart'
                   ? 'bg-[#1453D6] text-white'
-                  : 'bg-[#EEF3FC] text-[#1453D6]'
+                  : 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
               }`}
             >
-              <span>۱. سبد خرید ({toPersianDigits(cartSummary.itemCount)})</span>
+              <span>{formatDigits(1, numeralMode)}. سبد خرید ({formatDigits(cartSummary.itemCount, numeralMode)})</span>
             </a>
-            <span className="text-[#DCE1E8]">—</span>
+            <span aria-hidden="true" className="text-[#DCE1E8] dark:text-[#334155]">—</span>
             <a
               href={buildHref('/checkout')}
               onClick={(e) => handleLinkClick(e, '/checkout')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 ${
+              aria-current={mode === 'checkout' ? 'step' : undefined}
+              className={`min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-2 tabular-nums transition-colors ${
                 mode === 'checkout'
                   ? 'bg-[#1453D6] text-white'
-                  : 'bg-[#F1F3F6] text-[#4A5464]'
+                  : 'bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC]'
               }`}
             >
-              <span>۲. مشخصات ارسال و تایید نهایی</span>
+              <span>{formatDigits(2, numeralMode)}. مشخصات ارسال و تایید نهایی</span>
             </a>
-            <span className="text-[#DCE1E8] hidden sm:inline">—</span>
-            <span className="hidden sm:inline-flex px-3.5 py-2 rounded-lg bg-[#F1F3F6] text-[#4A5464] text-xs font-medium">
-              ۳. صدور کد رهگیری
+            <span aria-hidden="true" className="text-[#DCE1E8] dark:text-[#334155] hidden sm:inline">—</span>
+            <span className="hidden sm:inline-flex min-h-[40px] items-center px-3.5 py-2 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] text-xs font-medium tabular-nums">
+              {formatDigits(3, numeralMode)}. صدور کد رهگیری
             </span>
           </div>
 
           <a
             href={buildHref('/catalog')}
             onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="text-xs font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1"
+            className="min-h-[40px] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1"
           >
             <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>ادامه خرید از فروشگاه</span>
           </a>
         </div>
-      </div>
+      </nav>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left / Main Column */}
         <div className="lg:col-span-8 min-w-0 space-y-5">
           {mode === 'cart' ? (
             <>
-              <div className="bg-white rounded-2xl border border-[#E4E8EE] divide-y divide-[#E4E8EE] overflow-hidden">
+              <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] divide-y divide-[#E4E8EE] dark:divide-[#242E3E] overflow-hidden">
                 <div className="p-5 flex items-center justify-between">
-                  <h1 className="text-lg font-semibold text-[#11161E]">اقلام سبد خرید شما</h1>
-                  <span className="text-xs font-medium text-[#4A5464] tabular-nums-fa">
-                    {toPersianDigits(cartSummary.itemCount)} کالا
+                  <h1 className="text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8]">اقلام سبد خرید شما</h1>
+                  <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                    {formatDigits(cartSummary.itemCount, numeralMode)} کالا
                   </span>
                 </div>
 
@@ -358,98 +350,98 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   <div
                     key={item.key}
                     data-testid={`cart-item-${item.slug}`}
-                    className="p-5 flex flex-col sm:flex-row sm:items-center gap-4"
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4"
                   >
-                      <div className="w-24 h-24 rounded-xl bg-[#F3F5F8] border border-[#E4E8EE] overflow-hidden shrink-0">
-                        <SmartImage
-                          src={item.image}
-                          alt={item.nameFa}
-                          optimizeWidth={240}
-                          sizes="96px"
-                          width={96}
-                          height={96}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                    <div className="w-24 h-24 rounded-xl bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden shrink-0">
+                      <SmartImage
+                        src={item.image}
+                        alt={item.nameFa}
+                        optimizeWidth={240}
+                        sizes="96px"
+                        width={96}
+                        height={96}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
 
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        <a
-                          href={buildHref(`/product/${item.slug}`)}
-                          onClick={(e) => handleLinkClick(e, `/product/${item.slug}`)}
-                          className="text-sm font-semibold text-[#11161E] hover:text-[#1453D6] text-right line-clamp-2 block"
-                        >
-                          {item.nameFa}
-                        </a>
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <a
+                        href={buildHref(`/product/${item.slug}`)}
+                        onClick={(e) => handleLinkClick(e, `/product/${item.slug}`)}
+                        className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] text-right line-clamp-2 block"
+                      >
+                        {item.nameFa}
+                      </a>
 
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#4A5464]">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F1F3F6] font-medium">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full border border-black/15"
-                              style={{ backgroundColor: item.colorHex }}
-                            />
-                            {item.colorName}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-[#F1F3F6] font-medium">
-                            {item.storageLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[#1453D6] font-medium">
-                            <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            {item.warranty}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
-                        <div className="flex items-center gap-2 bg-[#F7F8FA] border border-[#E4E8EE] rounded-lg p-1">
-                          <button
-                            type="button"
-                            onClick={() => updateCartQty(item.key, -1)}
-                            aria-label="کاهش تعداد"
-                            className="btn-tap w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6]"
-                          >
-                            <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          </button>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F1F3F6] dark:bg-[#1C2432] font-medium">
                           <span
-                            data-testid={`cart-qty-${item.slug}`}
-                            className="w-6 text-center text-xs font-semibold tabular-nums-fa overflow-hidden inline-flex items-center justify-center"
-                          >
-                            <span key={item.qty} className="ui-pop inline-block">
-                              {toPersianDigits(item.qty)}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            disabled={item.qty >= Math.max(item.qty, item.stockCount || 0)}
-                            onClick={() => updateCartQty(item.key, 1)}
-                            aria-label="افزایش تعداد"
-                            className="btn-tap w-7 h-7 rounded-md bg-white text-[#11161E] flex items-center justify-center hover:bg-[#F1F3F6] disabled:opacity-45 disabled:pointer-events-none"
-                          >
-                            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          </button>
-                        </div>
-
-                        <div className="text-left">
-                          <p className="text-sm font-semibold text-[#11161E] tabular-nums-fa">
-                            {formatToman(item.unitPrice * item.qty)}{' '}
-                            <span className="text-[11px] font-normal text-[#4A5464]">تومان</span>
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => removeCartItem(item.key)}
-                            className="btn-tap inline-flex items-center gap-1 text-[11px] font-medium text-[#B42318] hover:underline mt-1"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            <span>حذف</span>
-                          </button>
-                        </div>
+                            className="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20"
+                            style={{ backgroundColor: item.colorHex }}
+                          />
+                          {item.colorName}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-[#F1F3F6] dark:bg-[#1C2432] font-medium">
+                          {item.storageLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[#1453D6] dark:text-[#93B4F5] font-medium">
+                          <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          {item.warranty}
+                        </span>
                       </div>
                     </div>
-                  ))}
+
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
+                      <div className="flex items-center gap-1.5 bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] rounded-lg p-1">
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(item.key, -1)}
+                          aria-label={`کاهش تعداد ${item.nameFa}`}
+                          className="btn-tap w-9 h-9 sm:w-8 sm:h-8 rounded-md bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] transition-colors"
+                        >
+                          <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        </button>
+                        <span
+                          data-testid={`cart-qty-${item.slug}`}
+                          className="w-7 text-center text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums overflow-hidden inline-flex items-center justify-center"
+                        >
+                          <span key={item.qty} className="ui-pop inline-block">
+                            {formatDigits(item.qty, numeralMode)}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={item.qty >= Math.max(item.qty, item.stockCount || 0)}
+                          onClick={() => updateCartQty(item.key, 1)}
+                          aria-label={`افزایش تعداد ${item.nameFa}`}
+                          className="btn-tap w-9 h-9 sm:w-8 sm:h-8 rounded-md bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] disabled:opacity-45 disabled:pointer-events-none transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        </button>
+                      </div>
+
+                      <div className="text-left">
+                        <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                          {formatToman(item.unitPrice * item.qty, numeralMode)}{' '}
+                          <span className="text-[11px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => removeCartItem(item.key)}
+                          className="btn-tap min-h-[32px] inline-flex items-center gap-1 text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B] hover:underline mt-0.5"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>حذف</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {crossSellProducts.length > 0 && (
-                <div className="bg-white rounded-2xl border border-[#E4E8EE] p-5 space-y-3">
-                  <h2 className="text-sm font-semibold text-[#11161E]">
+                <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 space-y-3">
+                  <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                     تکمیل خرید با لوازم جانبی اورجینال
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -470,18 +462,18 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               id="checkout-form"
               onSubmit={handleCheckoutSubmit}
               noValidate
-              className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-6"
+              className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-6"
             >
-              <div className="flex items-start justify-between gap-4 border-b border-[#E4E8EE] pb-4">
+              <div className="flex items-start justify-between gap-4 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-4">
                 <div>
-                  <h1 className="text-lg sm:text-xl font-semibold text-[#11161E]">
+                  <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                     اطلاعات تحویل‌گیرنده و تکمیل سفارش
                   </h1>
-                  <p className="text-xs text-[#4A5464] mt-1">
+                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
                     مشخصات ارسال، شماره تماس هماهنگی پیک و نشانی دقیق تحویل خود را بررسی و ثبت نهایی را تایید کنید.
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-[11px] font-medium shrink-0">
+                <span className="px-3 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium shrink-0">
                   ثبت امن سفارش
                 </span>
               </div>
@@ -489,14 +481,14 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               {savedAddresses.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-[#11161E] flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+                    <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                       <span>انتخاب از آدرس‌های ذخیره‌شده حساب شما</span>
                     </p>
                     <a
                       href={buildHref('/account')}
                       onClick={(e) => handleLinkClick(e, '/account')}
-                      className="text-[11px] font-medium text-[#1453D6] hover:underline"
+                      className="min-h-[36px] inline-flex items-center text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
                     >
                       مدیریت آدرس‌ها
                     </a>
@@ -508,6 +500,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                         <button
                           key={addr.id}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => {
                             setSelectedAddressId(addr.id);
                             setForm((prev) => {
@@ -532,16 +525,16 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                             });
                             setErrors({});
                           }}
-                          className={`p-3.5 rounded-xl border text-right transition-colors ${
+                          className={`min-h-[44px] p-3.5 rounded-xl border text-right transition-colors ${
                             active
-                              ? 'border-[#1453D6] bg-[#EEF3FC]'
-                              : 'border-[#E4E8EE] bg-[#F7F8FA] hover:border-[#C5CEDB]'
+                              ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
+                              : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] hover:border-[#C5CEDB] dark:hover:border-[#3B4A62]'
                           }`}
                         >
-                          <p className="text-xs font-semibold text-[#11161E]">
+                          <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                             {addr.label} · {addr.city}
                           </p>
-                          <p className="text-[11px] text-[#4A5464] line-clamp-1 mt-1">
+                          <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1 mt-1">
                             {addr.address}
                           </p>
                         </button>
@@ -553,7 +546,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="chk-fullname" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="chk-fullname" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     نام و نام خانوادگی تحویل‌گیرنده
                   </label>
                   <input
@@ -561,16 +554,20 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     type="text"
                     value={form.fullName}
                     onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
+                    aria-invalid={errors.fullName ? true : undefined}
+                    aria-describedby={errors.fullName ? 'chk-fullname-err' : undefined}
                     placeholder="مثال: علیرضا محمدی"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] focus:bg-white focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {errors.fullName && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{errors.fullName}</p>
+                    <p id="chk-fullname-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {errors.fullName}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="chk-phone" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="chk-phone" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     شماره موبایل (جهت هماهنگی پیک و کد همتا)
                   </label>
                   <input
@@ -579,16 +576,20 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     dir="ltr"
                     value={form.phone}
                     onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+                    aria-invalid={errors.phone ? true : undefined}
+                    aria-describedby={errors.phone ? 'chk-phone-err' : undefined}
                     placeholder="09123456789"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] text-left focus:bg-white focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] text-left placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {errors.phone && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{errors.phone}</p>
+                    <p id="chk-phone-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {errors.phone}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="chk-city" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="chk-city" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     استان / شهر
                   </label>
                   <input
@@ -614,16 +615,20 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                         };
                       });
                     }}
+                    aria-invalid={errors.city ? true : undefined}
+                    aria-describedby={errors.city ? 'chk-city-err' : undefined}
                     placeholder="تهران"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] focus:bg-white focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {errors.city && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{errors.city}</p>
+                    <p id="chk-city-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {errors.city}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="chk-postal" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="chk-postal" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     کد پستی ۱۰ رقمی
                   </label>
                   <input
@@ -632,16 +637,20 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     dir="ltr"
                     value={form.postalCode}
                     onChange={(e) => setForm((p) => ({ ...p, postalCode: e.target.value }))}
+                    aria-invalid={errors.postalCode ? true : undefined}
+                    aria-describedby={errors.postalCode ? 'chk-postal-err' : undefined}
                     placeholder="1988233145"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] text-left focus:bg-white focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] text-left placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {errors.postalCode && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{errors.postalCode}</p>
+                    <p id="chk-postal-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {errors.postalCode}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <label htmlFor="chk-email" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="chk-email" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     ایمیل جهت دریافت رسید سفارش و شماره پیگیری (اختیاری)
                   </label>
                   <input
@@ -650,17 +659,21 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     dir="ltr"
                     value={form.email || ''}
                     onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                    aria-invalid={errors.email ? true : undefined}
+                    aria-describedby={errors.email ? 'chk-email-err' : undefined}
                     placeholder="customer@example.com"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] text-left focus:bg-white focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] text-left placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                   />
                   {errors.email && (
-                    <p className="text-[11px] font-medium text-[#B42318]">{errors.email}</p>
+                    <p id="chk-email-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {errors.email}
+                    </p>
                   )}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="chk-address" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="chk-address" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   نشانی کامل پستی
                 </label>
                 <textarea
@@ -668,20 +681,24 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   rows={2}
                   value={form.address}
                   onChange={(e) => setForm((p) => ({ ...p, address: e.target.value }))}
+                  aria-invalid={errors.address ? true : undefined}
+                  aria-describedby={errors.address ? 'chk-address-err' : undefined}
                   placeholder="خیابان، کوچه، پلاک و واحد"
-                  className="w-full p-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] focus:bg-white focus:outline-none focus:border-[#1453D6]"
+                  className="w-full p-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                 />
                 {errors.address && (
-                  <p className="text-[11px] font-medium text-[#B42318]">{errors.address}</p>
+                  <p id="chk-address-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                    {errors.address}
+                  </p>
                 )}
               </div>
 
               {/* Delivery Slot & Carrier */}
               <div className="space-y-2.5 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#11161E]">انتخاب شیوه و شرکت ارسال</p>
+                  <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">انتخاب شیوه و شرکت ارسال</p>
                   {!tehranAllowed && (
-                    <span className="text-[11px] font-medium text-[#B42318]">
+                    <span className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
                       ارسال پیک فوری ۳ ساعته فقط برای شهر تهران فعال است
                     </span>
                   )}
@@ -689,12 +706,12 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <label
                     data-testid="shipping-express-option"
-                    className={`p-4 rounded-xl border flex items-start gap-3 transition-colors ${
+                    className={`min-h-[44px] p-4 rounded-xl border flex items-start gap-3 transition-colors ${
                       !tehranAllowed
-                        ? 'border-[#E4E8EE] bg-[#F1F3F6] opacity-60 cursor-not-allowed'
+                        ? 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F1F3F6] dark:bg-[#1C2432] opacity-60 cursor-not-allowed'
                         : resolvedCarrier === 'tehran_courier'
-                        ? 'border-[#1453D6] bg-[#EEF3FC] cursor-pointer'
-                        : 'border-[#E4E8EE] bg-[#F7F8FA] cursor-pointer'
+                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A] cursor-pointer'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer'
                     }`}
                   >
                     <input
@@ -713,12 +730,12 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div>
-                      <p className="text-xs font-semibold text-[#11161E]">
+                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                         پیک موتوری فوری شهر تهران
                       </p>
-                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa leading-5">
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums leading-5">
                         {tehranAllowed
-                          ? `تحویل امروز (حداکثر ۳ ساعت در تهران) · ${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE)} تومان (رایگان بالای سقف)`
+                          ? `تحویل امروز (حداکثر ${formatDigits(3, numeralMode)} ساعت در تهران) · ${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE, numeralMode)} تومان (رایگان بالای سقف)`
                           : 'فقط ویژه آدرس‌های شهر تهران — برای سایر شهرها تیپاکس یا پست پیشتاز فعال است'}
                       </p>
                     </div>
@@ -726,10 +743,10 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
                   <label
                     data-testid="shipping-tipax-option"
-                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
                       resolvedCarrier === 'tipax'
-                        ? 'border-[#1453D6] bg-[#EEF3FC]'
-                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
                     }`}
                   >
                     <input
@@ -746,21 +763,21 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div>
-                      <p className="text-xs font-semibold text-[#11161E]">
+                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                         تیپاکس (ارسال سریع بین‌شهری)
                       </p>
-                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa leading-5">
-                        تحویل ۱ تا ۲ روز کاری به سراسر کشور با رهگیری آنلاین · {formatToman(NATIONAL_POST_SHIPPING_FEE)} تومان (رایگان بالای سقف)
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums leading-5">
+                        تحویل {formatDigits('1', numeralMode)} تا {formatDigits('2', numeralMode)} روز کاری به سراسر کشور با رهگیری آنلاین · {formatToman(NATIONAL_POST_SHIPPING_FEE, numeralMode)} تومان (رایگان بالای سقف)
                       </p>
                     </div>
                   </label>
 
                   <label
                     data-testid="shipping-standard-option"
-                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
                       resolvedCarrier === 'pishtaz'
-                        ? 'border-[#1453D6] bg-[#EEF3FC]'
-                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
                     }`}
                   >
                     <input
@@ -777,11 +794,11 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div>
-                      <p className="text-xs font-semibold text-[#11161E]">
+                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                         پست پیشتاز شرکت ملی پست
                       </p>
-                      <p className="text-[11px] text-[#4A5464] mt-0.5 tabular-nums-fa leading-5">
-                        بیمه‌شده به تمام شهرها و نقاط ایران · {formatToman(NATIONAL_POST_SHIPPING_FEE)} تومان (رایگان بالای سقف)
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums leading-5">
+                        بیمه‌شده به تمام شهرها و نقاط ایران · {formatToman(NATIONAL_POST_SHIPPING_FEE, numeralMode)} تومان (رایگان بالای سقف)
                       </p>
                     </div>
                   </label>
@@ -789,16 +806,16 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               </div>
 
               {/* Demo-only Payment Options */}
-              <div data-testid="checkout-payment-methods" className="space-y-3 pt-2 border-t border-[#E4E8EE]">
+              <div data-testid="checkout-payment-methods" className="space-y-3 pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E]">
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                  <p className="text-xs font-semibold text-[#11161E]">انتخاب روش پرداخت</p>
-                  <span className="px-2.5 py-1 rounded-md bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] text-[11px] font-medium">
+                  <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">انتخاب روش پرداخت</p>
+                  <span className="px-2.5 py-1 rounded-md bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-[11px] font-medium">
                     فقط نمایشی (غیرواقعی)
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex items-start gap-2.5 text-xs text-[#4A5464]">
-                  <Info className="w-4 h-4 text-[#A84500] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-start gap-2.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+                  <Info className="w-4 h-4 text-[#A84500] dark:text-[#FBBF24] shrink-0 mt-0.5" strokeWidth={1.5} />
                   <p className="leading-5">
                     توجه: گزینه‌های پرداخت زیر صرفاً نمایشی و شبیه‌سازی‌شده هستند؛ هیچ اتصال واقعی به درگاه بانکی شاپرک یا سرویس اعتباری اسنپ‌پی انجام نمی‌شود و وجهی از حساب شما کسر نخواهد شد.
                   </p>
@@ -807,10 +824,10 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <label
                     data-testid="payment-method-online_demo"
-                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
                       selectedPaymentMethod === 'online_demo'
-                        ? 'border-[#1453D6] bg-[#EEF3FC]'
-                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
                     }`}
                   >
                     <input
@@ -821,11 +838,11 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E]">
-                        <CreditCard className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                        <CreditCard className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
                         <span>پرداخت آنلاین اینترنتی</span>
                       </div>
-                      <p className="text-[11px] text-[#4A5464] leading-5">
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5">
                         شبیه‌سازی درگاه بانکی عضو شتاب (نمایشی و بدون تراکنش واقعی)
                       </p>
                     </div>
@@ -833,10 +850,10 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
                   <label
                     data-testid="payment-method-snappay_demo"
-                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
                       selectedPaymentMethod === 'snappay_demo'
-                        ? 'border-[#1453D6] bg-[#EEF3FC]'
-                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
                     }`}
                   >
                     <input
@@ -847,22 +864,22 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E]">
-                        <Wallet className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
-                        <span>اسنپ‌پی (۴ قسط ماهانه)</span>
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                        <Wallet className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
+                        <span>اسنپ‌پی ({formatDigits(4, numeralMode)} قسط ماهانه)</span>
                       </div>
-                      <p className="text-[11px] text-[#4A5464] leading-5 tabular-nums-fa">
-                        ۴ قسط {formatToman(snappPreview.perInstallment)} تومان بدون سود · فقط پیش‌نمایش
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5 tabular-nums">
+                        {formatDigits(4, numeralMode)} قسط {formatToman(snappPreview.perInstallment, numeralMode)} تومان بدون سود · فقط پیش‌نمایش
                       </p>
                     </div>
                   </label>
 
                   <label
                     data-testid="payment-method-cod_demo"
-                    className={`p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
+                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
                       selectedPaymentMethod === 'cod_demo'
-                        ? 'border-[#1453D6] bg-[#EEF3FC]'
-                        : 'border-[#E4E8EE] bg-[#F7F8FA]'
+                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
                     }`}
                   >
                     <input
@@ -873,11 +890,11 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       className="mt-1 accent-[#1453D6]"
                     />
                     <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E]">
-                        <Banknote className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                        <Banknote className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
                         <span>پرداخت در محل هنگام تحویل</span>
                       </div>
-                      <p className="text-[11px] text-[#4A5464] leading-5">
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5">
                         شبیه‌سازی تسویه با کارت‌خوان سیار هنگام تحویل مرسوله (فقط نمایشی)
                       </p>
                     </div>
@@ -890,15 +907,15 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
         {/* Right / Sticky Order Summary Sidebar */}
         <aside className="lg:col-span-4 min-w-0 space-y-4 sticky top-28">
-          <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-5">
-            <h2 className="text-base font-semibold text-[#11161E] border-b border-[#E4E8EE] pb-3">
+          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
+            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
               خلاصه صورت‌حساب
             </h2>
 
             {/* Coupon Box */}
             <form onSubmit={handleApplyCoupon} className="space-y-2">
-              <label htmlFor="coupon-input" className="text-xs font-medium text-[#11161E] flex items-center gap-1.5">
-                <Tag className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+              <label htmlFor="coupon-input" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-1.5">
+                <Tag className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                 <span>کد تخفیف دارید؟</span>
               </label>
               <div className="flex items-center gap-2">
@@ -909,7 +926,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   placeholder="کد تخفیف خود را وارد کنید"
-                  className="flex-1 h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs font-mono font-medium text-left text-[#11161E] focus:bg-white focus:outline-none focus:border-[#1453D6]"
+                  className="flex-1 h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-mono font-medium text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
                 />
                 {appliedCoupon ? (
                   <button
@@ -919,7 +936,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       setCouponInput('');
                       setCouponFeedback(null);
                     }}
-                    className="h-10 px-3 rounded-lg bg-[#FEF3F2] text-[#B42318] text-xs font-medium shrink-0"
+                    className="btn-tap h-11 px-3.5 rounded-lg bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium shrink-0 transition-colors"
                   >
                     حذف
                   </button>
@@ -928,7 +945,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     type="submit"
                     disabled={couponBusy}
                     data-testid="apply-coupon-btn"
-                    className="h-10 px-4 rounded-lg bg-[#13171F] hover:bg-[#1453D6] disabled:opacity-60 text-white text-xs font-medium transition-colors shrink-0"
+                    className="btn-tap h-11 px-4 rounded-lg bg-[#13171F] dark:bg-[#1C2432] hover:bg-[#1453D6] dark:hover:bg-[#1453D6] disabled:opacity-60 text-white text-xs font-medium transition-colors shrink-0"
                   >
                     {couponBusy ? 'بررسی...' : 'اعمال'}
                   </button>
@@ -936,8 +953,9 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               </div>
               {couponFeedback && (
                 <p
+                  role={couponFeedback.valid ? 'status' : 'alert'}
                   className={`text-[11px] font-medium ${
-                    couponFeedback.valid ? 'text-[#067647]' : 'text-[#B42318]'
+                    couponFeedback.valid ? 'text-[#067647] dark:text-[#6CE9A6]' : 'text-[#B42318] dark:text-[#FDA29B]'
                   }`}
                 >
                   {couponFeedback.message}
@@ -946,59 +964,59 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
             </form>
 
             {/* Numbers Breakdown */}
-            <div className="space-y-3 text-xs border-t border-[#E4E8EE] pt-4">
-              <div className="flex items-center justify-between text-[#4A5464]">
-                <span>قیمت کالاها ({toPersianDigits(displaySummary.itemCount)} عدد)</span>
-                <span className="font-medium text-[#11161E] tabular-nums-fa">
-                  {formatToman(displaySummary.originalSubtotal)} تومان
+            <div className="space-y-3 text-xs border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
+              <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC]">
+                <span>قیمت کالاها ({formatDigits(displaySummary.itemCount, numeralMode)} عدد)</span>
+                <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                  {formatToman(displaySummary.originalSubtotal, numeralMode)} تومان
                 </span>
               </div>
 
               {displaySummary.productDiscount > 0 && (
-                <div className="flex items-center justify-between text-[#067647] font-medium">
+                <div className="flex items-center justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                   <span>تخفیف شگفت‌انگیز کالاها</span>
-                  <span className="tabular-nums-fa">
-                    {formatToman(displaySummary.productDiscount)}- تومان
+                  <span className="tabular-nums">
+                    {formatToman(displaySummary.productDiscount, numeralMode)}- تومان
                   </span>
                 </div>
               )}
 
               {displaySummary.couponDiscount > 0 && (
-                <div className="flex items-center justify-between text-[#067647] font-medium">
+                <div className="flex items-center justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                   <span>تخفیف کد ({appliedCoupon})</span>
-                  <span data-testid="coupon-discount-amount" className="tabular-nums-fa">
-                    {formatToman(displaySummary.couponDiscount)}- تومان
+                  <span data-testid="coupon-discount-amount" className="tabular-nums">
+                    {formatToman(displaySummary.couponDiscount, numeralMode)}- تومان
                   </span>
                 </div>
               )}
 
-              <div className="flex items-center justify-between text-[#4A5464]">
+              <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                  <Truck className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
                   هزینه بسته‌بندی و ارسال
                 </span>
                 <span
                   data-testid="checkout-shipping-cost"
-                  className="font-medium text-[#1453D6] tabular-nums-fa"
+                  className="font-medium text-[#1453D6] dark:text-[#93B4F5] tabular-nums"
                 >
                   {displaySummary.shippingCost === 0
                     ? 'رایگان'
-                    : `${formatToman(displaySummary.shippingCost)} تومان`}
+                    : `${formatToman(displaySummary.shippingCost, numeralMode)} تومان`}
                 </span>
               </div>
               {mode === 'checkout' && (
                 <>
-                  <div className="flex items-center justify-between text-[#4A5464] gap-2">
+                  <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC] gap-2">
                     <span className="shrink-0">شیوه ارسال</span>
-                    <span className="font-medium text-[#11161E] text-left">
+                    <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] text-left">
                       {getShippingCarrierLabel(resolvedCarrier, resolvedSlot)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[#4A5464] gap-2">
+                  <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC] gap-2">
                     <span className="shrink-0">روش پرداخت</span>
                     <span
                       data-testid="summary-payment-method-label"
-                      className="font-medium text-[#11161E] text-left"
+                      className="font-medium text-[#11161E] dark:text-[#F0F4F8] text-left"
                     >
                       {getPaymentMethodLabel(selectedPaymentMethod)}
                     </span>
@@ -1008,28 +1026,28 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
             </div>
 
             {/* Final Total */}
-            <div className="border-t border-[#E4E8EE] pt-4 space-y-4">
+            <div className="border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4 space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-[#11161E]">مبلغ قابل پرداخت</span>
+                <span className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">مبلغ قابل پرداخت</span>
                 <span
                   data-testid="cart-total-payable"
-                  className="text-xl font-semibold text-[#1453D6] tabular-nums-fa"
+                  className="text-xl font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums"
                 >
-                  {formatToman(displaySummary.totalPayable)}{' '}
-                  <span className="text-xs font-normal text-[#4A5464]">تومان</span>
+                  {formatToman(displaySummary.totalPayable, numeralMode)}{' '}
+                  <span className="text-xs font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
                 </span>
               </div>
 
               {mode === 'checkout' && selectedPaymentMethod === 'snappay_demo' && (
                 <div
                   data-testid="snappay-installment-preview"
-                  className="p-3 rounded-lg bg-[#EEF3FC] border border-[#D4E2FC] text-xs text-[#1453D6] space-y-1 tabular-nums-fa"
+                  className="p-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-xs text-[#1453D6] dark:text-[#93B4F5] space-y-1 tabular-nums"
                 >
                   <p className="font-semibold">پیش‌نمایش پرداخت اقساطی اسنپ‌پی (نمایشی)</p>
-                  <p className="text-[11px] text-[#4A5464]">
-                    {toPersianDigits(snappPreview.installmentCount)} قسط ماهانه، هر قسط{' '}
-                    <span className="font-semibold text-[#11161E]">
-                      {formatToman(snappPreview.perInstallment)} تومان
+                  <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
+                    {formatDigits(snappPreview.installmentCount, numeralMode)} قسط ماهانه، هر قسط{' '}
+                    <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                      {formatToman(snappPreview.perInstallment, numeralMode)} تومان
                     </span>{' '}
                     (غیرواقعی)
                   </p>
@@ -1037,12 +1055,12 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               )}
 
               {displaySummary.totalSavings > 0 && (
-                <div className="p-2.5 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] text-xs font-medium flex items-center justify-between">
+                <div className="p-2.5 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] text-xs font-medium flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                     مجموع سود شما از این خرید
                   </span>
-                  <span className="tabular-nums-fa">{formatToman(displaySummary.totalSavings)} تومان</span>
+                  <span className="tabular-nums">{formatToman(displaySummary.totalSavings, numeralMode)} تومان</span>
                 </div>
               )}
 
@@ -1051,7 +1069,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   href={buildHref('/checkout')}
                   onClick={(e) => handleLinkClick(e, '/checkout')}
                   data-testid="proceed-to-checkout-btn"
-                  className="w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <span>ادامه و ثبت مشخصات ارسال</span>
                   <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -1062,7 +1080,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   form="checkout-form"
                   disabled={submitting}
                   data-testid="submit-demo-order-btn"
-                  className="w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <span>{submitting ? 'در حال ثبت سفارش...' : 'ثبت سفارش نمایشی و صدور کد رهگیری'}</span>
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />

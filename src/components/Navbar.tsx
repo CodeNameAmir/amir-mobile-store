@@ -5,12 +5,15 @@ import {
   CheckCheck,
   Clock,
   Layers,
+  Menu,
+  Moon,
   PackageSearch,
   Scale,
   Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Sun,
   Tag,
   Trash2,
   Truck,
@@ -24,9 +27,9 @@ import type { CategoryId, Product } from '../types/store';
 import { getBrandSlug } from '../utils/seo';
 import {
   buildSearchSuggestions,
+  formatDigits,
   formatPersianDate,
   formatToman,
-  toPersianDigits,
 } from '../utils/storeLogic';
 import { SmartImage } from './SmartImage';
 
@@ -64,6 +67,13 @@ export const Navbar: React.FC = () => {
     markNotificationRead,
     markAllNotificationsRead,
     deleteNotification,
+    resolvedTheme,
+    toggleTheme,
+    numeralMode,
+    toggleNumeralMode,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+    setCartDrawerOpen,
   } = useStore();
   const [searchValue, setSearchValue] = useState(filters.searchQuery || '');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -274,35 +284,60 @@ export const Navbar: React.FC = () => {
   return (
     <>
       {/* Top quiet utility strip */}
-      <div className="bg-[#F1F3F6] border-b border-[#E4E8EE] text-[#4A5464] text-xs py-2 hidden md:block no-print">
+      <div className="bg-[#F1F3F6] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] text-xs py-2 hidden md:block no-print">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6 whitespace-nowrap">
             <span className="inline-flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#576071]" strokeWidth={1.5} />
+              <Truck className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
               {storeSettings.announcementText}
             </span>
           </div>
-          <div className="flex items-center gap-6 whitespace-nowrap">
+          <div className="flex items-center gap-5 whitespace-nowrap">
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#576071]" strokeWidth={1.5} />
+              <ShieldCheck className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
               ضمانت اصالت ۱۰۰٪ و کد رجیستری همتا
             </span>
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="py-1 inline-flex items-center hover:text-[#11161E] transition-colors tabular-nums-fa"
+              className="py-1 inline-flex items-center hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors tabular-nums-fa"
             >
-              پشتیبانی: {toPersianDigits(storeSettings.supportPhone)}
+              پشتیبانی: {formatDigits(storeSettings.supportPhone, numeralMode)}
             </a>
+            <button
+              type="button"
+              onClick={toggleNumeralMode}
+              data-testid="desktop-numeral-toggle"
+              aria-label={
+                numeralMode === 'fa'
+                  ? 'تغییر نمایش اعداد به انگلیسی'
+                  : 'تغییر نمایش اعداد به فارسی'
+              }
+              title={numeralMode === 'fa' ? 'نمایش اعداد انگلیسی' : 'نمایش اعداد فارسی'}
+              className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-[#1A2230] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] hover:border-[#1453D6] dark:hover:border-[#4D88FF] transition-colors tabular-nums-fa"
+            >
+              {numeralMode === 'fa' ? 'اعداد: فارسی' : 'اعداد: English'}
+            </button>
           </div>
         </div>
       </div>
 
       {/* Main Sticky Header */}
-      <header className="sticky top-0 z-40 bg-white border-b border-[#E4E8EE] no-print">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-12 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
-          {/* Right side: Brand */}
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+      <header className="sticky top-0 z-40 bg-white dark:bg-[#141A24] border-b border-[#E4E8EE] dark:border-[#242E3E] no-print">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-14 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
+          {/* Right side: Mobile Menu Button + Brand */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="باز کردن منوی ناوبری"
+              aria-expanded={mobileMenuOpen}
+              data-testid="mobile-menu-open-btn"
+              className="md:hidden min-w-[44px] min-h-[44px] -mr-1 rounded-xl text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] inline-flex items-center justify-center transition-colors shrink-0"
+            >
+              <Menu className="w-5 h-5" strokeWidth={1.75} />
+            </button>
+
             <a
               href={buildHref('/')}
               onClick={(e) => handleLinkClick(e, '/', () => setMobileSearchFocused(false))}
@@ -318,10 +353,10 @@ export const Navbar: React.FC = () => {
                 className="w-7 h-7 md:w-11 md:h-11 object-contain shrink-0"
               />
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-[13px] md:text-base font-semibold text-[#11161E] whitespace-nowrap">
+                <span className="text-[13px] md:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] whitespace-nowrap">
                   فروشگاه موبایل امیر
                 </span>
-                <span className="text-[11px] font-normal text-[#576071] hidden sm:block">
+                <span className="text-[11px] font-normal text-[#576071] dark:text-[#8E99AA] hidden sm:block">
                   تخصصی موبایل و تجهیزات شارژ
                 </span>
               </div>
@@ -353,12 +388,12 @@ export const Navbar: React.FC = () => {
                 placeholder="جستجوی مدل، برند یا دسته‌بندی"
                 aria-label="جستجوی محصولات"
                 data-testid="navbar-search-input"
-                className="w-full h-11 pr-11 pl-10 rounded-lg bg-[#F1F3F6] text-sm text-[#11161E] placeholder:text-[#576071] border border-transparent focus:border-[#1453D6] focus:bg-white focus:outline-none transition-colors"
+                className="w-full h-11 pr-11 pl-10 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] border border-transparent dark:border-[#242E3E] focus:border-[#1453D6] dark:focus:border-[#4D88FF] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none transition-colors"
               />
               <button
                 type="submit"
                 aria-label="جستجو"
-                className="w-9 h-9 rounded-md flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#1453D6] transition-colors"
+                className="w-9 h-9 rounded-md flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 text-[#576071] dark:text-[#8E99AA] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
               >
                 <Search className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -371,7 +406,7 @@ export const Navbar: React.FC = () => {
                     setSearchValue('');
                     setSearchFocused(true);
                   }}
-                  className="w-8 h-8 rounded-md flex items-center justify-center absolute left-1.5 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#B42318] transition-colors"
+                  className="w-8 h-8 rounded-md flex items-center justify-center absolute left-1.5 top-1/2 -translate-y-1/2 text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B] transition-colors"
                 >
                   <X className="w-4 h-4" strokeWidth={1.5} />
                 </button>
@@ -381,11 +416,11 @@ export const Navbar: React.FC = () => {
             {showRecentPanel && (
               <div
                 data-testid="recent-searches-dropdown"
-                className="ui-pop absolute top-12 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50 p-4 space-y-3"
+                className="ui-pop absolute top-12 right-0 left-0 bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] shadow-md overflow-hidden z-50 p-4 space-y-3"
               >
-                <div className="flex items-center justify-between text-xs font-medium text-[#4A5464]">
+                <div className="flex items-center justify-between text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">
                   <span className="inline-flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-[#576071]" strokeWidth={1.5} />
+                    <Clock className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
                     تاریخچه جستجوهای اخیر
                   </span>
                   {recentSearches.length > 0 && (
@@ -393,7 +428,7 @@ export const Navbar: React.FC = () => {
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={clearRecentSearches}
-                      className="text-[11px] font-medium text-[#B42318] hover:underline inline-flex items-center gap-1"
+                      className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B] hover:underline inline-flex items-center gap-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       پاک کردن همه
@@ -406,7 +441,7 @@ export const Navbar: React.FC = () => {
                     {recentSearches.map((q) => (
                       <div
                         key={q}
-                        className="inline-flex items-center rounded-lg bg-[#F1F3F6] border border-[#E4E8EE] overflow-hidden"
+                        className="inline-flex items-center rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
                       >
                         <button
                           type="button"
@@ -416,7 +451,7 @@ export const Navbar: React.FC = () => {
                             setSearchFocused(false);
                             navigateToCatalog({ category: 'all', searchQuery: q });
                           }}
-                          className="px-3 py-1.5 hover:bg-[#EAECEF] text-xs font-medium text-[#11161E] transition-colors"
+                          className="px-3 py-1.5 hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] transition-colors"
                         >
                           {q}
                         </button>
@@ -425,7 +460,7 @@ export const Navbar: React.FC = () => {
                           aria-label={`حذف ${q} از تاریخچه`}
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => removeRecentSearch(q)}
-                          className="w-7 h-7 flex items-center justify-center text-[#576071] hover:text-[#B42318] transition-colors"
+                          className="w-7 h-7 flex items-center justify-center text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B] transition-colors"
                         >
                           <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -433,13 +468,13 @@ export const Navbar: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#576071]">
+                  <p className="text-xs text-[#576071] dark:text-[#8E99AA]">
                     پس از اولین جستجو، عبارت‌های اخیر در این بخش نمایش داده می‌شوند.
                   </p>
                 )}
 
-                <div className="pt-2.5 border-t border-[#E4E8EE] space-y-2">
-                  <p className="text-[11px] font-medium text-[#4A5464]">جستجوهای پرکاربرد</p>
+                <div className="pt-2.5 border-t border-[#E4E8EE] dark:border-[#242E3E] space-y-2">
+                  <p className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC]">جستجوهای پرکاربرد</p>
                   <div className="flex flex-wrap gap-1.5">
                     {POPULAR_SEARCHES.map((term) => (
                       <button
@@ -452,7 +487,7 @@ export const Navbar: React.FC = () => {
                           setSearchFocused(false);
                           navigateToCatalog({ category: 'all', searchQuery: term });
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6] transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] transition-colors"
                       >
                         {term}
                       </button>
@@ -465,10 +500,10 @@ export const Navbar: React.FC = () => {
             {showSuggestionsPanel && (
               <div
                 data-testid="live-search-dropdown"
-                className="ui-pop absolute top-12 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50"
+                className="ui-pop absolute top-12 right-0 left-0 bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] shadow-md overflow-hidden z-50"
               >
                 {(suggestions.brands.length > 0 || suggestions.categories.length > 0) && (
-                  <div className="p-2.5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex flex-wrap gap-2">
+                  <div className="p-2.5 bg-[#F7F8FA] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] flex flex-wrap gap-2">
                     {suggestions.brands.map((brand) => (
                       <a
                         key={`brand-${brand.id}`}
@@ -482,7 +517,7 @@ export const Navbar: React.FC = () => {
                             navigateToCatalog({ brand: brand.name });
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6] hover:bg-[#1453D6] hover:text-white inline-flex items-center gap-1 transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:bg-[#1453D6] hover:text-white dark:hover:bg-[#1453D6] dark:hover:text-white inline-flex items-center gap-1 transition-colors"
                       >
                         <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
                         برند {brand.labelFa || brand.name}
@@ -501,9 +536,9 @@ export const Navbar: React.FC = () => {
                             navigateToCatalog({ category: cat.slug as CategoryId });
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#11161E] hover:border-[#1453D6] inline-flex items-center gap-1 transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] hover:border-[#1453D6] dark:hover:border-[#4D88FF] inline-flex items-center gap-1 transition-colors"
                       >
-                        <Layers className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                        <Layers className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
                         دسته {cat.label}
                       </a>
                     ))}
@@ -511,12 +546,12 @@ export const Navbar: React.FC = () => {
                 )}
 
                 {searchDropdownLoading && searchDropdownProducts.length === 0 ? (
-                  <p className="p-3 text-xs text-[#4A5464]" data-testid="live-search-loading">
+                  <p className="p-3 text-xs text-[#4A5464] dark:text-[#B4BECC]" data-testid="live-search-loading">
                     در حال جستجو در کاتالوگ فروشگاه...
                   </p>
                 ) : hasSuggestionResults ? (
                   searchDropdownProducts.length > 0 && (
-                    <div className="divide-y divide-[#E4E8EE]">
+                    <div className="divide-y divide-[#E4E8EE] dark:divide-[#242E3E]">
                       {searchDropdownProducts.map((item) => (
                         <a
                           key={item.id}
@@ -526,34 +561,34 @@ export const Navbar: React.FC = () => {
                             addRecentSearch(searchValue.trim() || item.nameFa);
                             handleLinkClick(e, `/product/${item.slug}`, () => setSearchFocused(false));
                           }}
-                          className="w-full p-3 flex items-center gap-3 hover:bg-[#F7F8FA] text-right transition-colors"
+                          className="w-full p-3 flex items-center gap-3 hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] text-right transition-colors"
                         >
-                          <div className="w-11 h-11 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
+                          <div className="w-11 h-11 rounded-lg bg-[#F3F5F8] dark:bg-[#F3F5F8] overflow-hidden shrink-0">
                             <SmartImage src={item.image} alt={item.nameFa} optimizeWidth={160} sizes="44px" width={44} height={44} className="w-full h-full object-cover" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-[#11161E] truncate">{item.nameFa}</p>
-                            <p className="text-[11px] text-[#4A5464] mt-0.5">
+                            <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">{item.nameFa}</p>
+                            <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5">
                               {item.brand} · {item.specs.storageDefault}
                             </p>
                           </div>
-                          <span className="text-xs font-semibold text-[#1453D6] tabular-nums-fa shrink-0">
-                            {item.inStock ? `${formatToman(item.price)} تومان` : 'ناموجود'}
+                          <span className="text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums-fa shrink-0">
+                            {item.inStock ? `${formatToman(item.price, numeralMode)} تومان` : 'ناموجود'}
                           </span>
                         </a>
                       ))}
                     </div>
                   )
                 ) : (
-                  <p className="p-3 text-xs text-[#4A5464]">
+                  <p className="p-3 text-xs text-[#4A5464] dark:text-[#B4BECC]">
                     پیشنهاد مستقیمی یافت نشد؛ برای جستجوی کامل روی دکمه زیر کلیک کنید.
                   </p>
                 )}
 
                 {recentSearches.length > 0 && (
-                  <div className="px-3 py-2 bg-[#F7F8FA] border-t border-[#E4E8EE] flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-[#4A5464] inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                  <div className="px-3 py-2 bg-[#F7F8FA] dark:bg-[#10151E] border-t border-[#E4E8EE] dark:border-[#242E3E] flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
                       اخیر
                     </span>
                     {recentSearches.slice(0, 4).map((q) => (
@@ -566,7 +601,7 @@ export const Navbar: React.FC = () => {
                           setSearchFocused(false);
                           navigateToCatalog({ category: 'all', searchQuery: q });
                         }}
-                        className="px-2 py-0.5 rounded-md bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#11161E] hover:border-[#1453D6]"
+                        className="px-2 py-0.5 rounded-md bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] hover:border-[#1453D6] dark:hover:border-[#4D88FF]"
                       >
                         {q}
                       </button>
@@ -583,7 +618,7 @@ export const Navbar: React.FC = () => {
                     setSearchFocused(false);
                     navigateToCatalog({ category: 'all', searchQuery: trimmed });
                   }}
-                  className="w-full py-2.5 bg-[#F1F3F6] hover:bg-[#EAECEF] text-xs font-semibold text-[#1453D6] transition-colors"
+                  className="w-full py-2.5 bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] transition-colors"
                 >
                   مشاهده همه نتایج برای «{searchValue}»
                 </button>
@@ -609,11 +644,26 @@ export const Navbar: React.FC = () => {
             <a
               href={buildHref('/tracking')}
               onClick={(e) => handleLinkClick(e, '/tracking')}
-              className="hidden xl:inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium text-[#4A5464] hover:text-[#11161E] hover:bg-[#F1F3F6] transition-colors whitespace-nowrap shrink-0"
+              className="hidden xl:inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] transition-colors whitespace-nowrap shrink-0"
             >
               <PackageSearch className="w-4 h-4" strokeWidth={1.5} />
               پیگیری مرسوله
             </a>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              data-testid="navbar-theme-toggle"
+              aria-label={resolvedTheme === 'dark' ? 'تغییر به تم روشن' : 'تغییر به تم تاریک'}
+              title={resolvedTheme === 'dark' ? 'تم روشن' : 'تم تاریک'}
+              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] transition-colors shrink-0"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="w-4 h-4 text-[#F59E0B]" strokeWidth={1.75} />
+              ) : (
+                <Moon className="w-4 h-4 text-[#4A5464]" strokeWidth={1.75} />
+              )}
+            </button>
 
             {user && (
               <div ref={notifContainerRef} className="relative shrink-0">
@@ -623,15 +673,15 @@ export const Navbar: React.FC = () => {
                   aria-label="اعلان‌ها و پیام‌ها"
                   aria-expanded={notifPopoverOpen}
                   onClick={() => setNotifPopoverOpen((prev) => !prev)}
-                  className="relative inline-flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] transition-colors shrink-0"
+                  className="relative inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] transition-colors shrink-0"
                 >
-                  <Bell className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+                  <Bell className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                   {unreadNotificationCount > 0 && (
                     <span
                       data-testid="navbar-notifications-badge"
                       className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1453D6] text-white text-[10px] font-semibold inline-flex items-center justify-center tabular-nums-fa"
                     >
-                      {toPersianDigits(Math.min(unreadNotificationCount, 99))}
+                      {formatDigits(Math.min(unreadNotificationCount, 99), numeralMode)}
                     </span>
                   )}
                 </button>
@@ -639,18 +689,18 @@ export const Navbar: React.FC = () => {
                 {notifPopoverOpen && (
                   <div
                     data-testid="navbar-notifications-popover"
-                    className="ui-pop absolute top-11 md:top-12 left-0 w-80 sm:w-96 max-w-[calc(100vw-24px)] bg-white rounded-xl border border-[#E4E8EE] shadow-md overflow-hidden z-50"
+                    className="ui-pop absolute top-11 md:top-12 left-0 w-80 sm:w-96 max-w-[calc(100vw-24px)] bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] shadow-md overflow-hidden z-50"
                   >
-                      <div className="px-4 py-3 bg-[#F7F8FA] border-b border-[#E4E8EE] flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#11161E] tabular-nums-fa">
-                          اعلان‌ها ({toPersianDigits(unreadNotificationCount)} خوانده‌نشده)
+                      <div className="px-4 py-3 bg-[#F7F8FA] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                          اعلان‌ها ({formatDigits(unreadNotificationCount, numeralMode)} خوانده‌نشده)
                         </span>
                         {unreadNotificationCount > 0 && (
                           <button
                             type="button"
                             data-testid="popover-mark-all-read-btn"
                             onClick={() => void markAllNotificationsRead()}
-                            className="text-[11px] font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                            className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <CheckCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
                             <span>خواندن همه</span>
@@ -660,13 +710,13 @@ export const Navbar: React.FC = () => {
 
                       {notifications.length === 0 ? (
                         <div className="p-6 text-center space-y-1">
-                          <p className="text-xs font-medium text-[#11161E]">صندوق اعلان‌ها خالی است</p>
-                          <p className="text-[11px] text-[#576071]">
+                          <p className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">صندوق اعلان‌ها خالی است</p>
+                          <p className="text-[11px] text-[#576071] dark:text-[#8E99AA]">
                             وضعیت سفارش‌ها، کاهش قیمت و پاسخ کارشناسان اینجا نمایش داده می‌شوند.
                           </p>
                         </div>
                       ) : (
-                        <div className="max-h-80 overflow-y-auto divide-y divide-[#E4E8EE]">
+                        <div className="max-h-80 overflow-y-auto divide-y divide-[#E4E8EE] dark:divide-[#242E3E]">
                           {notifications.slice(0, 6).map((notif) => {
                             const safeLink =
                               typeof notif.link === 'string' && notif.link.startsWith('/')
@@ -676,7 +726,7 @@ export const Navbar: React.FC = () => {
                               <div
                                 key={notif.id}
                                 className={`p-3.5 space-y-1.5 transition-colors ${
-                                  notif.isRead ? 'bg-white' : 'bg-[#EEF3FC]/55'
+                                  notif.isRead ? 'bg-white dark:bg-[#141A24]' : 'bg-[#EEF3FC]/55 dark:bg-[#1B2B4A]/50'
                                 }`}
                               >
                                 <div className="flex items-start justify-between gap-2">
@@ -691,13 +741,13 @@ export const Navbar: React.FC = () => {
                                   >
                                     <div className="flex items-center gap-1.5">
                                       {!notif.isRead && (
-                                        <span className="w-1.5 h-1.5 rounded-full bg-[#1453D6] shrink-0" />
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#1453D6] dark:bg-[#93B4F5] shrink-0" />
                                       )}
-                                      <p className="text-xs font-semibold text-[#11161E] truncate">
+                                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">
                                         {notif.title}
                                       </p>
                                     </div>
-                                    <p className="text-[11px] text-[#4A5464] line-clamp-2 leading-5">
+                                    <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-2 leading-5">
                                       {notif.message}
                                     </p>
                                   </button>
@@ -705,18 +755,18 @@ export const Navbar: React.FC = () => {
                                     type="button"
                                     aria-label={`حذف اعلان ${notif.title}`}
                                     onClick={() => void deleteNotification(notif.id)}
-                                    className="p-1 rounded text-[#576071] hover:text-[#B42318] shrink-0"
+                                    className="p-1.5 rounded text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B] shrink-0"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                                   </button>
                                 </div>
-                                <div className="flex items-center justify-between text-[10px] text-[#576071] tabular-nums-fa">
-                                  <span>{formatPersianDate(notif.createdAt)}</span>
+                                <div className="flex items-center justify-between text-[10px] text-[#576071] dark:text-[#8E99AA] tabular-nums-fa">
+                                  <span>{formatPersianDate(notif.createdAt, numeralMode)}</span>
                                   {!notif.isRead && (
                                     <button
                                       type="button"
                                       onClick={() => void markNotificationRead(notif.id)}
-                                      className="text-[#1453D6] font-medium hover:underline"
+                                      className="text-[#1453D6] dark:text-[#93B4F5] font-medium hover:underline"
                                     >
                                       خوانده شد
                                     </button>
@@ -728,7 +778,7 @@ export const Navbar: React.FC = () => {
                         </div>
                       )}
 
-                      <div className="p-2.5 bg-[#F7F8FA] border-t border-[#E4E8EE] flex items-center justify-between gap-2">
+                      <div className="p-2.5 bg-[#F7F8FA] dark:bg-[#10151E] border-t border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-2">
                         <button
                           type="button"
                           data-testid="popover-open-center-btn"
@@ -736,7 +786,7 @@ export const Navbar: React.FC = () => {
                             setNotifPopoverOpen(false);
                             navigate('/account?tab=notifications');
                           }}
-                          className="flex-1 h-8 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-medium transition-colors"
+                          className="flex-1 h-9 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-medium transition-colors"
                         >
                           مرکز اعلان‌ها
                         </button>
@@ -746,7 +796,7 @@ export const Navbar: React.FC = () => {
                             setNotifPopoverOpen(false);
                             navigate('/account?tab=notifications&sub=preferences');
                           }}
-                          className="h-8 px-3 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#1453D6] text-xs font-medium text-[#11161E] transition-colors"
+                          className="h-9 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] dark:hover:border-[#4D88FF] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] transition-colors"
                         >
                           تنظیمات
                         </button>
@@ -761,23 +811,23 @@ export const Navbar: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchFocused(false))}
               data-testid="navbar-account-link"
               aria-label={user ? user.fullName : 'حساب کاربری'}
-              className="inline-flex items-center gap-2 h-8 md:h-10 px-2 sm:px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 min-h-[40px] md:h-10 px-2.5 sm:px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
                   alt={user.fullName}
-                  className="w-5 h-5 md:w-6 md:h-6 rounded-full object-cover border border-[#DCE1E8]"
+                  className="w-5 h-5 md:w-6 md:h-6 rounded-full object-cover border border-[#DCE1E8] dark:border-[#2A3548]"
                 />
               ) : (
-                <User className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+                <User className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
               )}
               <span className="hidden sm:inline">{user ? user.fullName : 'حساب کاربری'}</span>
               {user?.username && (
                 <span
                   dir="ltr"
                   data-testid="navbar-username-badge"
-                  className="hidden md:inline-block px-1.5 py-0.5 rounded-md bg-white text-[#1453D6] font-mono text-[11px] font-medium border border-[#E4E8EE]"
+                  className="hidden md:inline-block px-1.5 py-0.5 rounded-md bg-white dark:bg-[#141A24] text-[#1453D6] dark:text-[#93B4F5] font-mono text-[11px] font-medium border border-[#E4E8EE] dark:border-[#242E3E]"
                 >
                   @{user.username}
                 </span>
@@ -786,9 +836,28 @@ export const Navbar: React.FC = () => {
 
             <a
               href={buildHref('/cart')}
-              onClick={(e) => handleLinkClick(e, '/cart', () => setMobileSearchFocused(false))}
+              onClick={(e) => {
+                if (
+                  e.defaultPrevented ||
+                  e.button !== 0 ||
+                  e.metaKey ||
+                  e.ctrlKey ||
+                  e.shiftKey ||
+                  e.altKey
+                ) {
+                  return;
+                }
+                e.preventDefault();
+                setMobileSearchFocused(false);
+                if (route.page === 'cart' || route.page === 'checkout') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                  setCartDrawerOpen(true);
+                }
+              }}
               data-testid="nav-cart-btn"
-              className={`btn-tap relative inline-flex items-center gap-1.5 sm:gap-2 h-8 md:h-10 px-2.5 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 ${
+              aria-label={`سبد خرید (${formatDigits(cartSummary.itemCount, numeralMode)} کالا)`}
+              className={`btn-tap relative inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] md:h-10 px-3 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 ${
                 cartPulsing ? 'cart-bump ring-4 ring-[#1453D6]/25' : ''
               }`}
             >
@@ -802,10 +871,10 @@ export const Navbar: React.FC = () => {
               <span className="hidden sm:inline">سبد خرید</span>
               <span
                 data-testid="cart-badge-count"
-                className="min-w-[18px] md:min-w-[20px] h-4 md:h-5 px-1 md:px-1.5 rounded-md bg-white/15 text-white text-[11px] md:text-xs font-medium inline-flex items-center justify-center tabular-nums-fa overflow-hidden"
+                className="min-w-[20px] h-5 px-1.5 rounded-md bg-white/15 text-white text-[11px] md:text-xs font-medium inline-flex items-center justify-center tabular-nums-fa overflow-hidden"
               >
                 <span key={cartSummary.itemCount} className="ui-pop inline-block">
-                  {toPersianDigits(cartSummary.itemCount)}
+                  {formatDigits(cartSummary.itemCount, numeralMode)}
                 </span>
               </span>
             </a>
@@ -815,7 +884,7 @@ export const Navbar: React.FC = () => {
         {/* Desktop & Tablet Category Strip */}
         <nav
           aria-label="دسته‌بندی محصولات"
-          className="hidden md:block border-t border-[#E4E8EE] bg-white"
+          className="hidden md:block border-t border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24]"
         >
           <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-11 flex items-center justify-between gap-3">
             <ul className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
@@ -825,17 +894,18 @@ export const Navbar: React.FC = () => {
                   <li key={item.key} className="shrink-0 relative">
                     <a
                       href={buildHref(item.href)}
+                      aria-current={active ? 'page' : undefined}
                       onClick={(e) => handleNavClick(e, item)}
                       className={`relative px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                         active
-                          ? 'text-[#1453D6]'
+                          ? 'text-[#1453D6] dark:text-[#93B4F5]'
                           : item.accent
-                          ? 'text-[#A84500] hover:bg-[#FDF1E8]'
-                          : 'text-[#4A5464] hover:text-[#11161E] hover:bg-[#F1F3F6]'
+                          ? 'text-[#A84500] dark:text-[#F59E0B] hover:bg-[#FDF1E8] dark:hover:bg-[#2C1E10]'
+                          : 'text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432]'
                       }`}
                     >
                       {active && (
-                        <span className="absolute inset-0 rounded-lg bg-[#EEF3FC] -z-0" />
+                        <span className="absolute inset-0 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] -z-0" />
                       )}
                       <span className="relative z-10 inline-flex items-center gap-1.5">
                         {item.icon === 'compare' && <Scale className="w-4 h-4" strokeWidth={1.5} />}
@@ -843,7 +913,7 @@ export const Navbar: React.FC = () => {
                         <span>{item.label}</span>
                         {item.icon === 'compare' && compareIds.length > 0 && (
                           <span className="px-1.5 py-0.5 rounded bg-[#1453D6] text-white text-[10px] font-medium tabular-nums-fa">
-                            {toPersianDigits(compareIds.length)}
+                            {formatDigits(compareIds.length, numeralMode)}
                           </span>
                         )}
                       </span>
@@ -853,12 +923,14 @@ export const Navbar: React.FC = () => {
               })}
             </ul>
 
-            <div className="hidden lg:flex items-center gap-3 text-xs font-medium text-[#4A5464] shrink-0">
+            <div className="hidden lg:flex items-center gap-3 text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] shrink-0">
               <a
                 href={buildHref('/terms')}
                 onClick={(e) => handleLinkClick(e, '/terms')}
                 className={`py-1.5 px-1 inline-flex items-center transition-colors whitespace-nowrap ${
-                  route.page === 'terms' ? 'text-[#1453D6] font-semibold' : 'hover:text-[#11161E]'
+                  route.page === 'terms'
+                    ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
+                    : 'hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
                 }`}
               >
                 شرایط گارانتی
@@ -867,7 +939,9 @@ export const Navbar: React.FC = () => {
                 href={buildHref('/about')}
                 onClick={(e) => handleLinkClick(e, '/about')}
                 className={`py-1.5 px-1 inline-flex items-center transition-colors whitespace-nowrap ${
-                  route.page === 'about' ? 'text-[#1453D6] font-semibold' : 'hover:text-[#11161E]'
+                  route.page === 'about'
+                    ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
+                    : 'hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
                 }`}
               >
                 درباره ما
@@ -876,7 +950,9 @@ export const Navbar: React.FC = () => {
                 href={buildHref('/contact')}
                 onClick={(e) => handleLinkClick(e, '/contact')}
                 className={`py-1.5 px-1 inline-flex items-center transition-colors whitespace-nowrap ${
-                  route.page === 'contact' ? 'text-[#1453D6] font-semibold' : 'hover:text-[#11161E]'
+                  route.page === 'contact'
+                    ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
+                    : 'hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
                 }`}
               >
                 تماس با ما
@@ -886,10 +962,10 @@ export const Navbar: React.FC = () => {
         </nav>
       </header>
 
-      {/* Mobile Dedicated Search & Quick Navigation Strip (Digikala-inspired pill search + compact bar) */}
+      {/* Mobile Dedicated Search & Quick Navigation Strip */}
       <div
         data-testid="mobile-search-quick-strip"
-        className="md:hidden bg-white border-b border-[#E4E8EE] px-3 py-2 space-y-2 relative z-30 no-print"
+        className="md:hidden bg-white dark:bg-[#141A24] border-b border-[#E4E8EE] dark:border-[#242E3E] px-3 py-2 space-y-2 relative z-30 no-print"
       >
         <div className="relative">
           <form onSubmit={handleSearchSubmit} role="search" className="relative">
@@ -908,15 +984,15 @@ export const Navbar: React.FC = () => {
                 setSearchValue(e.target.value);
                 setMobileSearchFocused(true);
               }}
-              placeholder="جستجو در فروشگاه موبایل امیر..."
-              aria-label="جستجوی محصولات در موبایل"
-              data-testid="mobile-navbar-search-input"
-              className="w-full h-9.5 pr-9.5 pl-9 rounded-full bg-[#F1F3F6] text-[13px] text-[#11161E] placeholder:text-[#576071] border border-[#E4E8EE] focus:border-[#1453D6] focus:bg-white focus:outline-none transition-colors"
-            />
+                placeholder="جستجو در فروشگاه موبایل امیر..."
+                aria-label="جستجوی محصولات در موبایل"
+                data-testid="mobile-navbar-search-input"
+                className="w-full h-10 pr-10 pl-10 rounded-full bg-[#F1F3F6] dark:bg-[#10151E] text-[13px] text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] border border-[#E4E8EE] dark:border-[#242E3E] focus:border-[#1453D6] dark:focus:border-[#4D88FF] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none transition-colors"
+              />
             <button
               type="submit"
               aria-label="اجرای جستجو"
-              className="w-9 h-9 rounded-full flex items-center justify-center absolute right-0.5 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#1453D6] transition-colors"
+              className="w-9 h-9 rounded-lg flex items-center justify-center absolute right-0.5 top-1/2 -translate-y-1/2 text-[#576071] dark:text-[#8E99AA] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
             >
               <Search className="w-4 h-4" strokeWidth={1.75} />
             </button>
@@ -930,7 +1006,7 @@ export const Navbar: React.FC = () => {
                   setMobileSearchFocused(true);
                   mobileSearchInputRef.current?.focus();
                 }}
-                className="w-8 h-8 rounded-md flex items-center justify-center absolute left-1 top-1/2 -translate-y-1/2 text-[#576071] hover:text-[#B42318] transition-colors"
+                className="w-8 h-8 rounded-md flex items-center justify-center absolute left-1 top-1/2 -translate-y-1/2 text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B] transition-colors"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -940,22 +1016,22 @@ export const Navbar: React.FC = () => {
           {mobileSearchFocused && (
             <div
               data-testid="mobile-header-search-panel"
-              className="ui-pop absolute top-11 right-0 left-0 bg-white rounded-xl border border-[#E4E8EE] shadow-lg p-3 space-y-3 z-50 max-h-[65vh] overflow-y-auto"
+              className="ui-pop absolute top-11 right-0 left-0 bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] shadow-lg p-3 space-y-3 z-50 max-h-[65vh] overflow-y-auto"
             >
                 {trimmedQuery.length < 2 ? (
                   <div className="space-y-3">
                     {recentSearches.length > 0 && (
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs font-medium text-[#4A5464]">
+                        <div className="flex items-center justify-between text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">
                           <span className="inline-flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                            <Clock className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
                             جستجوهای اخیر
                           </span>
                           <button
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={clearRecentSearches}
-                            className="text-[11px] font-medium text-[#B42318] hover:underline inline-flex items-center gap-1"
+                            className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B] hover:underline inline-flex items-center gap-1"
                           >
                             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                             پاک کردن
@@ -965,7 +1041,7 @@ export const Navbar: React.FC = () => {
                           {recentSearches.map((q) => (
                             <div
                               key={`mob-recent-${q}`}
-                              className="inline-flex items-center rounded-lg bg-[#F1F3F6] border border-[#E4E8EE] overflow-hidden"
+                              className="inline-flex items-center rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
                             >
                               <button
                                 type="button"
@@ -975,7 +1051,7 @@ export const Navbar: React.FC = () => {
                                   setMobileSearchFocused(false);
                                   navigateToCatalog({ category: 'all', searchQuery: q });
                                 }}
-                                className="px-2.5 py-1 text-xs font-medium text-[#11161E]"
+                                className="px-2.5 py-1.5 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
                               >
                                 {q}
                               </button>
@@ -984,7 +1060,7 @@ export const Navbar: React.FC = () => {
                                 aria-label={`حذف ${q} از تاریخچه`}
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => removeRecentSearch(q)}
-                                className="w-6 h-6 flex items-center justify-center text-[#576071] hover:text-[#B42318]"
+                                className="w-7 h-7 flex items-center justify-center text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B]"
                               >
                                 <X className="w-3 h-3" strokeWidth={1.5} />
                               </button>
@@ -995,7 +1071,7 @@ export const Navbar: React.FC = () => {
                     )}
 
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-medium text-[#4A5464]">جستجوهای پرکاربرد</p>
+                      <p className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC]">جستجوهای پرکاربرد</p>
                       <div className="flex flex-wrap gap-1.5">
                         {POPULAR_SEARCHES.map((term) => (
                           <button
@@ -1008,7 +1084,7 @@ export const Navbar: React.FC = () => {
                               setMobileSearchFocused(false);
                               navigateToCatalog({ category: 'all', searchQuery: term });
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6]"
+                            className="px-2.5 py-1.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5]"
                           >
                             {term}
                           </button>
@@ -1017,9 +1093,9 @@ export const Navbar: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#E4E8EE] overflow-hidden bg-white">
+                  <div className="rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden bg-white dark:bg-[#141A24]">
                     {(suggestions.brands.length > 0 || suggestions.categories.length > 0) && (
-                      <div className="p-2.5 bg-[#F7F8FA] border-b border-[#E4E8EE] flex flex-wrap gap-1.5">
+                      <div className="p-2.5 bg-[#F7F8FA] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] flex flex-wrap gap-1.5">
                         {suggestions.brands.map((brand) => (
                           <a
                             key={`mob-brand-${brand.id}`}
@@ -1033,7 +1109,7 @@ export const Navbar: React.FC = () => {
                                 navigateToCatalog({ brand: brand.name });
                               }
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#1453D6] inline-flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] inline-flex items-center gap-1"
                           >
                             <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
                             برند {brand.labelFa || brand.name}
@@ -1052,9 +1128,9 @@ export const Navbar: React.FC = () => {
                                 navigateToCatalog({ category: cat.slug as CategoryId });
                               }
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[11px] font-medium text-[#11161E] inline-flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1"
                           >
-                            <Layers className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                            <Layers className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
                             دسته {cat.label}
                           </a>
                         ))}
@@ -1062,10 +1138,10 @@ export const Navbar: React.FC = () => {
                     )}
 
                     {searchDropdownLoading && searchDropdownProducts.length === 0 ? (
-                      <p className="p-3 text-xs text-[#4A5464]">در حال جستجو در کاتالوگ فروشگاه...</p>
+                      <p className="p-3 text-xs text-[#4A5464] dark:text-[#B4BECC]">در حال جستجو در کاتالوگ فروشگاه...</p>
                     ) : hasSuggestionResults ? (
                       searchDropdownProducts.length > 0 && (
-                        <div className="divide-y divide-[#E4E8EE]">
+                        <div className="divide-y divide-[#E4E8EE] dark:divide-[#242E3E]">
                           {searchDropdownProducts.map((item) => (
                             <a
                               key={`mob-prod-${item.id}`}
@@ -1077,7 +1153,7 @@ export const Navbar: React.FC = () => {
                                   setMobileSearchFocused(false)
                                 );
                               }}
-                              className="w-full p-2.5 flex items-center gap-2.5 hover:bg-[#F7F8FA] text-right transition-colors"
+                              className="w-full p-2.5 flex items-center gap-2.5 hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] text-right transition-colors"
                             >
                               <div className="w-10 h-10 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
                                 <SmartImage
@@ -1091,22 +1167,22 @@ export const Navbar: React.FC = () => {
                                 />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs font-semibold text-[#11161E] truncate">
+                                <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">
                                   {item.nameFa}
                                 </p>
-                                <p className="text-[11px] text-[#4A5464] mt-0.5">
+                                <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5">
                                   {item.brand} · {item.specs.storageDefault}
                                 </p>
                               </div>
-                              <span className="text-[11px] font-semibold text-[#1453D6] tabular-nums-fa shrink-0">
-                                {item.inStock ? `${formatToman(item.price)} تومان` : 'ناموجود'}
+                              <span className="text-[11px] font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums-fa shrink-0">
+                                {item.inStock ? `${formatToman(item.price, numeralMode)} تومان` : 'ناموجود'}
                               </span>
                             </a>
                           ))}
                         </div>
                       )
                     ) : (
-                      <p className="p-3 text-xs text-[#4A5464]">
+                      <p className="p-3 text-xs text-[#4A5464] dark:text-[#B4BECC]">
                         پیشنهاد مستقیمی یافت نشد؛ برای جستجوی کامل روی دکمه زیر کلیک کنید.
                       </p>
                     )}
@@ -1120,7 +1196,7 @@ export const Navbar: React.FC = () => {
                         setMobileSearchFocused(false);
                         navigateToCatalog({ category: 'all', searchQuery: trimmed });
                       }}
-                      className="w-full py-2.5 bg-[#F1F3F6] hover:bg-[#EAECEF] text-xs font-semibold text-[#1453D6] transition-colors"
+                      className="w-full py-2.5 bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] transition-colors"
                     >
                       مشاهده همه نتایج برای «{searchValue}»
                     </button>
@@ -1140,10 +1216,10 @@ export const Navbar: React.FC = () => {
                 navigateToCatalog({ category: 'phones' });
               }
             }}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               (route.page === 'catalog' || route.page === 'category') && filters.category === 'phones'
-                ? 'bg-[#EEF3FC] text-[#1453D6]'
-                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
             }`}
           >
             گوشی موبایل
@@ -1151,10 +1227,10 @@ export const Navbar: React.FC = () => {
           <a
             href={buildHref('/brands')}
             onClick={(e) => handleLinkClick(e, '/brands')}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'brands' || route.page === 'brand'
-                ? 'bg-[#EEF3FC] text-[#1453D6]'
-                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
             }`}
           >
             برندها
@@ -1167,17 +1243,17 @@ export const Navbar: React.FC = () => {
                 navigateToCatalog({ category: 'offers', discountedOnly: true });
               }
             }}
-            className="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FEF2F2] text-[#D92D20] transition-colors"
+            className="px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FEF2F2] dark:bg-[#2F1517] text-[#D92D20] dark:text-[#FDA29B] transition-colors"
           >
             شگفت‌انگیزها
           </a>
           <a
             href={buildHref('/installments')}
             onClick={(e) => handleLinkClick(e, '/installments')}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'installments'
-                ? 'bg-[#EEF3FC] text-[#1453D6]'
-                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
             }`}
           >
             خرید اقساطی
@@ -1185,26 +1261,26 @@ export const Navbar: React.FC = () => {
           <a
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
               route.page === 'compare'
-                ? 'bg-[#EEF3FC] text-[#1453D6]'
-                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
             }`}
           >
             <span>مقایسه</span>
             {compareIds.length > 0 && (
-              <span className="px-1 rounded-full bg-[#1453D6] text-white text-[10px] tabular-nums-fa">
-                {toPersianDigits(compareIds.length)}
+              <span className="px-1 rounded bg-[#1453D6] text-white text-[10px] tabular-nums-fa">
+                {formatDigits(compareIds.length, numeralMode)}
               </span>
             )}
           </a>
           <a
             href={buildHref('/tracking')}
             onClick={(e) => handleLinkClick(e, '/tracking')}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'tracking'
-                ? 'bg-[#EEF3FC] text-[#1453D6]'
-                : 'bg-[#F7F8FA] text-[#4A5464] hover:text-[#11161E]'
+                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
             }`}
           >
             پیگیری سفارش

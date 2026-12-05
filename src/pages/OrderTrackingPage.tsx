@@ -14,15 +14,17 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
+import { EmptyState } from '../components/StateFeedback';
 import { TrackingPageSkeleton } from '../components/Skeleton';
 import { useStore } from '../context/StoreContext';
 import type { OrderLookupResult, OrderRecord, OrderStatus } from '../types/store';
 import {
+  formatDigits,
+  formatPersianDate,
   formatToman,
   getPaymentMethodLabel,
   getPaymentStatusLabel,
   getShippingCarrierLabel,
-  toPersianDigits,
 } from '../utils/storeLogic';
 
 interface OrderTrackingPageProps {
@@ -52,6 +54,7 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
 export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCode }) => {
   const {
     orders,
+    numeralMode,
     lookupOrder,
     verifyGuestOrder,
     processOrderPayment,
@@ -172,13 +175,13 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-6">
       {/* Lookup Bar */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-4">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E]">
+            <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               پیگیری لحظه‌ای وضعیت سفارش
             </h1>
-            <p className="text-xs sm:text-sm text-[#4A5464] mt-1">
+            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
               شماره سفارش خود را برای مشاهده موقعیت مرسوله و آخرین وضعیت ثبت‌شده در پایگاه داده وارد کنید.
             </p>
           </div>
@@ -192,14 +195,14 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                 onChange={(e) => setSearchCode(e.target.value)}
                 placeholder="AMIR-10492"
                 aria-label="شماره سفارش"
-                className="w-full h-11 pr-3 pl-9 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-sm font-medium font-mono text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                className="w-full h-11 pr-3 pl-9 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-sm font-medium font-mono text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#60A5FA]"
               />
-              <Search className="w-4 h-4 text-[#576071] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+              <Search className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold shrink-0 transition-colors"
+              className="min-h-[44px] h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold shrink-0 transition-colors"
             >
               {loading ? 'در حال جستجو...' : 'جستجو'}
             </button>
@@ -210,27 +213,27 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
       {loading ? (
         <TrackingPageSkeleton />
       ) : notFoundCode ? (
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-10 text-center space-y-3">
-          <p className="text-base font-semibold text-[#11161E]">
-            سفارشی با شماره <span dir="ltr">{notFoundCode}</span> پیدا نشد
-          </p>
-          <p className="text-xs text-[#4A5464]">
-            لطفاً شماره سفارش را دقیقاً مطابق رسید ثبت سفارش وارد کنید.
-          </p>
-        </div>
+        <EmptyState
+          testId="tracking-not-found-state"
+          icon={<Search className="w-7 h-7" strokeWidth={1.5} />}
+          title={`سفارشی با شماره ${notFoundCode} پیدا نشد`}
+          description="لطفاً شماره سفارش را دقیقاً مطابق رسید ثبت سفارش وارد کنید."
+          actionLabel="مشاهده فروشگاه"
+          actionHref="/catalog"
+        />
       ) : !order && lookup?.requiresVerification && lookup.summary ? (
-        <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 max-w-2xl mx-auto space-y-5">
-          <div className="flex items-center gap-3 border-b border-[#E4E8EE] pb-4">
-            <div className="w-12 h-12 rounded-xl bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] flex items-center justify-center shrink-0">
+        <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 max-w-2xl mx-auto space-y-5">
+          <div className="flex items-center gap-3 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-4">
+            <div className="w-12 h-12 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-semibold text-[#11161E]">
+              <h2 className="text-base sm:text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                 سفارش <span dir="ltr">{lookup.summary.orderCode}</span> —{' '}
                 {STATUS_LABELS[lookup.summary.status]}
               </h2>
-              <p className="text-xs text-[#4A5464] mt-0.5 tabular-nums-fa">
-                تاریخ ثبت: {toPersianDigits(lookup.summary.createdAt)} ·{' '}
+              <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums">
+                تاریخ ثبت: {formatPersianDate(lookup.summary.createdAt, numeralMode)} ·{' '}
                 {getShippingCarrierLabel(lookup.summary.shippingCarrier, lookup.summary.deliverySlot)}
               </p>
             </div>
@@ -238,7 +241,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
 
           {lookup.isGuestOrder ? (
             <form onSubmit={handleVerifyGuest} className="space-y-4">
-              <p className="text-xs sm:text-sm text-[#4A5464] leading-6">
+              <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6">
                 برای مشاهده آدرس، کد تحویل و جزئیات کامل این سفارش مهمان، شماره موبایل ثبت‌شده هنگام خرید را وارد کنید:
               </p>
               <div className="flex flex-col sm:flex-row gap-2.5">
@@ -249,28 +252,34 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                   onChange={(e) => setVerifyPhone(e.target.value)}
                   placeholder="09123456789"
                   aria-label="شماره موبایل تایید سفارش"
-                  className="flex-1 h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-sm text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                  aria-invalid={verifyError ? true : undefined}
+                  aria-describedby={verifyError ? 'track-verify-err' : undefined}
+                  className="flex-1 h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-sm text-left text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#60A5FA]"
                 />
                 <button
                   type="submit"
                   disabled={verifying}
                   data-testid="verify-guest-order-btn"
-                  className="h-11 px-6 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold shrink-0 transition-colors"
+                  className="min-h-[44px] h-11 px-6 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold shrink-0 transition-colors"
                 >
                   {verifying ? 'در حال بررسی...' : 'تایید و مشاهده جزئیات'}
                 </button>
               </div>
-              {verifyError && <p className="text-xs font-medium text-[#B42318]">{verifyError}</p>}
+              {verifyError && (
+                <p id="track-verify-err" role="alert" className="text-xs font-medium text-[#B42318] dark:text-[#FDA29B]">
+                  {verifyError}
+                </p>
+              )}
             </form>
           ) : (
             <div className="space-y-4">
-              <p className="text-xs sm:text-sm text-[#4A5464] leading-6">
+              <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6">
                 این سفارش متعلق به یک حساب کاربری ثبت‌شده است. برای حفظ حریم خصوصی و مشاهده جزئیات کامل، لطفاً وارد حساب کاربری خود شوید.
               </p>
               <a
                 href={buildHref('/account')}
                 onClick={(e) => handleLinkClick(e, '/account')}
-                className="h-11 px-6 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
+                className="min-h-[44px] h-11 px-6 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
               >
                 ورود به حساب کاربری
               </a>
@@ -278,58 +287,58 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
           )}
         </section>
       ) : !order ? (
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-10 text-center space-y-3">
-          <p className="text-base font-semibold text-[#11161E]">
-            شماره سفارش خود را در کادر بالا وارد کنید
-          </p>
-          <p className="text-xs text-[#4A5464]">
-            پس از ثبت خرید، کد پیگیری با پیشوند <span dir="ltr" className="font-mono font-semibold text-[#11161E]">AMIR-</span> صادر می‌شود و وضعیت لحظه‌ای مرسوله از این بخش قابل مشاهده است.
-          </p>
-        </div>
+        <EmptyState
+          testId="tracking-empty-state"
+          icon={<Package className="w-7 h-7" strokeWidth={1.5} />}
+          title="شماره سفارش خود را در کادر بالا وارد کنید"
+          description="پس از ثبت خرید، کد پیگیری با پیشوند AMIR صادر می‌شود و وضعیت لحظه‌ای مرسوله از این بخش قابل مشاهده است."
+          actionLabel="مشاهده فروشگاه"
+          actionHref="/catalog"
+        />
       ) : order ? (
         <>
           {/* Status Summary + Progress */}
-          <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E8EE] pb-4">
+          <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-medium text-[#1453D6] font-mono">
+                  <span className="font-medium text-[#1453D6] dark:text-[#93B4F5] font-mono">
                     شماره مرسوله: <span dir="ltr">{order.orderCode}</span>
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#F1F3F6] text-[#11161E] font-medium">
+                  <span className="px-2 py-0.5 rounded-md bg-[#F1F3F6] dark:bg-[#1C2432] text-[#11161E] dark:text-[#F0F4F8] font-medium">
                     وضعیت سفارش: {STATUS_LABELS[order.status]}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#F7F8FA] border border-[#E4E8EE] text-[#4A5464]">
+                  <span className="px-2 py-0.5 rounded-md bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC]">
                     پرداخت: {getPaymentStatusLabel(order.paymentStatus)}
                   </span>
                   {order.paymentMethod && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#F7F8FA] border border-[#E4E8EE] text-[#11161E]">
+                    <span className="px-2 py-0.5 rounded-md bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8]">
                       {getPaymentMethodLabel(order.paymentMethod)}
                     </span>
                   )}
                 </div>
-                <h2 className="text-lg font-semibold text-[#11161E] tabular-nums-fa">
-                  تحویل‌گیرنده: {order.customerName} — مبلغ کل: {formatToman(order.totalAmount)} تومان
+                <h2 className="text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                  تحویل‌گیرنده: {order.customerName} — مبلغ کل: {formatToman(order.totalAmount, numeralMode)} تومان
                 </h2>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 {order.status === 'cancelled' ? (
-                  <div className="px-4 py-2 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs font-semibold inline-flex items-center gap-2">
+                  <div className="px-4 py-2 rounded-lg bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B] text-xs font-semibold inline-flex items-center gap-2">
                     <XCircle className="w-4 h-4" strokeWidth={1.5} />
                     <span>سفارش لغو شده است</span>
                   </div>
                 ) : order.status === 'expired' ? (
                   <div
                     data-testid="tracking-expired-badge"
-                    className="px-4 py-2 rounded-lg bg-[#FFFAEB] border border-[#FEDF89] text-[#B54708] text-xs font-semibold inline-flex items-center gap-2"
+                    className="px-4 py-2 rounded-lg bg-[#FFFAEB] dark:bg-[#2C1E10] border border-[#FEDF89] dark:border-[#6B3A14] text-[#B54708] dark:text-[#FBBF24] text-xs font-semibold inline-flex items-center gap-2"
                   >
                     <Clock className="w-4 h-4" strokeWidth={1.5} />
                     <span>سفارش منقضی‌شده</span>
                   </div>
                 ) : (
-                  <div className="px-4 py-2 rounded-lg bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] text-xs font-semibold inline-flex items-center gap-2 tabular-nums-fa">
+                  <div className="px-4 py-2 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-xs font-semibold inline-flex items-center gap-2 tabular-nums">
                     <KeyRound className="w-4 h-4" strokeWidth={1.5} />
-                    <span>پین تحویل امن به پیک: {toPersianDigits(order.deliveryPin)}</span>
+                    <span>پین تحویل امن به پیک: {formatDigits(order.deliveryPin, numeralMode)}</span>
                   </div>
                 )}
 
@@ -341,13 +350,13 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                       type="button"
                       onClick={() => setCancelConfirmOpen(true)}
                       data-testid="tracking-cancel-order-btn"
-                      className="px-3.5 py-2 rounded-lg bg-[#FEF3F2] hover:bg-[#FEE4E2] border border-[#FECDCA] text-[#B42318] text-xs font-semibold transition-colors"
+                      className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#FEF3F2] dark:bg-[#2F1517] hover:bg-[#FEE4E2] dark:hover:bg-[#3F1B1E] border border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B] text-xs font-semibold transition-colors"
                     >
                       لغو سفارش
                     </button>
                   ) : (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FEF3F2] border border-[#FECDCA]">
-                      <span className="text-[11px] font-medium text-[#B42318]">لغو شود؟</span>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A]">
+                      <span className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">لغو شود؟</span>
                       <button
                         type="button"
                         disabled={cancellingOrder}
@@ -368,7 +377,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                           }
                         }}
                         data-testid="tracking-confirm-cancel-btn"
-                        className="px-2.5 py-1 rounded bg-[#B42318] text-white text-[11px] font-semibold disabled:opacity-60"
+                        className="btn-tap min-h-[32px] px-2.5 py-1 rounded bg-[#B42318] hover:bg-[#912018] text-white text-[11px] font-semibold disabled:opacity-60 transition-colors"
                       >
                         {cancellingOrder ? '...' : 'تایید لغو'}
                       </button>
@@ -376,7 +385,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                         type="button"
                         disabled={cancellingOrder}
                         onClick={() => setCancelConfirmOpen(false)}
-                        className="px-2 py-1 rounded bg-white border border-[#E4E8EE] text-[#4A5464] text-[11px]"
+                        className="btn-tap min-h-[32px] px-2.5 py-1 rounded bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] text-[11px] transition-colors"
                       >
                         انصراف
                       </button>
@@ -386,8 +395,8 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
             </div>
 
             {order.adminNote && (
-              <div className="p-3.5 rounded-xl bg-[#EEF3FC] border border-[#D4E2FC] text-xs font-medium text-[#11161E] flex items-center gap-2">
-                <MessageSquareText className="w-4 h-4 text-[#1453D6] shrink-0" strokeWidth={1.5} />
+              <div className="p-3.5 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+                <MessageSquareText className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
                 <span>یادداشت واحد ارسال: {order.adminNote}</span>
               </div>
             )}
@@ -397,15 +406,15 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
               order.paymentStatus !== 'paid' && (
                 <div
                   data-testid="tracking-payment-actions"
-                  className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5">
-                    <CreditCard className="w-4 h-4 text-[#1453D6] mt-0.5 shrink-0" strokeWidth={1.5} />
+                    <CreditCard className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] mt-0.5 shrink-0" strokeWidth={1.5} />
                     <div>
-                      <p className="text-xs font-semibold text-[#11161E]">
+                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                         سفارش در انتظار تکمیل پرداخت است
                       </p>
-                      <p className="text-[11px] text-[#4A5464] mt-0.5">
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5">
                         برای نهایی‌سازی ارسال یا ثبت وضعیت ناموفق درگاه از گزینه‌های روبرو استفاده کنید.
                       </p>
                     </div>
@@ -428,7 +437,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                           setPaymentBusy(null);
                         }
                       }}
-                      className="h-9 px-4 rounded-lg bg-[#067647] hover:bg-[#05603A] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                      className="btn-tap min-h-[40px] px-4 rounded-lg bg-[#067647] hover:bg-[#05603A] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap transition-colors"
                     >
                       {paymentBusy === 'success' ? 'در حال تایید...' : 'پرداخت موفق'}
                     </button>
@@ -451,7 +460,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                           setPaymentBusy(null);
                         }
                       }}
-                      className="h-9 px-3 rounded-lg bg-white hover:bg-[#FEF3F2] border border-[#E4E8EE] text-[#B42318] text-xs font-medium whitespace-nowrap transition-colors"
+                      className="btn-tap min-h-[40px] px-3.5 rounded-lg bg-white dark:bg-[#141A24] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] border border-[#E4E8EE] dark:border-[#242E3E] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium whitespace-nowrap transition-colors"
                     >
                       پرداخت ناموفق
                     </button>
@@ -462,7 +471,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
             {order.status === 'expired' ? (
               <div
                 data-testid="tracking-expired-banner"
-                className="p-5 rounded-xl bg-[#FFFAEB] border border-[#FEDF89] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[#B54708]"
+                className="p-5 rounded-xl bg-[#FFFAEB] dark:bg-[#2C1E10] border border-[#FEDF89] dark:border-[#6B3A14] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[#B54708] dark:text-[#FBBF24]"
               >
                 <div className="flex items-start gap-3">
                   <Clock className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} />
@@ -478,13 +487,13 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                 <a
                   href={buildHref('/catalog')}
                   onClick={(e) => handleLinkClick(e, '/catalog')}
-                  className="px-4 py-2 rounded-lg bg-[#B54708] hover:bg-[#93370D] text-white text-xs font-semibold shrink-0 text-center transition-colors"
+                  className="btn-tap min-h-[40px] inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#B54708] hover:bg-[#93370D] text-white text-xs font-semibold shrink-0 text-center transition-colors"
                 >
                   مشاهده محصولات و خرید مجدد
                 </a>
               </div>
             ) : order.status === 'cancelled' ? (
-              <div className="p-5 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] flex items-start gap-3 text-[#B42318]">
+              <div className="p-5 rounded-xl bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] flex items-start gap-3 text-[#B42318] dark:text-[#FDA29B]">
                 <XCircle className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div className="space-y-1">
                   <p className="text-sm font-semibold">این سفارش لغو شده است</p>
@@ -496,7 +505,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 {[
-                  { title: 'ثبت و تایید سفارش', sub: toPersianDigits(order.createdAt) },
+                  { title: 'ثبت و تایید سفارش', sub: formatPersianDate(order.createdAt, numeralMode) },
                   { title: 'ثبت IMEI و کنترل کیفیت', sub: 'پردازش انبار مرکزی' },
                   { title: 'تحویل به تیپاکس / پست / پیک', sub: 'در مسیر ارسال به مقصد' },
                   { title: 'تحویل نهایی به خریدار', sub: `نشانی: ${order.city || 'تهران'}` },
@@ -508,24 +517,24 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                       key={st.title}
                       className={`p-4 rounded-xl border ${
                         active
-                          ? 'bg-[#EEF3FC] border-[#1453D6]'
+                          ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-[#1453D6] dark:border-[#93B4F5]'
                           : done
-                          ? 'bg-[#F7F8FA] border-[#D4E2FC]'
-                          : 'bg-[#F7F8FA] border-[#E4E8EE] opacity-70'
+                          ? 'bg-[#F7F8FA] dark:bg-[#10151E] border-[#D4E2FC] dark:border-[#2A4270]'
+                          : 'bg-[#F7F8FA] dark:bg-[#10151E] border-[#E4E8EE] dark:border-[#242E3E] opacity-70'
                       }`}
                     >
-                      <p className="text-xs font-semibold text-[#11161E] flex items-center gap-1.5">
+                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-1.5 tabular-nums">
                         <CheckCircle2
                           className={`w-4 h-4 ${
-                            active || done ? 'text-[#1453D6]' : 'text-[#576071]'
+                            active || done ? 'text-[#1453D6] dark:text-[#93B4F5]' : 'text-[#576071] dark:text-[#8E99AA]'
                           }`}
                           strokeWidth={1.5}
                         />
                         <span>
-                          {toPersianDigits(idx + 1)}. {st.title}
+                          {formatDigits(idx + 1, numeralMode)}. {st.title}
                         </span>
                       </p>
-                      <p className="text-[11px] text-[#4A5464] mt-1">{st.sub}</p>
+                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-1 tabular-nums">{st.sub}</p>
                     </div>
                   );
                 })}
@@ -536,18 +545,18 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
           {/* Route Illustration + IMEI Verification */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Schematic Tehran Route Map + Courier */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-4">
+            <div className="lg:col-span-7 bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-semibold text-[#11161E] flex items-center gap-2">
-                  <Navigation className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                <h3 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+                  <Navigation className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
                   <span>مسیر ارسال سفارش</span>
                 </h3>
-                <span className="text-xs font-medium text-[#4A5464]">
+                <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">
                   {getShippingCarrierLabel(order.shippingCarrier, order.deliverySlot)}
                 </span>
               </div>
 
-              <div className="relative h-56 rounded-xl bg-[#F3F5F8] border border-[#E4E8EE] overflow-hidden p-5 flex flex-col justify-between">
+              <div className="relative h-56 rounded-xl bg-[#F3F5F8] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden p-5 flex flex-col justify-between">
                 {/* Clean RTL schematic vector grid (Origin right -> Courier mid -> Destination left) */}
                 <svg
                   className="absolute inset-0 w-full h-full opacity-55"
@@ -555,22 +564,22 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                   fill="none"
                   aria-hidden="true"
                 >
-                  <path d="M0 55 H600 M0 110 H600 M0 165 H600" stroke="#DCE1E8" strokeWidth="1" />
-                  <path d="M120 0 V220 M280 0 V220 M440 0 V220" stroke="#DCE1E8" strokeWidth="1" />
+                  <path d="M0 55 H600 M0 110 H600 M0 165 H600" className="stroke-[#DCE1E8] dark:stroke-[#242E3E]" strokeWidth="1" />
+                  <path d="M120 0 V220 M280 0 V220 M440 0 V220" className="stroke-[#DCE1E8] dark:stroke-[#242E3E]" strokeWidth="1" />
                   <path
                     d="M510 65 C420 65, 390 105, 300 95 C210 85, 175 155, 90 155"
-                    stroke="#1453D6"
+                    className="stroke-[#1453D6] dark:stroke-[#93B4F5]"
                     strokeWidth="3.5"
                     strokeDasharray="8 6"
                     strokeLinecap="round"
                   />
-                  <circle cx="510" cy="65" r="7" fill="#13171F" />
-                  <circle cx="300" cy="95" r="9" fill="#1453D6" />
-                  <circle cx="90" cy="155" r="7" fill="#A84500" />
+                  <circle cx="510" cy="65" r="7" className="fill-[#13171F] dark:fill-[#F0F4F8]" />
+                  <circle cx="300" cy="95" r="9" className="fill-[#1453D6] dark:fill-[#93B4F5]" />
+                  <circle cx="90" cy="155" r="7" className="fill-[#A84500] dark:fill-[#FBBF24]" />
                 </svg>
 
-                <div className="relative z-10 flex items-center justify-between">
-                  <span className="px-3 py-1 rounded-lg bg-white border border-[#E4E8EE] text-[#11161E] text-xs font-medium">
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <span className="px-3 py-1 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium">
                     مبدا: انبار مرکزی تهران
                   </span>
                   <span
@@ -603,10 +612,10 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                   </span>
                 </div>
 
-                <div className="relative z-10 bg-white rounded-lg p-3 border border-[#E4E8EE] flex items-center justify-between gap-3">
+                <div className="relative z-10 bg-white dark:bg-[#141A24] rounded-lg p-3 border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 min-w-0">
-                    <MapPin className="w-4 h-4 text-[#A84500] shrink-0" strokeWidth={1.5} />
-                    <p className="text-xs font-medium text-[#11161E] truncate">
+                    <MapPin className="w-4 h-4 text-[#A84500] dark:text-[#FBBF24] shrink-0" strokeWidth={1.5} />
+                    <p className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] truncate">
                       مقصد: {order.city ? `${order.city}، ` : ''}
                       {order.shippingAddress}
                     </p>
@@ -614,7 +623,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                   <a
                     href={buildHref(`/order-confirmed/${order.orderCode}`)}
                     onClick={(e) => handleLinkClick(e, `/order-confirmed/${order.orderCode}`)}
-                    className="text-xs font-semibold text-[#1453D6] hover:underline shrink-0"
+                    className="min-h-[32px] inline-flex items-center text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] hover:underline shrink-0"
                   >
                     مشاهده فاکتور
                   </a>
@@ -623,38 +632,38 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
             </div>
 
             {/* IMEI & Timeline */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-5">
-              <div className="p-4 rounded-xl bg-[#EEF3FC] border border-[#D4E2FC] space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#1453D6]">
+            <div className="lg:col-span-5 bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
+              <div className="p-4 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5]">
                   <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
                   <span>گواهی رجیستری و اصالت سامانه همتا</span>
                 </div>
-                <p className="text-xs text-[#11161E] leading-6">
+                <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6">
                   شناسه دستگاه (IMEI):{' '}
                   {order.imeiSample && order.imeiSample.trim() ? (
-                    <span dir="ltr" className="font-semibold font-mono text-[#1453D6] tabular-nums-fa">
-                      {toPersianDigits(order.imeiSample)}
+                    <span dir="ltr" className="font-semibold font-mono text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+                      {formatDigits(order.imeiSample, numeralMode)}
                     </span>
                   ) : (
-                    <span className="text-[#4A5464]">
+                    <span className="text-[#4A5464] dark:text-[#B4BECC]">
                       پس از تایید سفارش و در مرحله آماده‌سازی انبار ثبت می‌شود
                     </span>
                   )}
                 </p>
-                <p className="text-[11px] text-[#4A5464]">
-                  کد فعال‌سازی رجیستری به محض تحویل بسته به شماره {toPersianDigits(order.customerPhone)} ارسال می‌شود.
+                <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                  کد فعال‌سازی رجیستری به محض تحویل بسته به شماره {formatDigits(order.customerPhone, numeralMode)} ارسال می‌شود.
                 </p>
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-[#11161E] flex items-center gap-2">
-                  <Package className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+                  <Package className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
                   <span>رویدادهای مرسوله</span>
                 </h3>
                 <ul className="space-y-2.5 text-xs">
-                  <li className="p-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] flex items-center justify-between">
-                    <span className="font-medium text-[#11161E]">وضعیت پردازش در انبار</span>
-                    <span className="text-[#4A5464]">
+                  <li className="p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between">
+                    <span className="font-medium text-[#11161E] dark:text-[#F0F4F8]">وضعیت پردازش در انبار</span>
+                    <span className="text-[#4A5464] dark:text-[#B4BECC]">
                       {order.status === 'cancelled'
                         ? 'لغو شده'
                         : order.status === 'expired'
@@ -664,9 +673,9 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialCod
                         : STATUS_LABELS[order.status]}
                     </span>
                   </li>
-                  <li className="p-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] flex items-center justify-between">
-                    <span className="font-medium text-[#11161E]">ثبت سفارش و صدور پیش‌فاکتور</span>
-                    <span className="text-[#4A5464] tabular-nums-fa">{toPersianDigits(order.createdAt)}</span>
+                  <li className="p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between">
+                    <span className="font-medium text-[#11161E] dark:text-[#F0F4F8]">ثبت سفارش و صدور پیش‌فاکتور</span>
+                    <span className="text-[#4A5464] dark:text-[#B4BECC] tabular-nums">{formatPersianDate(order.createdAt, numeralMode)}</span>
                   </li>
                 </ul>
               </div>

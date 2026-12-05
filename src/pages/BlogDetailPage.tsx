@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   Calendar,
-  ChevronLeft,
   Clock,
   Share2,
   Tag,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { SmartImage } from '../components/SmartImage';
+import { EmptyState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
 import { resolveBlogCoverImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
@@ -25,7 +26,7 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
-import { formatPersianDate, toPersianDigits } from '../utils/storeLogic';
+import { formatDigits, formatPersianDate } from '../utils/storeLogic';
 
 interface BlogDetailPageProps {
   slug: string;
@@ -35,7 +36,7 @@ const BLOG_JSONLD_ID = 'blog-posting-jsonld';
 const BLOG_BREADCRUMB_ID = 'blog-breadcrumb-jsonld';
 
 export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
-  const { buildHref, handleLinkClick, navigate, showToast } = useStore();
+  const { buildHref, handleLinkClick, navigate, showToast, numeralMode } = useStore();
   const [post, setPost] = useState<BlogPostItem | null>(null);
   const [relatedPosts, setRelatedPosts] = useState<BlogPostItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,15 +137,15 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 lg:px-8 py-10 space-y-6 animate-pulse">
-        <div className="h-4 w-48 bg-[#E4E8EE] rounded" />
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-10 space-y-6">
-          <div className="h-7 w-3/4 bg-[#EEF1F5] rounded" />
-          <div className="aspect-[16/9] bg-[#EEF1F5] rounded-xl" />
+      <div className="max-w-4xl mx-auto px-4 lg:px-8 py-10 space-y-6" aria-busy="true">
+        <div className="h-4 w-48 skeleton-shimmer rounded" />
+        <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 space-y-6">
+          <div className="h-7 w-3/4 skeleton-shimmer rounded" />
+          <div className="aspect-[16/9] skeleton-shimmer rounded-xl" />
           <div className="space-y-3">
-            <div className="h-4 w-full bg-[#EEF1F5] rounded" />
-            <div className="h-4 w-5/6 bg-[#EEF1F5] rounded" />
-            <div className="h-4 w-4/6 bg-[#EEF1F5] rounded" />
+            <div className="h-4 w-full skeleton-shimmer rounded" />
+            <div className="h-4 w-5/6 skeleton-shimmer rounded" />
+            <div className="h-4 w-4/6 skeleton-shimmer rounded" />
           </div>
         </div>
       </div>
@@ -154,26 +155,21 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
   if (notFound || !post) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16">
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-8 sm:p-12 text-center space-y-5">
-          <h1 className="text-xl font-semibold text-[#11161E]">مقاله مورد نظر یافت نشد</h1>
-          <p className="text-xs sm:text-sm text-[#4A5464] leading-7">
-            ممکن است این مقاله حذف یا آدرس آن جابه‌جا شده باشد. می‌توانید جدیدترین نقدها و راهنماهای خرید را در مجله تخصصی مشاهده کنید.
-          </p>
-          <a
-            href={buildHref('/blog')}
-            onClick={(e) => handleLinkClick(e, '/blog')}
-            className="h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors"
-          >
-            <span>بازگشت به مجله تخصصی</span>
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-          </a>
-        </div>
+        <EmptyState
+          icon={<BookOpen className="w-7 h-7" strokeWidth={1.5} />}
+          title="مقاله مورد نظر یافت نشد"
+          description="ممکن است این مقاله حذف یا آدرس آن جابه‌جا شده باشد. می‌توانید جدیدترین نقدها و راهنماهای خرید را در مجله تخصصی مشاهده کنید."
+          actionLabel="بازگشت به مجله تخصصی"
+          actionHref="/blog"
+          secondaryLabel="صفحه اصلی"
+          secondaryHref="/"
+        />
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-10">
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 sm:py-8 space-y-10">
       {/* Breadcrumb */}
       <Breadcrumb
         className="max-w-4xl mx-auto"
@@ -185,45 +181,45 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
       />
 
       {/* Main Article */}
-      <article className="max-w-4xl mx-auto bg-white rounded-2xl border border-[#E4E8EE] p-5 sm:p-8 lg:p-10 space-y-6">
+      <article className="max-w-4xl mx-auto bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 sm:p-8 lg:p-10 space-y-6">
         <header className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">
+            <span className="px-3 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
               {post.category}
             </span>
             <button
               type="button"
               onClick={handleShare}
-              className="h-9 px-3 rounded-lg bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-xs font-medium text-[#11161E] inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[38px] px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5 transition-colors"
             >
               <Share2 className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>کپی لینک مقاله</span>
             </button>
           </div>
 
-          <h1 className="text-xl sm:text-2xl lg:text-[26px] font-semibold text-[#11161E] leading-9 sm:leading-10">
+          <h1 className="text-xl sm:text-2xl lg:text-[26px] font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-9 sm:leading-10">
             {post.title}
           </h1>
 
-          <p className="text-sm text-[#4A5464] leading-7">{post.excerpt}</p>
+          <p className="text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">{post.excerpt}</p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[#576071] border-t border-[#E4E8EE]">
+          <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[#576071] dark:text-[#8E99AA] border-t border-[#E4E8EE] dark:border-[#242E3E]">
             <span className="inline-flex items-center gap-1.5">
               <User className="w-4 h-4" strokeWidth={1.5} />
               <span>نویسنده: {post.authorName}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums-fa">
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
               <Calendar className="w-4 h-4" strokeWidth={1.5} />
-              <span>{formatPersianDate(post.publishedAt)}</span>
+              <span>{formatPersianDate(post.publishedAt, numeralMode)}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums-fa">
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
               <Clock className="w-4 h-4" strokeWidth={1.5} />
-              <span>{toPersianDigits(post.readingTimeMinutes)} دقیقه زمان مطالعه</span>
+              <span>{formatDigits(post.readingTimeMinutes, numeralMode)} دقیقه زمان مطالعه</span>
             </span>
           </div>
         </header>
 
-        <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#F3F5F8] border border-[#E4E8EE]">
+        <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#F3F5F8] dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E]">
           <SmartImage
             src={resolveBlogCoverImage(post.coverImage)}
             alt={post.title}
@@ -231,13 +227,13 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
           />
         </div>
 
-        <div className="space-y-5 text-sm sm:text-[15px] text-[#242B35] leading-8">
+        <div className="space-y-5 text-sm sm:text-[15px] text-[#242B35] dark:text-[#D0D7E2] leading-8">
           {contentBlocks.map((block, idx) => {
             if (block.startsWith('## ')) {
               return (
                 <h2
                   key={idx}
-                  className="text-base sm:text-lg font-semibold text-[#11161E] pt-3"
+                  className="text-base sm:text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8] pt-3"
                 >
                   {block.replace(/^##\s+/, '')}
                 </h2>
@@ -248,8 +244,8 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
         </div>
 
         {post.tags.length > 0 && (
-          <div className="pt-5 border-t border-[#E4E8EE] flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#4A5464]">
+          <div className="pt-5 border-t border-[#E4E8EE] dark:border-[#242E3E] flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">
               <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>برچسب‌ها:</span>
             </span>
@@ -258,7 +254,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
                 key={tag}
                 type="button"
                 onClick={() => navigate(`/blog?tag=${encodeURIComponent(tag)}`)}
-                className="px-2.5 py-1 rounded-lg bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-xs text-[#4A5464] hover:text-[#1453D6] transition-colors"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
               >
                 #{tag}
               </button>
@@ -271,11 +267,13 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
       {relatedPosts.length > 0 && (
         <section className="max-w-4xl mx-auto space-y-5">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">مقالات مرتبط</h2>
+            <h2 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              مقالات مرتبط
+            </h2>
             <a
               href={buildHref('/blog')}
               onClick={(e) => handleLinkClick(e, '/blog')}
-              className="text-xs font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1"
+              className="text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1"
             >
               <span>همه مقالات مجله</span>
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -286,12 +284,12 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
             {relatedPosts.map((rel) => (
               <article
                 key={rel.id}
-                className="group bg-white rounded-xl border border-[#E4E8EE] overflow-hidden flex flex-col hover:border-[#C5CEDB] transition-colors"
+                className="group bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden flex flex-col hover:border-[#C5CEDB] dark:hover:border-[#394862] transition-colors"
               >
                 <a
                   href={buildHref(`/blog/${rel.slug}`)}
                   onClick={(e) => handleLinkClick(e, `/blog/${rel.slug}`)}
-                  className="aspect-[16/9] bg-[#F3F5F8] overflow-hidden block"
+                  className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#1C2432] overflow-hidden block"
                 >
                   <SmartImage
                     src={resolveBlogCoverImage(rel.coverImage)}
@@ -300,20 +298,20 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
                   />
                 </a>
                 <div className="p-4 flex-1 flex flex-col gap-2">
-                  <span className="self-start px-2 py-0.5 rounded bg-[#EEF3FC] text-[#1453D6] text-[11px] font-medium">
+                  <span className="self-start px-2 py-0.5 rounded bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium">
                     {rel.category}
                   </span>
-                  <h3 className="text-sm font-semibold text-[#11161E] leading-6">
+                  <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-6">
                     <a
                       href={buildHref(`/blog/${rel.slug}`)}
                       onClick={(e) => handleLinkClick(e, `/blog/${rel.slug}`)}
-                      className="hover:text-[#1453D6] transition-colors"
+                      className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
                     >
                       {rel.title}
                     </a>
                   </h3>
-                  <span className="text-[11px] text-[#576071] tabular-nums-fa mt-auto pt-1">
-                    {toPersianDigits(rel.readingTimeMinutes)} دقیقه مطالعه
+                  <span className="text-[11px] text-[#576071] dark:text-[#8E99AA] tabular-nums mt-auto pt-1">
+                    {formatDigits(rel.readingTimeMinutes, numeralMode)} دقیقه مطالعه
                   </span>
                 </div>
               </article>

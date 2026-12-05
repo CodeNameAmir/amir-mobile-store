@@ -15,7 +15,7 @@ import type {
   NotificationDeliveryLogItem,
   ResendServiceStatus,
 } from '../../types/store';
-import { formatPersianDate, toPersianDigits } from '../../utils/storeLogic';
+import { formatDigits, formatPersianDate } from '../../utils/storeLogic';
 import { OrderRowSkeleton } from '../Skeleton';
 
 const CHANNEL_OPTIONS: Array<{ id: NotificationChannel; label: string }> = [
@@ -40,7 +40,7 @@ const STATUS_LABELS: Record<NotificationDeliveryLogItem['status'], string> = {
 };
 
 export const AdminBroadcastPanel: React.FC = () => {
-  const { products, showToast } = useStore();
+  const { numeralMode, products, showToast } = useStore();
 
   // Group broadcast form state
   const [audience, setAudience] = useState<'all' | 'with_orders' | 'newsletter'>('all');
@@ -114,7 +114,7 @@ export const AdminBroadcastPanel: React.FC = () => {
         link: link.trim() || null,
       });
       showToast(
-        `پیام گروهی برای ${toPersianDigits(res.recipientsCount)} کاربر ارسال شد.`,
+        `پیام گروهی برای ${formatDigits(res.recipientsCount, numeralMode)} کاربر ارسال شد.`,
         'success'
       );
       setTitle('');
@@ -145,7 +145,7 @@ export const AdminBroadcastPanel: React.FC = () => {
         channels,
       });
       showToast(
-        `اطلاع‌رسانی تخفیف ویژه به ${toPersianDigits(res.recipientsCount)} کاربر ارسال شد.`,
+        `اطلاع‌رسانی تخفیف ویژه به ${formatDigits(res.recipientsCount, numeralMode)} کاربر ارسال شد.`,
         'success'
       );
       setDiscountTitle('');
@@ -165,13 +165,13 @@ export const AdminBroadcastPanel: React.FC = () => {
       {/* Provider Status Summary */}
       {providerStatus && (
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="bg-white rounded-2xl border border-[#E4E8EE] p-5 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#EEF3FC] text-[#1453D6] flex items-center justify-center shrink-0">
+          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center shrink-0">
               <Mail className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-[#11161E]">سرویس ایمیل</p>
-              <p className="text-xs text-[#4A5464]">
+              <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">سرویس ایمیل</p>
+              <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
                 {providerStatus.email.resendConfigured
                   ? `متصل به Resend (${providerStatus.email.fromAddress})`
                   : 'حالت آزمایشی Sandbox فعال است (در جدول گزارش ثبت می‌شود)'}
@@ -179,13 +179,13 @@ export const AdminBroadcastPanel: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#E4E8EE] p-5 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#EEF3FC] text-[#1453D6] flex items-center justify-center shrink-0">
+          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" strokeWidth={1.5} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-[#11161E]">سرویس پیامک (SMS)</p>
-              <p className="text-xs text-[#4A5464]">
+              <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">سرویس پیامک (SMS)</p>
+              <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
                 {providerStatus.sms.smsConfigured
                   ? `متصل به ${providerStatus.sms.provider}${providerStatus.sms.sender ? ` (سرشماره ${providerStatus.sms.sender})` : ''}`
                   : 'حالت آزمایشی Sandbox فعال است (متن پیامک‌ها در گزارش زیر ثبت می‌شود)'}
@@ -201,20 +201,20 @@ export const AdminBroadcastPanel: React.FC = () => {
         <form
           onSubmit={handleSendBroadcast}
           data-testid="admin-group-broadcast-form"
-          className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-4"
+          className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4"
         >
-          <div className="border-b border-[#E4E8EE] pb-3">
-            <h2 className="text-base font-semibold text-[#11161E] flex items-center gap-2">
-              <Megaphone className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+          <div className="border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+              <Megaphone className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
               <span>ارسال پیام گروهی به کاربران</span>
             </h2>
-            <p className="text-xs text-[#576071] mt-1">
+            <p className="text-xs text-[#576071] dark:text-[#8E99AA] mt-1">
               اطلاعیه‌های عمومی، تغییر ساعت ارسال یا اخبار فروشگاه را هم‌زمان در چند کانال ارسال کنید.
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="broadcast-audience" className="text-xs font-medium text-[#11161E] block">
+            <label htmlFor="broadcast-audience" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
               جامعه هدف مخاطبان
             </label>
             <select
@@ -222,7 +222,7 @@ export const AdminBroadcastPanel: React.FC = () => {
               data-testid="broadcast-audience-select"
               value={audience}
               onChange={(e) => setAudience(e.target.value as 'all' | 'with_orders' | 'newsletter')}
-              className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+              className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
             >
               <option value="all">همه کاربران ثبت‌نام‌شده</option>
               <option value="with_orders">فقط خریداران دارای سفارش</option>
@@ -231,12 +231,12 @@ export const AdminBroadcastPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-xs font-medium text-[#11161E] block">کانال‌های ارسال</span>
+            <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">کانال‌های ارسال</span>
             <div className="grid grid-cols-2 gap-2">
               {CHANNEL_OPTIONS.map((opt) => (
                 <label
                   key={opt.id}
-                  className="p-2.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] flex items-center justify-between text-xs text-[#11161E] cursor-pointer"
+                  className="min-h-[42px] p-2.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between text-xs text-[#11161E] dark:text-[#F0F4F8] cursor-pointer"
                 >
                   <span>{opt.label}</span>
                   <input
@@ -252,7 +252,7 @@ export const AdminBroadcastPanel: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="broadcast-title" className="text-xs font-medium text-[#11161E] block">
+            <label htmlFor="broadcast-title" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
               عنوان پیام
             </label>
             <input
@@ -262,12 +262,12 @@ export const AdminBroadcastPanel: React.FC = () => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="مثال: اطلاعیه ارسال سفارش‌های آخر هفته"
-              className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+              className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="broadcast-message" className="text-xs font-medium text-[#11161E] block">
+            <label htmlFor="broadcast-message" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
               متن پیام
             </label>
             <textarea
@@ -277,12 +277,12 @@ export const AdminBroadcastPanel: React.FC = () => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="متن کامل اطلاعیه برای ارسال در پنل، ایمیل و پیامک"
-              className="w-full p-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+              className="w-full p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="broadcast-link" className="text-xs font-medium text-[#11161E] block">
+            <label htmlFor="broadcast-link" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
               مسیر مقصد داخلی (اختیاری)
             </label>
             <input
@@ -292,7 +292,7 @@ export const AdminBroadcastPanel: React.FC = () => {
               value={link}
               onChange={(e) => setLink(e.target.value)}
               placeholder="/catalog"
-              className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-left font-mono text-[#11161E]"
+              className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left font-mono text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
             />
           </div>
 
@@ -300,7 +300,7 @@ export const AdminBroadcastPanel: React.FC = () => {
             type="submit"
             disabled={sendingBroadcast}
             data-testid="broadcast-submit-btn"
-            className="w-full h-10 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+            className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Send className="w-4 h-4" strokeWidth={1.5} />
             <span>{sendingBroadcast ? 'در حال ارسال گروهی...' : 'ارسال پیام گروهی'}</span>
@@ -311,21 +311,21 @@ export const AdminBroadcastPanel: React.FC = () => {
         <form
           onSubmit={handleSendSpecialDiscount}
           data-testid="admin-special-discount-form"
-          className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-4"
+          className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4"
         >
-          <div className="border-b border-[#E4E8EE] pb-3">
-            <h2 className="text-base font-semibold text-[#11161E] flex items-center gap-2">
-              <Percent className="w-4 h-4 text-[#A84500]" strokeWidth={1.5} />
+          <div className="border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+              <Percent className="w-4 h-4 text-[#A84500] dark:text-[#FBBF24]" strokeWidth={1.5} />
               <span>اعلان تخفیف ویژه و کمپین فروش</span>
             </h2>
-            <p className="text-xs text-[#576071] mt-1">
+            <p className="text-xs text-[#576071] dark:text-[#8E99AA] mt-1">
               اعلام کد تخفیف یا جشنواره شگفت‌انگیز به کاربران دارای علاقه به تخفیف‌ها.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="discount-audience" className="text-xs font-medium text-[#11161E] block">
+              <label htmlFor="discount-audience" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                 مخاطبان کمپین
               </label>
               <select
@@ -334,7 +334,7 @@ export const AdminBroadcastPanel: React.FC = () => {
                 onChange={(e) =>
                   setDiscountAudience(e.target.value as 'all' | 'with_orders' | 'newsletter')
                 }
-                className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+                className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
               >
                 <option value="all">همه کاربران</option>
                 <option value="newsletter">مشترکین خبرنامه</option>
@@ -343,14 +343,14 @@ export const AdminBroadcastPanel: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="discount-product" className="text-xs font-medium text-[#11161E] block">
+              <label htmlFor="discount-product" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                 کالای مرتبط (اختیاری)
               </label>
               <select
                 id="discount-product"
                 value={discountProductId}
                 onChange={(e) => setDiscountProductId(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+                className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
               >
                 <option value="">همه پیشنهادهای شگفت‌انگیز</option>
                 {products.slice(0, 25).map((p) => (
@@ -364,7 +364,7 @@ export const AdminBroadcastPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="discount-coupon" className="text-xs font-medium text-[#11161E] block">
+              <label htmlFor="discount-coupon" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                 کد تخفیف (اختیاری)
               </label>
               <input
@@ -375,12 +375,12 @@ export const AdminBroadcastPanel: React.FC = () => {
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                 placeholder="AMIRVIP"
-                className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-left font-mono text-[#11161E]"
+                className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left font-mono text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="discount-label" className="text-xs font-medium text-[#11161E] block">
+              <label htmlFor="discount-label" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                 برچسب مقدار تخفیف
               </label>
               <input
@@ -389,13 +389,13 @@ export const AdminBroadcastPanel: React.FC = () => {
                 value={discountLabel}
                 onChange={(e) => setDiscountLabel(e.target.value)}
                 placeholder="مثال: تا ۲ میلیون تومان تخفیف"
-                className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+                className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="discount-title" className="text-xs font-medium text-[#11161E] block">
+            <label htmlFor="discount-title" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
               عنوان اعلان تخفیف ویژه
             </label>
             <input
@@ -405,12 +405,12 @@ export const AdminBroadcastPanel: React.FC = () => {
               value={discountTitle}
               onChange={(e) => setDiscountTitle(e.target.value)}
               placeholder="مثال: حراج ۴۸ ساعته پرچمداران سامسونگ و اپل"
-              className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+              className="w-full h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="discount-message" className="text-xs font-medium text-[#11161E] block">
+            <label htmlFor="discount-message" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
               شرح تخفیف ویژه
             </label>
             <textarea
@@ -420,7 +420,7 @@ export const AdminBroadcastPanel: React.FC = () => {
               value={discountMessage}
               onChange={(e) => setDiscountMessage(e.target.value)}
               placeholder="توضیحات شرایط، زمان اعتبار و نحوه استفاده از تخفیف ویژه"
-              className="w-full p-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E]"
+              className="w-full p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
             />
           </div>
 
@@ -428,7 +428,7 @@ export const AdminBroadcastPanel: React.FC = () => {
             type="submit"
             disabled={sendingDiscount}
             data-testid="discount-submit-btn"
-            className="w-full h-10 rounded-lg bg-[#11161E] hover:bg-[#1E2633] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+            className="btn-tap w-full h-11 rounded-lg bg-[#11161E] dark:bg-[#1C2432] hover:bg-[#1E2633] dark:hover:bg-[#253042] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Bell className="w-4 h-4" strokeWidth={1.5} />
             <span>{sendingDiscount ? 'در حال ارسال تخفیف...' : 'ارسال اعلان تخفیف ویژه'}</span>
@@ -437,13 +437,13 @@ export const AdminBroadcastPanel: React.FC = () => {
       </div>
 
       {/* Multi-Channel Delivery Logs */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E8EE] pb-4">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-4">
           <div>
-            <h2 className="text-base font-semibold text-[#11161E]">
+            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               گزارش لحظه‌ای ارسال اعلان‌ها (درون‌سایتی، ایمیل، پیامک، Push)
             </h2>
-            <p className="text-xs text-[#576071] mt-0.5">
+            <p className="text-xs text-[#576071] dark:text-[#8E99AA] mt-0.5">
               وضعیت ارسال واقعی یا شبیه‌سازی‌شده تمام رویدادها و پیام‌های گروهی اخیر.
             </p>
           </div>
@@ -453,11 +453,12 @@ export const AdminBroadcastPanel: React.FC = () => {
               <button
                 key={ch}
                 type="button"
+                aria-pressed={logsFilter === ch}
                 onClick={() => setLogsFilter(ch)}
-                className={`h-8 px-3 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`min-h-[36px] px-3 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors ${
                   logsFilter === ch
                     ? 'bg-[#1453D6] border-[#1453D6] text-white'
-                    : 'bg-[#F7F8FA] border-[#E4E8EE] text-[#4A5464]'
+                    : 'bg-[#F7F8FA] dark:bg-[#10151E] border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC]'
                 }`}
               >
                 {ch === 'all' ? 'همه کانال‌ها' : CHANNEL_LABELS[ch]}
@@ -466,7 +467,7 @@ export const AdminBroadcastPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => void loadLogs(logsFilter)}
-              className="h-8 px-3 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#1453D6] text-xs font-medium text-[#11161E] inline-flex items-center gap-1.5"
+              className="btn-tap min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] dark:hover:border-[#93B4F5] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>بروزرسانی</span>
@@ -480,7 +481,7 @@ export const AdminBroadcastPanel: React.FC = () => {
             <OrderRowSkeleton />
           </div>
         ) : logs.length === 0 ? (
-          <p className="p-6 text-center text-xs text-[#576071] bg-[#F7F8FA] rounded-xl border border-[#E4E8EE]">
+          <p className="p-6 text-center text-xs text-[#576071] dark:text-[#8E99AA] bg-[#F7F8FA] dark:bg-[#10151E] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E]">
             هنوز رکورد ارسالی با این فیلتر ثبت نشده است.
           </p>
         ) : (
@@ -489,19 +490,19 @@ export const AdminBroadcastPanel: React.FC = () => {
               <div
                 key={log.id}
                 data-testid={`delivery-log-${log.id}`}
-                className="p-3.5 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
               >
                 <div className="space-y-1 min-w-0">
-                  <p className="text-xs font-semibold text-[#11161E]">
+                  <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                     {log.title}{' '}
-                    <span className="font-normal text-[#576071]">
+                    <span className="font-normal text-[#576071] dark:text-[#8E99AA]">
                       · {CHANNEL_LABELS[log.channel] || log.channel}
                     </span>
                   </p>
-                  <p className="text-[11px] text-[#4A5464] line-clamp-2">{log.message}</p>
-                  <p className="text-[11px] text-[#576071] tabular-nums-fa">
+                  <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-2">{log.message}</p>
+                  <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] tabular-nums">
                     گیرنده: {log.recipientName || log.recipientEmail || log.recipientPhone || 'کاربر'} ·{' '}
-                    {formatPersianDate(log.createdAt)}
+                    {formatPersianDate(log.createdAt, numeralMode)}
                   </p>
                 </div>
 
@@ -509,18 +510,18 @@ export const AdminBroadcastPanel: React.FC = () => {
                   <span
                     className={`inline-block text-[11px] font-semibold ${
                       log.status === 'sent'
-                        ? 'text-[#067647]'
+                        ? 'text-[#067647] dark:text-[#6CE9A6]'
                         : log.status === 'failed'
-                        ? 'text-[#B42318]'
+                        ? 'text-[#B42318] dark:text-[#FDA29B]'
                         : log.status === 'sandbox-preview'
-                        ? 'text-[#1453D6]'
-                        : 'text-[#576071]'
+                        ? 'text-[#1453D6] dark:text-[#93B4F5]'
+                        : 'text-[#576071] dark:text-[#8E99AA]'
                     }`}
                   >
                     {STATUS_LABELS[log.status] || log.status}
                   </span>
                   {log.provider && (
-                    <p dir="ltr" className="text-[10px] font-mono text-[#576071]">
+                    <p dir="ltr" className="text-[10px] font-mono text-[#576071] dark:text-[#8E99AA]">
                       {log.provider}
                     </p>
                   )}

@@ -1,9 +1,11 @@
 import React, { Suspense } from 'react';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Info, RotateCcw, X } from 'lucide-react';
 import { BackToTopButton } from './components/BackToTopButton';
+import { CartDrawer } from './components/CartDrawer';
 import { CompareTray } from './components/CompareTray';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { MobileMenuDrawer } from './components/MobileMenuDrawer';
 import { Navbar } from './components/Navbar';
 import { RouteTransitionBar } from './components/RouteTransitionBar';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -76,15 +78,15 @@ const PageRouteFallback: React.FC = () => (
     aria-label="در حال بارگذاری صفحه"
     className="max-w-[1440px] mx-auto px-4 lg:px-8 py-12"
   >
-    <div className="bg-white rounded-2xl border border-[#E4E8EE] p-8 sm:p-10 space-y-4 animate-pulse">
-      <div className="h-5 w-48 bg-[#EEF1F5] rounded" />
-      <div className="h-4 w-3/4 bg-[#EEF1F5] rounded" />
+    <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-8 sm:p-10 space-y-4">
+      <div className="h-5 w-48 skeleton-shimmer rounded" />
+      <div className="h-4 w-3/4 skeleton-shimmer rounded" />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-        <div className="h-36 bg-[#F3F5F8] rounded-xl" />
-        <div className="h-36 bg-[#F3F5F8] rounded-xl" />
-        <div className="h-36 bg-[#F3F5F8] rounded-xl" />
+        <div className="h-36 skeleton-shimmer rounded-xl" />
+        <div className="h-36 skeleton-shimmer rounded-xl" />
+        <div className="h-36 skeleton-shimmer rounded-xl" />
       </div>
-      <p className="text-xs text-[#576071]">در حال بارگذاری بخش مورد نظر...</p>
+      <p className="text-xs text-[#576071] dark:text-[#8E99AA]">در حال بارگذاری بخش مورد نظر...</p>
     </div>
   </div>
 );
@@ -134,18 +136,19 @@ class StoreErrorBoundary extends React.Component<
       return (
         <div
           dir="rtl"
-          className="min-h-screen bg-[#F7F8FA] text-[#11161E] flex items-center justify-center p-6"
+          role="alert"
+          className="min-h-screen bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center p-6"
         >
-          <div className="max-w-md w-full bg-white rounded-2xl border border-[#E4E8EE] p-8 text-center space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-[#FEF3F2] text-[#B42318] flex items-center justify-center mx-auto">
+          <div className="max-w-md w-full bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-8 text-center space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-[#FEF3F2] dark:bg-[#3A1717] text-[#B42318] dark:text-[#FDA29B] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h1 className="text-lg font-semibold text-[#11161E]">
+            <h1 className="text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               {this.state.isChunkError
                 ? 'نسخه جدیدی از فروشگاه منتشر شده است'
                 : 'خطایی در نمایش صفحه رخ داد'}
             </h1>
-            <p className="text-sm text-[#4A5464] leading-7">
+            <p className="text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
               {this.state.isChunkError
                 ? 'برای دریافت فایل‌های به‌روزشده و نمایش بدون خطای صفحه، روی دکمه زیر کلیک کنید.'
                 : 'ممکن است نسخه ذخیره‌شده مرورگر قدیمی شده باشد. با بارگذاری مجدد می‌توانید بدون مشکل ادامه دهید.'}
@@ -154,7 +157,7 @@ class StoreErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleReloadFresh}
-                className="w-full sm:w-auto h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
                 <span>به‌روزرسانی و بارگذاری مجدد</span>
@@ -162,7 +165,7 @@ class StoreErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, isChunkError: false })}
-                className="w-full sm:w-auto h-10 px-4 rounded-lg border border-[#DCE1E8] bg-white hover:bg-[#F7F8FA] text-[#11161E] text-sm font-medium inline-flex items-center justify-center transition-colors"
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-lg border border-[#DCE1E8] dark:border-[#2A3548] bg-white dark:bg-[#1C2432] hover:bg-[#F7F8FA] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-sm font-medium inline-flex items-center justify-center transition-colors"
               >
                 تلاش مجدد
               </button>
@@ -171,7 +174,7 @@ class StoreErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleResetAndGoHome}
-                className="text-xs text-[#576071] hover:text-[#11161E] underline underline-offset-4 transition-colors py-1"
+                className="text-xs text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] underline underline-offset-4 transition-colors py-1"
               >
                 پاک‌سازی حافظه موقت و بازگشت به صفحه اصلی
               </button>
@@ -190,12 +193,14 @@ const ToastStack: React.FC = () => {
   return (
     <div
       aria-live="polite"
+      aria-atomic="true"
       className="fixed bottom-20 md:bottom-auto md:top-20 left-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"
     >
       {toasts.slice(-2).map((toast) => (
         <div
           key={toast.id}
-          role="status"
+          role={toast.tone === 'error' ? 'alert' : 'status'}
+          aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
           className={`pointer-events-auto relative overflow-hidden rounded-xl px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-xs font-medium border ui-toast-enter ${
             toast.tone === 'error'
               ? 'bg-[#B42318] text-white border-[#912018]'
@@ -342,13 +347,19 @@ const StoreShell: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-[#F7F8FA] text-[#11161E] ${
-        showCompareSpacer ? 'pb-36 md:pb-20' : 'pb-[72px] md:pb-0'
+      className={`min-h-screen flex flex-col bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] ${
+        showCompareSpacer ? 'pb-36 md:pb-20' : 'pb-[76px] md:pb-0'
       }`}
     >
+      <a href="#main-content" className="skip-link no-print">
+        پرش به محتوای اصلی
+      </a>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {hasNavigated ? `مسیر صفحه تغییر کرد: ${typeof document !== 'undefined' ? document.title : ''}` : ''}
+      </div>
       <RouteTransitionBar />
       <Navbar />
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <div key={pageKey} className={hasNavigated ? 'ui-enter' : undefined}>
           <Suspense fallback={<PageRouteFallback />}>{renderPage()}</Suspense>
         </div>
@@ -356,6 +367,8 @@ const StoreShell: React.FC = () => {
       <Footer />
       <CompareTray />
       <MobileBottomNav />
+      <MobileMenuDrawer />
+      <CartDrawer />
       <BackToTopButton />
       <ToastStack />
     </div>

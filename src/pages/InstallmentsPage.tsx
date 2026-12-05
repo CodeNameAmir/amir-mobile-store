@@ -18,8 +18,8 @@ import {
 } from '../utils/seo';
 import {
   calculateInstallmentPlan,
+  formatDigits,
   formatToman,
-  toPersianDigits,
 } from '../utils/storeLogic';
 
 const TRADE_IN_BASE_VALUES: Record<string, number> = {
@@ -31,7 +31,7 @@ const TRADE_IN_BASE_VALUES: Record<string, number> = {
 };
 
 export const InstallmentsPage: React.FC = () => {
-  const { products, productsLoading, buildHref, handleLinkClick } = useStore();
+  const { products, productsLoading, numeralMode, buildHref, handleLinkClick } = useStore();
   const eligibleProducts = useMemo(
     () => products.filter((p) => p.inStock && p.price >= 10_000_000),
     [products]
@@ -80,7 +80,7 @@ export const InstallmentsPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-8">
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 md:py-8 space-y-6 sm:space-y-8">
       <Breadcrumb
         items={[
           { label: 'فروشگاه موبایل امیر', href: '/' },
@@ -88,88 +88,94 @@ export const InstallmentsPage: React.FC = () => {
         ]}
       />
       {/* Header */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-10 space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 space-y-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
           <Calculator className="w-4 h-4" strokeWidth={1.5} />
           <span>طرح خرید اقساطی و تعویض گوشی کارکرده امیر</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-semibold text-[#11161E]">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
           محاسبه‌گر هوشمند خرید اقساطی و طرح تعویض
         </h1>
-        <p className="text-xs sm:text-sm text-[#4A5464] max-w-2xl leading-7">
+        <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] max-w-2xl leading-7">
           گوشی پرچمدار دلخواه خود را با پیش‌پرداخت ۲۰ تا ۵۰ درصد و اقساط ۶ تا ۱۸ ماهه انتخاب کنید یا گوشی فعلی خود را به‌عنوان پیش‌پرداخت تحویل دهید.
         </p>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Calculator Controls */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-6">
+        <div className="lg:col-span-7 bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-6">
           <div className="space-y-2">
-            <label htmlFor="inst-product" className="text-xs font-semibold text-[#11161E] block">
-              ۱. انتخاب محصول مورد نظر برای خرید اقساطی
+            <label htmlFor="inst-product" className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] block">
+              {formatDigits(1, numeralMode)}. انتخاب محصول مورد نظر برای خرید اقساطی
             </label>
             <select
               id="inst-product"
               value={selectedProduct?.id || ''}
               onChange={(e) => setSelectedProductId(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm font-medium text-[#11161E] focus:bg-white focus:outline-none focus:border-[#1453D6]"
+              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm font-medium text-[#11161E] dark:text-[#F0F4F8] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6]"
             >
               {eligibleProducts.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.nameFa} — {formatToman(p.price)} تومان
+                  {p.nameFa} — {formatToman(p.price, numeralMode)} تومان
                 </option>
               ))}
             </select>
           </div>
 
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-[#11161E]">۲. درصد پیش‌پرداخت اولیه</p>
+            <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              {formatDigits(2, numeralMode)}. درصد پیش‌پرداخت اولیه
+            </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[20, 30, 40, 50].map((pct) => (
                 <button
                   key={pct}
                   type="button"
+                  aria-pressed={downPercent === pct}
                   onClick={() => setDownPercent(pct)}
-                  className={`h-11 rounded-lg text-xs font-medium transition-colors tabular-nums-fa ${
+                  className={`h-11 rounded-lg text-xs font-medium transition-colors tabular-nums ${
                     downPercent === pct
                       ? 'bg-[#1453D6] text-white'
-                      : 'bg-[#F7F8FA] text-[#11161E] border border-[#E4E8EE] hover:border-[#C5CEDB]'
+                      : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#11161E] dark:text-[#F0F4F8] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A4A64]'
                   }`}
                 >
-                  {toPersianDigits(pct)}٪ پیش‌پرداخت
+                  {formatDigits(pct, numeralMode)}٪ پیش‌پرداخت
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-[#11161E]">۳. مدت زمان بازپرداخت اقساط</p>
+            <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              {formatDigits(3, numeralMode)}. مدت زمان بازپرداخت اقساط
+            </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[6, 9, 12, 18].map((m) => (
                 <button
                   key={m}
                   type="button"
+                  aria-pressed={months === m}
                   onClick={() => setMonths(m)}
-                  className={`h-11 rounded-lg text-xs font-medium transition-colors tabular-nums-fa ${
+                  className={`h-11 rounded-lg text-xs font-medium transition-colors tabular-nums ${
                     months === m
                       ? 'bg-[#1453D6] text-white'
-                      : 'bg-[#F7F8FA] text-[#11161E] border border-[#E4E8EE] hover:border-[#C5CEDB]'
+                      : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#11161E] dark:text-[#F0F4F8] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A4A64]'
                   }`}
                 >
-                  {toPersianDigits(m)} ماهه
+                  {formatDigits(m, numeralMode)} ماهه
                 </button>
               ))}
             </div>
           </div>
 
           {/* Trade-In Estimator Box */}
-          <div className="p-5 rounded-xl bg-[#F1F3F6] border border-[#E4E8EE] space-y-4">
+          <div className="p-5 rounded-xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs sm:text-sm font-semibold text-[#11161E] flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+              <p className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+                <RefreshCw className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                 طرح تعویض گوشی کارکرده (اختیاری)
               </p>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1453D6] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={applyTradeIn}
@@ -182,11 +188,14 @@ export const InstallmentsPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-[#4A5464] block">مدل گوشی فعلی شما</label>
+                <label htmlFor="tradein-old-model" className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] block">
+                  مدل گوشی فعلی شما
+                </label>
                 <select
+                  id="tradein-old-model"
                   value={oldModel}
                   onChange={(e) => setOldModel(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs font-medium text-[#11161E]"
+                  className="w-full h-11 sm:h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
                 >
                   <option value="iphone-14-pro">iPhone 14 Pro (۲۵۶ گیگ)</option>
                   <option value="iphone-13">iPhone 13 (۱۲۸ گیگ)</option>
@@ -196,11 +205,14 @@ export const InstallmentsPage: React.FC = () => {
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-[#4A5464] block">سلامت ظاهری و باتری</label>
+                <label htmlFor="tradein-condition" className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] block">
+                  سلامت ظاهری و باتری
+                </label>
                 <select
+                  id="tradein-condition"
                   value={conditionMultiplier}
                   onChange={(e) => setConditionMultiplier(Number(e.target.value))}
-                  className="w-full h-10 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs font-medium text-[#11161E]"
+                  className="w-full h-11 sm:h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
                 >
                   <option value={1}>در حد نو بدون خط‌وخش (باتری بالای ۹۰٪)</option>
                   <option value={0.88}>تمیز و سالم با کارکرد عادی</option>
@@ -209,84 +221,86 @@ export const InstallmentsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-white border border-[#E4E8EE] flex items-center justify-between text-xs">
-              <span className="font-medium text-[#4A5464]">ارزش برآوردی تعویض</span>
-              <span className="font-semibold text-[#067647] tabular-nums-fa">
-                {formatToman(tradeInValue)} تومان
+            <div className="p-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between text-xs">
+              <span className="font-medium text-[#4A5464] dark:text-[#B4BECC]">ارزش برآوردی تعویض</span>
+              <span className="font-semibold text-[#067647] dark:text-[#6CE9A6] tabular-nums">
+                {formatToman(tradeInValue, numeralMode)} تومان
               </span>
             </div>
           </div>
         </div>
 
         {/* Results Summary Card */}
-        <aside className="lg:col-span-5 bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-5 sticky top-28">
-          <div className="flex items-center justify-between border-b border-[#E4E8EE] pb-4">
-            <h2 className="text-base font-semibold text-[#11161E]">خلاصه اقساط ماهانه شما</h2>
-            <span className="px-2.5 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-[11px] font-medium tabular-nums-fa">
-              کارمزد ماهانه {toPersianDigits(plan.monthlyRatePercent)}٪
+        <aside className="lg:col-span-5 bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-5 sticky top-28">
+          <div className="flex items-center justify-between border-b border-[#E4E8EE] dark:border-[#242E3E] pb-4">
+            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">خلاصه اقساط ماهانه شما</h2>
+            <span className="px-2.5 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium tabular-nums">
+              کارمزد ماهانه {formatDigits(plan.monthlyRatePercent, numeralMode)}٪
             </span>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#13171F] border border-[#232936] text-white space-y-1">
-            <p className="text-xs text-[#94A3B8]">مبلغ هر قسط ({toPersianDigits(plan.months)} قسط)</p>
+          <div className="p-5 rounded-xl bg-[#13171F] dark:bg-[#0B0F15] border border-[#232936] dark:border-[#242E3E] text-white space-y-1">
+            <p className="text-xs text-[#94A3B8]">
+              مبلغ هر قسط ({formatDigits(plan.months, numeralMode)} قسط)
+            </p>
             <p
               data-testid="installment-monthly-payment"
-              className="text-2xl sm:text-3xl font-semibold tabular-nums-fa"
+              className="text-2xl sm:text-3xl font-semibold tabular-nums"
             >
-              {formatToman(plan.monthlyPayment)}{' '}
+              {formatToman(plan.monthlyPayment, numeralMode)}{' '}
               <span className="text-xs font-normal text-[#A3B0C2]">تومان / ماه</span>
             </p>
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="flex justify-between text-[#4A5464]">
+            <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
               <span>قیمت نقدی کالا</span>
-              <span className="font-medium text-[#11161E] tabular-nums-fa">
-                {formatToman(basePrice)} تومان
+              <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                {formatToman(basePrice, numeralMode)} تومان
               </span>
             </div>
             {applyTradeIn && (
-              <div className="flex justify-between text-[#067647] font-medium">
+              <div className="flex justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                 <span>کسر بابت گوشی کارکرده</span>
-                <span className="tabular-nums-fa">{formatToman(tradeInValue)}- تومان</span>
+                <span className="tabular-nums">{formatToman(tradeInValue, numeralMode)}- تومان</span>
               </div>
             )}
-            <div className="flex justify-between text-[#4A5464]">
-              <span>پیش‌پرداخت نقدی ({toPersianDigits(plan.downPaymentPercent)}٪)</span>
-              <span className="font-semibold text-[#1453D6] tabular-nums-fa">
-                {formatToman(plan.downPaymentAmount)} تومان
+            <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
+              <span>پیش‌پرداخت نقدی ({formatDigits(plan.downPaymentPercent, numeralMode)}٪)</span>
+              <span className="font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+                {formatToman(plan.downPaymentAmount, numeralMode)} تومان
               </span>
             </div>
-            <div className="flex justify-between text-[#4A5464]">
+            <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
               <span>مبلغ تسهیلات باقی‌مانده</span>
-              <span className="font-medium text-[#11161E] tabular-nums-fa">
-                {formatToman(plan.financedAmount)} تومان
+              <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                {formatToman(plan.financedAmount, numeralMode)} تومان
               </span>
             </div>
-            <div className="flex justify-between pt-3 border-t border-[#E4E8EE] text-sm font-semibold text-[#11161E]">
+            <div className="flex justify-between pt-3 border-t border-[#E4E8EE] dark:border-[#242E3E] text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               <span>جمع کل پرداختی با اقساط</span>
-              <span className="tabular-nums-fa">{formatToman(plan.totalPayableWithPlan)} تومان</span>
+              <span className="tabular-nums">{formatToman(plan.totalPayableWithPlan, numeralMode)} تومان</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#4A5464] space-y-1.5 leading-6">
-            <p className="font-semibold text-[#11161E] flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
+          <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#4A5464] dark:text-[#B4BECC] space-y-1.5 leading-6">
+            <p className="font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
               مدارک مورد نیاز خرید اقساطی
             </p>
             <p className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#067647] shrink-0" strokeWidth={1.5} />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#067647] dark:text-[#6CE9A6] shrink-0" strokeWidth={1.5} />
               چک صیادی بنفش یا اعتبارسنجی بانکی آنلاین
             </p>
             <p className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#067647] shrink-0" strokeWidth={1.5} />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#067647] dark:text-[#6CE9A6] shrink-0" strokeWidth={1.5} />
               تحویل فوری دستگاه هم‌زمان با تایید اعتبار
             </p>
           </div>
 
           <p
             data-testid="installments-estimate-disclaimer"
-            className="p-3 rounded-lg bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] text-[11px] leading-5"
+            className="p-3 rounded-lg bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-[11px] leading-5"
           >
             توجه: محاسبات این بخش برآورد تقریبی بوده و ثبت نهایی خرید اقساطی یا معاوضه منوط به اعتبارسنجی، کارشناسی حضوری دستگاه و تایید تیم فروش است.
           </p>
@@ -296,7 +310,7 @@ export const InstallmentsPage: React.FC = () => {
               <a
                 href={buildHref(`/product/${selectedProduct.slug}`)}
                 onClick={(e) => handleLinkClick(e, `/product/${selectedProduct.slug}`)}
-                className="h-10 rounded-lg bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#11161E] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="h-11 sm:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Smartphone className="w-4 h-4" strokeWidth={1.5} />
                 <span>مشاهده محصول</span>
@@ -305,7 +319,7 @@ export const InstallmentsPage: React.FC = () => {
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="h-10 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="h-11 sm:h-10 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <span>درخواست مشاوره</span>
               <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />

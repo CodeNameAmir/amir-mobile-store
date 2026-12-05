@@ -39,10 +39,24 @@ import {
   evaluateCoupon,
   FREE_SHIPPING_THRESHOLD,
   generateOrderCode,
+  formatDigits,
   toEnglishDigits,
   toPersianDigits,
   type CartSummary,
 } from '../utils/storeLogic';
+import {
+  applyThemeToDocument,
+  getSystemPrefersDark,
+  loadNumeralMode,
+  loadThemePreference,
+  resolveTheme,
+  saveNumeralMode,
+  saveThemePreference,
+  setActiveNumeralMode,
+  type NumeralMode,
+  type ResolvedTheme,
+  type ThemePreference,
+} from '../utils/uiPreferences';
 import { DEFAULT_HOME_SLIDES } from '../utils/homeSlider';
 import {
   applyDocumentSeoMeta,
@@ -385,6 +399,18 @@ interface StoreContextValue {
     meta?: { image?: string; actionLabel?: string; actionHref?: string }
   ) => void;
   dismissToast: (id: string) => void;
+  themePreference: ThemePreference;
+  resolvedTheme: ResolvedTheme;
+  setThemePreference: (pref: ThemePreference) => void;
+  toggleTheme: () => void;
+  numeralMode: NumeralMode;
+  setNumeralMode: (mode: NumeralMode) => void;
+  toggleNumeralMode: () => void;
+  formatNumber: (value: number | string) => string;
+  mobileMenuOpen: boolean;
+  setMobileMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  cartDrawerOpen: boolean;
+  setCartDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -445,6 +471,64 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [resendStatus, setResendStatus] = useState<ResendServiceStatus | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [cartPulseTick, setCartPulseTick] = useState<number>(0);
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() =>
+    loadThemePreference()
+  );
+  const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
+    getSystemPrefersDark()
+  );
+  const resolvedTheme = useMemo<ResolvedTheme>(
+    () => resolveTheme(themePreference, systemPrefersDark),
+    [themePreference, systemPrefersDark]
+  );
+  const [numeralMode, setNumeralModeState] = useState<NumeralMode>(() => {
+    const initial = loadNumeralMode();
+    setActiveNumeralMode(initial);
+    return initial;
+  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [cartDrawerOpen, setCartDrawerOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    applyThemeToDocument(resolvedTheme);
+  }, [resolvedTheme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const setThemePreference = useCallback((pref: ThemePreference) => {
+    setThemePreferenceState(pref);
+    saveThemePreference(pref);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    const next: ThemePreference = resolvedTheme === 'dark' ? 'light' : 'dark';
+    setThemePreferenceState(next);
+    saveThemePreference(next);
+  }, [resolvedTheme]);
+
+  const setNumeralMode = useCallback((mode: NumeralMode) => {
+    setActiveNumeralMode(mode);
+    saveNumeralMode(mode);
+    setNumeralModeState(mode);
+  }, []);
+
+  const toggleNumeralMode = useCallback(() => {
+    const next: NumeralMode = numeralMode === 'fa' ? 'en' : 'fa';
+    setActiveNumeralMode(next);
+    saveNumeralMode(next);
+    setNumeralModeState(next);
+  }, [numeralMode]);
+
+  const formatNumber = useCallback(
+    (value: number | string) => formatDigits(value, numeralMode),
+    [numeralMode]
+  );
 
   const userRef = useRef<DemoUser | null>(user);
   const cartRef = useRef<CartItem[]>(cart);
@@ -1163,6 +1247,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             : {}),
         }));
       }
+      setMobileMenuOpen(false);
+      setCartDrawerOpen(false);
       triggerNavigationTransition();
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
@@ -2259,6 +2345,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         toasts,
         showToast,
         dismissToast,
+        themePreference,
+        resolvedTheme,
+        setThemePreference,
+        toggleTheme,
+        numeralMode,
+        setNumeralMode,
+        toggleNumeralMode,
+        formatNumber,
+        mobileMenuOpen,
+        setMobileMenuOpen,
+        cartDrawerOpen,
+        setCartDrawerOpen,
       }}
     >
       {children}

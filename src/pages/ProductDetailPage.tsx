@@ -36,22 +36,24 @@ import {
   ReviewCardSkeleton,
 } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
+import { ErrorState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import { consumePrefetchedProduct } from '../lib/routePrefetch';
 import type { CategoryId, Product, ProductQuestion, ProductReview } from '../types/store';
+import { useDialogA11y } from '../utils/useDialogA11y';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 import {
   calculateInstallmentPlan,
   findMatchingCartItem,
+  formatDigits,
   formatPersianDate,
   formatToman,
   getVariantPrice,
   NATIONAL_POST_SHIPPING_FEE,
   selectComplementaryProducts,
   TEHRAN_EXPRESS_SHIPPING_FEE,
-  toPersianDigits,
 } from '../utils/storeLogic';
 import {
   applyDocumentSeoMeta,
@@ -79,7 +81,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     buildHref,
     handleLinkClick,
     navigate,
-    navigateToCatalog,
     cart,
     addToCart,
     updateCartQty,
@@ -97,6 +98,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     togglePriceAlert,
     user,
     showToast,
+    numeralMode,
+    setCartDrawerOpen,
   } = useStore();
 
   const [liveLookup, setLiveLookup] = useState<{
@@ -187,6 +190,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const [guestPriceBoxOpen, setGuestPriceBoxOpen] = useState(false);
   const [guestPriceEmail, setGuestPriceEmail] = useState('');
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(2000);
+  const lightboxRef = React.useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(lightboxOpen, () => setLightboxOpen(false), lightboxRef);
 
   useEffect(() => {
     if (user?.fullName && !reviewAuthor.trim()) {
@@ -353,18 +359,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
   if (!product) {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-16 text-center space-y-4">
-        <h1 className="text-2xl font-semibold text-[#11161E]">محصول مورد نظر یافت نشد</h1>
-        <p className="text-sm text-[#4A5464]">
-          ممکن است نشانی محصول تغییر کرده یا از فهرست حذف شده باشد.
-        </p>
-        <a
-          href={buildHref('/catalog')}
-          onClick={(e) => handleLinkClick(e, '/catalog')}
-          className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-semibold inline-flex items-center transition-colors"
-        >
-          بازگشت به فروشگاه
-        </a>
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-12">
+        <ErrorState
+          title="محصول مورد نظر یافت نشد"
+          message="ممکن است نشانی محصول تغییر کرده یا این کالا از فهرست فروشگاه حذف شده باشد."
+          onRetry={() => navigate('/catalog')}
+          retryLabel="بازگشت به فروشگاه"
+          homeHref="/"
+        />
       </div>
     );
   }
@@ -430,7 +432,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const isAlerted = stockAlerts.includes(product.id);
   const isPriceAlerted = priceAlerts.includes(product.id);
   const currentGalleryImg = galleryImages[activeImageIndex % Math.max(1, galleryImages.length)] || product.image;
-  const formattedPriceDate = formatPersianDate(product.priceUpdatedAt || product.updatedAt);
+  const formattedPriceDate = formatPersianDate(product.priceUpdatedAt || product.updatedAt, numeralMode);
 
   const handleShareProduct = async () => {
     const shareUrl = window.location.href;
@@ -438,7 +440,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       try {
         await navigator.share({
           title: product.nameFa,
-          text: `${product.nameFa} با قیمت ${formatToman(effectiveUnitPrice)} تومان در فروشگاه موبایل امیر`,
+          text: `${product.nameFa} با قیمت ${formatToman(effectiveUnitPrice, numeralMode)} تومان در فروشگاه موبایل امیر`,
           url: shareUrl,
         });
         return;
@@ -585,7 +587,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   const brandHref = `/brand/${encodeURIComponent(brandSlug)}`;
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 md:py-8 space-y-10">
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 pt-6 pb-28 md:py-8 space-y-10">
       {/* Breadcrumb */}
       <Breadcrumb
         items={[
@@ -596,10 +598,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       />
 
       {/* Main 3-Column PDP Grid */}
-      <div className="bg-white rounded-2xl border border-[#E4E8EE] p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         {/* Col 1: Product Multi-Image Gallery Slider */}
         <div className="lg:col-span-4 min-w-0 space-y-3">
-          <div className="relative aspect-square rounded-xl bg-white border border-[#E4E8EE] overflow-hidden p-4 sm:p-5">
+          <div className="relative aspect-square rounded-xl bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden p-4 sm:p-5">
             <button
               type="button"
               key={currentGalleryImg}
@@ -612,7 +614,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 alt={
                   activeImageIndex === 0 && product.imageAlt?.trim()
                     ? product.imageAlt.trim()
-                    : `${product.nameFa} - تصویر ${toPersianDigits(activeImageIndex + 1)}`
+                    : `${product.nameFa} - تصویر ${formatDigits(activeImageIndex + 1, numeralMode)}`
                 }
                 loading="eager"
                 fetchPriority="high"
@@ -626,8 +628,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               />
             </button>
             {product.discountPercent && product.inStock && (
-              <span className="absolute top-4 right-4 px-2.5 py-1 rounded-md bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] text-xs font-medium tabular-nums-fa">
-                {toPersianDigits(product.discountPercent)}٪ تخفیف ویژه
+              <span className="absolute top-4 right-4 px-2.5 py-1 rounded-md bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-xs font-medium tabular-nums-fa">
+                {formatDigits(product.discountPercent, numeralMode)}٪ تخفیف ویژه
               </span>
             )}
             <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
@@ -636,7 +638,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 data-testid="pdp-gallery-wishlist-btn"
                 onClick={() => toggleWishlist(product.id)}
                 aria-label="افزودن به علاقه‌مندی‌ها"
-                className={`btn-tap w-9 h-9 rounded-lg border flex items-center justify-center ${
+                className={`btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
                   isWishlisted
                     ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
                     : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#B42318]'
@@ -657,7 +659,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 onClick={() => toggleCompare(product.id)}
                 aria-label="افزودن به مقایسه"
                 title="مقایسه محصول"
-                className={`btn-tap w-9 h-9 rounded-lg border flex items-center justify-center ${
+                className={`btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
                   isCompared
                     ? 'bg-[#1453D6] border-[#1453D6] text-white'
                     : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6]'
@@ -671,7 +673,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 onClick={handleShareProduct}
                 aria-label="اشتراک‌گذاری محصول"
                 title="اشتراک‌گذاری محصول"
-                className="btn-tap w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
+                className="btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
               >
                 <Share2 className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -683,7 +685,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               onClick={() => setLightboxOpen(true)}
               aria-label="بزرگ‌نمایی گالری تصاویر"
               title="بزرگ‌نمایی تصویر"
-              className="btn-tap absolute bottom-3 right-3 z-10 w-9 h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
+              className="btn-tap absolute bottom-3 right-3 z-10 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
             >
               <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -697,7 +699,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     setActiveImageIndex((i) => (i - 1 + galleryImages.length) % galleryImages.length)
                   }
                   aria-label="تصویر قبلی"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
                 >
                   <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                 </button>
@@ -706,7 +708,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   data-testid="pdp-gallery-next"
                   onClick={() => setActiveImageIndex((i) => (i + 1) % galleryImages.length)}
                   aria-label="تصویر بعدی"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
                 >
                   <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                 </button>
@@ -714,7 +716,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   dir="ltr"
                   className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-[#13171F]/85 text-white text-[11px] font-medium tabular-nums-fa"
                 >
-                  {toPersianDigits(activeImageIndex + 1)} / {toPersianDigits(galleryImages.length)}
+                  {formatDigits(activeImageIndex + 1, numeralMode)} / {formatDigits(galleryImages.length, numeralMode)}
                 </span>
               </>
             )}
@@ -728,11 +730,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   type="button"
                   data-testid={`pdp-thumb-${idx}`}
                   onClick={() => setActiveImageIndex(idx)}
-                  aria-label={`نمایش تصویر ${toPersianDigits(idx + 1)}`}
+                  aria-label={`نمایش تصویر ${formatDigits(idx + 1, numeralMode)}`}
                   className={`w-16 h-16 rounded-lg overflow-hidden border shrink-0 bg-white transition-colors ${
                     idx === activeImageIndex
                       ? 'border-[#1453D6] ring-2 ring-[#1453D6]/20'
-                      : 'border-[#E4E8EE] opacity-75 hover:opacity-100'
+                      : 'border-[#E4E8EE] dark:border-[#242E3E] opacity-75 hover:opacity-100'
                   }`}
                 >
                   <SmartImage
@@ -751,12 +753,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           )}
 
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-lg bg-[#F1F3F6] border border-[#E4E8EE] text-[#11161E] font-medium flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#4A5464] shrink-0" strokeWidth={1.5} />
+            <div className="p-3 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] font-medium flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#4A5464] dark:text-[#8E99AA] shrink-0" strokeWidth={1.5} />
               <span>کد رجیستری همتا</span>
             </div>
-            <div className="p-3 rounded-lg bg-[#F1F3F6] border border-[#E4E8EE] text-[#11161E] font-medium flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#4A5464] shrink-0" strokeWidth={1.5} />
+            <div className="p-3 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] font-medium flex items-center gap-2">
+              <Truck className="w-4 h-4 text-[#4A5464] dark:text-[#8E99AA] shrink-0" strokeWidth={1.5} />
               <span>بسته‌بندی پلمپ ضدضربه</span>
             </div>
           </div>
@@ -764,31 +766,32 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
         {/* Col 2: Title, Variant Configurator, Quick Specs */}
         <div className="lg:col-span-5 min-w-0 space-y-6">
-          <div className="space-y-2 border-b border-[#E4E8EE] pb-5">
+          <div className="space-y-2 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-5">
             <div className="flex items-center justify-between gap-2">
               <a
                 href={buildHref(brandHref)}
                 onClick={(e) => handleLinkClick(e, brandHref)}
-                className="text-xs font-medium text-[#1453D6] hover:underline"
+                className="text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
               >
                 {product.brand}
               </a>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#11161E] tabular-nums-fa">
-                <Star className="w-4 h-4 text-[#A84500] fill-[#A84500]" strokeWidth={1.5} />
-                {toPersianDigits(product.rating)} از ۵ (
-                {toPersianDigits(reviewsLoading && product.reviewCount > 0 ? product.reviewCount : reviews.length)} دیدگاه)
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                <Star className="w-4 h-4 text-[#A84500] dark:text-[#FBBF24] fill-[#A84500] dark:fill-[#FBBF24]" strokeWidth={1.5} />
+                <span className="sr-only">امتیاز محصول: </span>
+                {formatDigits(product.rating, numeralMode)} از {formatDigits(5, numeralMode)} (
+                {formatDigits(reviewsLoading && product.reviewCount > 0 ? product.reviewCount : reviews.length, numeralMode)} دیدگاه)
               </span>
             </div>
 
-            <h1 className="text-lg sm:text-2xl font-semibold text-[#11161E] leading-9">
+            <h1 className="text-lg sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-8 sm:leading-9">
               {product.nameFa}
             </h1>
-            <p className="text-xs text-[#576071] font-normal" dir="ltr">
+            <p className="text-xs text-[#576071] dark:text-[#8E99AA] font-normal" dir="ltr">
               {product.nameEn}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <p className="text-xs font-medium text-[#067647]">
-                {toPersianDigits(product.recommendPercent)}٪ از خریداران این کالا را پیشنهاد کرده‌اند
+              <p className="text-xs font-medium text-[#067647] dark:text-[#6CE9A6]">
+                {formatDigits(product.recommendPercent, numeralMode)}٪ از خریداران این کالا را پیشنهاد کرده‌اند
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -796,10 +799,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   data-testid="pdp-wishlist-btn"
                   aria-pressed={isWishlisted}
                   onClick={() => toggleWishlist(product.id)}
-                  className={`btn-tap h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${
+                  className={`btn-tap min-h-[40px] sm:min-h-[34px] px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 ${
                     isWishlisted
-                      ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
-                      : 'bg-[#F7F8FA] border-[#E4E8EE] text-[#11161E] hover:border-[#C5CEDB]'
+                      ? 'bg-[#FEF3F2] dark:bg-[#2F1517] border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B]'
+                      : 'bg-[#F7F8FA] dark:bg-[#10151E] border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] hover:border-[#C5CEDB] dark:hover:border-[#3A4A63]'
                   }`}
                 >
                   <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.5} />
@@ -810,10 +813,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   data-testid="pdp-price-alert-btn"
                   aria-pressed={isPriceAlerted}
                   onClick={handlePriceAlertClick}
-                  className={`h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                  className={`min-h-[40px] sm:min-h-[34px] px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                     isPriceAlerted
-                      ? 'bg-[#EEF3FC] border-[#D4E2FC] text-[#1453D6]'
-                      : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] hover:border-[#C5CEDB]'
+                      ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-[#D4E2FC] dark:border-[#304A7A] text-[#1453D6] dark:text-[#93B4F5]'
+                      : 'bg-white dark:bg-[#141A24] border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:border-[#C5CEDB]'
                   }`}
                 >
                   <TrendingDown className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -822,7 +825,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 <button
                   type="button"
                   onClick={handleShareProduct}
-                  className="h-8 px-3 rounded-lg border border-[#E4E8EE] bg-white text-xs font-medium text-[#4A5464] hover:text-[#1453D6] hover:border-[#C5CEDB] inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[40px] sm:min-h-[34px] px-3 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:border-[#C5CEDB] inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Share2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>اشتراک‌گذاری</span>
@@ -830,7 +833,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               </div>
             </div>
             {!user && guestPriceBoxOpen && !isPriceAlerted && (
-              <div className="mt-2 p-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="mt-2 p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
                   type="email"
                   dir="ltr"
@@ -838,7 +841,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   onChange={(e) => setGuestPriceEmail(e.target.value)}
                   placeholder="name@example.com"
                   aria-label="ایمیل دریافت هشدار کاهش قیمت"
-                  className="flex-1 h-9 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs text-left text-[#11161E]"
+                  className="flex-1 h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
                 />
                 <button
                   type="button"
@@ -851,7 +854,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     await togglePriceAlert(product.id, { email });
                     setGuestPriceBoxOpen(false);
                   }}
-                  className="h-9 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold whitespace-nowrap"
+                  className="h-10 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold whitespace-nowrap"
                 >
                   ثبت هشدار قیمت
                 </button>
@@ -861,8 +864,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
           {/* Color Picker */}
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-[#11161E]">
-              رنگ انتخابی <span className="text-[#1453D6] font-medium">{activeColor?.name}</span>
+            <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              رنگ انتخابی <span className="text-[#1453D6] dark:text-[#93B4F5] font-medium">{activeColor?.name}</span>
             </p>
             <div className="flex flex-wrap gap-2">
               {product.colors.map((color) => {
@@ -871,18 +874,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   <button
                     key={color.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => {
                       setSelectedColorId(color.id);
                       setSelectedVariantId('');
                     }}
-                    className={`btn-tap px-3 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-2 ${
+                    className={`btn-tap min-h-[44px] sm:min-h-[38px] px-3.5 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-2 ${
                       selected
-                        ? 'border-[#1453D6] bg-[#EEF3FC] text-[#1453D6] ring-1 ring-[#1453D6]/20'
-                        : 'border-[#E4E8EE] bg-white text-[#4A5464] hover:border-[#C5CEDB]'
+                        ? 'border-[#1453D6] bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] ring-1 ring-[#1453D6]/20'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#C5CEDB] dark:hover:border-[#3A4A63]'
                     }`}
                   >
                     <span
-                      className="w-4 h-4 rounded-full border border-black/15 shrink-0"
+                      className="w-4 h-4 rounded-full border border-black/15 dark:border-white/25 shrink-0"
                       style={{ backgroundColor: color.hex }}
                     />
                     <span>{color.name}</span>
@@ -894,7 +898,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
           {/* Storage / Variant Selector */}
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold text-[#11161E]">ظرفیت و نسخه</p>
+            <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">ظرفیت و نسخه</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {product.storageOptions.map((opt) => {
                 const selected = opt.label === selectedStorage;
@@ -902,19 +906,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   <button
                     key={opt.label}
                     type="button"
+                    aria-pressed={selected}
                     data-testid={`variant-storage-${opt.label}`}
                     onClick={() => {
                       setSelectedStorage(opt.label);
                       setSelectedVariantId('');
                     }}
-                    className={`btn-tap p-3 rounded-lg border text-right ${
+                    className={`btn-tap min-h-[44px] p-3 rounded-lg border text-right ${
                       selected
-                        ? 'border-[#1453D6] bg-[#EEF3FC] text-[#1453D6] ring-1 ring-[#1453D6]/20'
-                        : 'border-[#E4E8EE] bg-white text-[#11161E] hover:border-[#C5CEDB]'
+                        ? 'border-[#1453D6] bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] ring-1 ring-[#1453D6]/20'
+                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] hover:border-[#C5CEDB] dark:hover:border-[#3A4A63]'
                     }`}
                   >
                     <p className="text-xs font-semibold">{opt.label}</p>
-                    <p className="text-[11px] text-[#4A5464] mt-0.5">{opt.subtitle}</p>
+                    <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5">{opt.subtitle}</p>
                   </button>
                 );
               })}
@@ -924,7 +929,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           {/* Sub-variant Picker (when multiple part numbers / SIMs / RAMs / warranties exist for same color+storage) */}
           {matchingVariants.length > 1 && (
             <div className="space-y-2.5" data-testid="pdp-variant-options">
-              <p className="text-xs font-semibold text-[#11161E]">انتخاب پارت‌نامبر / گارانتی / مشخصات تنوع</p>
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">انتخاب پارت‌نامبر / گارانتی / مشخصات تنوع</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {matchingVariants.map((variant) => {
                   const isSelected = activeVariant?.id === variant.id;
@@ -938,22 +943,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     <button
                       key={variant.id}
                       type="button"
+                      aria-pressed={isSelected}
                       data-testid={`pdp-variant-option-${variant.sku}`}
                       onClick={() => setSelectedVariantId(variant.id)}
-                      className={`p-3 rounded-lg border text-right transition-colors space-y-1 ${
+                      className={`min-h-[44px] p-3 rounded-lg border text-right transition-colors space-y-1 ${
                         isSelected
-                          ? 'border-[#1453D6] bg-[#EEF3FC] text-[#1453D6]'
-                          : 'border-[#E4E8EE] bg-white text-[#11161E] hover:border-[#C5CEDB]'
+                          ? 'border-[#1453D6] bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                          : 'border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] hover:border-[#C5CEDB] dark:hover:border-[#3A4A63]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                         <span dir="ltr" className="font-mono">
                           {variant.partNumber || variant.sku}
                         </span>
-                        <span className="tabular-nums-fa">{formatToman(variant.priceToman)} تومان</span>
+                        <span className="tabular-nums-fa">{formatToman(variant.priceToman, numeralMode)} تومان</span>
                       </div>
                       {metaParts.length > 0 && (
-                        <p className="text-[11px] text-[#4A5464] line-clamp-1">{metaParts.join(' · ')}</p>
+                        <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1">{metaParts.join(' · ')}</p>
                       )}
                     </button>
                   );
@@ -966,25 +972,25 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           {activeVariant && (
             <div
               data-testid="pdp-variant-meta"
-              className="rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] p-3.5 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs"
+              className="rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] p-3.5 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs"
             >
               <div className="space-y-0.5">
-                <p className="text-[11px] text-[#576071] font-normal">کد تنوع (SKU)</p>
+                <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] font-normal">کد تنوع (SKU)</p>
                 <p
                   data-testid="pdp-variant-sku"
                   dir="ltr"
-                  className="font-mono font-medium text-[#11161E] text-[11px] text-right truncate"
+                  className="font-mono font-medium text-[#11161E] dark:text-[#F0F4F8] text-[11px] text-right truncate"
                 >
                   {activeVariant.sku}
                 </p>
               </div>
               {activeVariant.partNumber && (
                 <div className="space-y-0.5">
-                  <p className="text-[11px] text-[#576071] font-normal">پارت‌نامبر / ریجن</p>
+                  <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] font-normal">پارت‌نامبر / ریجن</p>
                   <p
                     data-testid="pdp-variant-part"
                     dir="ltr"
-                    className="font-mono font-medium text-[#1453D6] text-right"
+                    className="font-mono font-medium text-[#1453D6] dark:text-[#93B4F5] text-right"
                   >
                     {activeVariant.partNumber}
                   </p>
@@ -992,14 +998,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               )}
               {activeVariant.simType && (
                 <div className="space-y-0.5 col-span-2 sm:col-span-1">
-                  <p className="text-[11px] text-[#576071] font-normal">پشتیبانی سیم‌کارت</p>
-                  <p className="font-medium text-[#11161E]">{activeVariant.simType}</p>
+                  <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] font-normal">پشتیبانی سیم‌کارت</p>
+                  <p className="font-medium text-[#11161E] dark:text-[#F0F4F8]">{activeVariant.simType}</p>
                 </div>
               )}
               {activeVariant.ram && (
                 <div className="space-y-0.5">
-                  <p className="text-[11px] text-[#576071] font-normal">حافظه رم نسخه</p>
-                  <p className="font-medium text-[#11161E] tabular-nums-fa">{activeVariant.ram}</p>
+                  <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] font-normal">حافظه رم نسخه</p>
+                  <p className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">{activeVariant.ram}</p>
                 </div>
               )}
             </div>
@@ -1007,58 +1013,58 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
           {/* 4 Hardware Highlights */}
           <div className="grid grid-cols-2 gap-3 pt-2">
-            <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071]">
-                <Smartphone className="w-3.5 h-3.5 text-[#4A5464]" strokeWidth={1.5} />
+            <div className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071] dark:text-[#8E99AA]">
+                <Smartphone className="w-3.5 h-3.5 text-[#4A5464] dark:text-[#8E99AA]" strokeWidth={1.5} />
                 <span>نمایشگر</span>
               </div>
-              <p className="text-xs font-semibold text-[#11161E]">{product.specs.display}</p>
-              <p className="text-[11px] text-[#4A5464]">{product.specs.displayDetails}</p>
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">{product.specs.display}</p>
+              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">{product.specs.displayDetails}</p>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071]">
-                <Cpu className="w-3.5 h-3.5 text-[#4A5464]" strokeWidth={1.5} />
+            <div className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071] dark:text-[#8E99AA]">
+                <Cpu className="w-3.5 h-3.5 text-[#4A5464] dark:text-[#8E99AA]" strokeWidth={1.5} />
                 <span>پردازنده</span>
               </div>
-              <p className="text-xs font-semibold text-[#11161E]">{product.specs.chipset}</p>
-              <p className="text-[11px] text-[#4A5464]">{product.specs.chipsetDetails}</p>
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">{product.specs.chipset}</p>
+              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">{product.specs.chipsetDetails}</p>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071]">
-                <Camera className="w-3.5 h-3.5 text-[#4A5464]" strokeWidth={1.5} />
+            <div className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071] dark:text-[#8E99AA]">
+                <Camera className="w-3.5 h-3.5 text-[#4A5464] dark:text-[#8E99AA]" strokeWidth={1.5} />
                 <span>دوربین / قابلیت</span>
               </div>
-              <p className="text-xs font-semibold text-[#11161E]">{product.specs.camera}</p>
-              <p className="text-[11px] text-[#4A5464]">{product.specs.cameraDetails}</p>
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">{product.specs.camera}</p>
+              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">{product.specs.cameraDetails}</p>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071]">
-                <Zap className="w-3.5 h-3.5 text-[#4A5464]" strokeWidth={1.5} />
+            <div className="p-3 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#576071] dark:text-[#8E99AA]">
+                <Zap className="w-3.5 h-3.5 text-[#4A5464] dark:text-[#8E99AA]" strokeWidth={1.5} />
                 <span>باتری و شارژ</span>
               </div>
-              <p className="text-xs font-semibold text-[#11161E]">{product.specs.battery}</p>
-              <p className="text-[11px] text-[#4A5464]">{product.specs.batteryDetails}</p>
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">{product.specs.battery}</p>
+              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">{product.specs.batteryDetails}</p>
             </div>
           </div>
         </div>
 
         {/* Col 3: Sticky Buy Box */}
         <div className="lg:col-span-3 min-w-0">
-          <div className="rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] p-4 space-y-3.5 sticky top-24">
-            <div className="space-y-2 border-b border-[#E4E8EE] pb-3">
+          <div className="rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] p-4 space-y-3.5 sticky top-24">
+            <div className="space-y-2 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-[#4A5464]">فروشنده</span>
-                <span className="font-semibold text-[#11161E]">فروشگاه موبایل امیر</span>
+                <span className="font-medium text-[#4A5464] dark:text-[#B4BECC]">فروشنده</span>
+                <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">فروشگاه موبایل امیر</span>
               </div>
-              <div className="flex items-start gap-2 text-xs text-[#11161E] bg-white p-2.5 rounded-lg border border-[#E4E8EE]">
-                <ShieldCheck className="w-4 h-4 text-[#4A5464] shrink-0 mt-0.5" strokeWidth={1.5} />
+              <div className="flex items-start gap-2 text-xs text-[#11161E] dark:text-[#F0F4F8] bg-white dark:bg-[#141A24] p-2.5 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E]">
+                <ShieldCheck className="w-4 h-4 text-[#4A5464] dark:text-[#8E99AA] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div className="space-y-0.5">
                   <span className="font-medium leading-5 block">{baseWarranty}</span>
                   {activeVariant?.warrantyCoverageFa && (
-                    <span className="text-[11px] text-[#4A5464] leading-4 block">
+                    <span className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-4 block">
                       {activeVariant.warrantyCoverageFa}
                     </span>
                   )}
@@ -1074,35 +1080,37 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 <div className="space-y-1">
                   {effectiveOriginalPrice > effectiveUnitPrice && (
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#576071] line-through tabular-nums-fa">
-                        {formatToman(effectiveOriginalPrice)} تومان
+                      <span className="text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa">
+                        <span className="sr-only">قیمت قبل: </span>
+                        {formatToman(effectiveOriginalPrice, numeralMode)} تومان
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] font-medium text-[11px] tabular-nums-fa">
-                        سود شما: {formatToman(effectiveOriginalPrice - effectiveUnitPrice)}
+                      <span className="px-2 py-0.5 rounded-md bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] font-medium text-[11px] tabular-nums-fa">
+                        سود شما: {formatToman(effectiveOriginalPrice - effectiveUnitPrice, numeralMode)}
                       </span>
                     </div>
                   )}
                   <p
                     data-testid="pdp-price"
-                    className="text-2xl font-semibold text-[#11161E] tabular-nums-fa pt-1"
+                    className="text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa pt-1"
                   >
-                    {formatToman(effectiveUnitPrice)}{' '}
-                    <span className="text-xs font-normal text-[#4A5464]">تومان</span>
+                    <span className="sr-only">قیمت فروش: </span>
+                    {formatToman(effectiveUnitPrice, numeralMode)}{' '}
+                    <span className="text-xs font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
                   </p>
                   {effectiveStockCount > 0 ? (
-                    <p className="text-[11px] font-medium text-[#067647]">
-                      موجود در انبار امیر ({toPersianDigits(effectiveStockCount)} عدد آماده ارسال)
+                    <p className="text-[11px] font-medium text-[#067647] dark:text-[#6CE9A6]">
+                      موجود در انبار امیر ({formatDigits(effectiveStockCount, numeralMode)} عدد آماده ارسال)
                     </p>
                   ) : (
-                    <p className="text-[11px] font-medium text-[#1453D6]">
+                    <p className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5]">
                       آخرین موجودی این کالا در سبد خرید شما رزرو شده است
                     </p>
                   )}
                   <p
                     data-testid="pdp-price-updated-at"
-                    className="text-[11px] text-[#576071] inline-flex items-center gap-1 pt-1 tabular-nums-fa"
+                    className="text-[11px] text-[#576071] dark:text-[#8E99AA] inline-flex items-center gap-1 pt-1 tabular-nums-fa"
                   >
-                    <CalendarClock className="w-3.5 h-3.5 text-[#576071]" strokeWidth={1.5} />
+                    <CalendarClock className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
                     آخرین به‌روزرسانی قیمت: {formattedPriceDate}
                   </p>
                 </div>
@@ -1110,10 +1118,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 {matchingCartItem ? (
                   <div
                     data-testid="pdp-in-cart-controls"
-                    className="space-y-3 rounded-xl bg-white border border-[#1453D6]/30 p-3.5"
+                    className="space-y-3 rounded-xl bg-white dark:bg-[#141A24] border border-[#1453D6]/30 dark:border-[#4D88FF]/40 p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#067647]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#067647] dark:text-[#6CE9A6]">
                         <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                         <span>در سبد خرید شما</span>
                       </span>
@@ -1121,21 +1129,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                         type="button"
                         data-testid="pdp-cart-remove"
                         onClick={() => removeCartItem(matchingCartItem.key)}
-                        className="text-[11px] font-medium text-[#B42318] hover:underline inline-flex items-center gap-1"
+                        className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B] hover:underline inline-flex items-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         <span>حذف از سبد</span>
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between bg-[#F7F8FA] rounded-lg border border-[#E4E8EE] p-1.5">
+                    <div className="flex items-center justify-between bg-[#F7F8FA] dark:bg-[#10151E] rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] p-1.5">
                       <button
                         type="button"
                         data-testid="pdp-cart-increment"
                         disabled={matchingCartItem.qty >= maxCartStock}
                         onClick={() => updateCartQty(matchingCartItem.key, 1)}
                         aria-label="افزایش تعداد در سبد خرید"
-                        className="btn-tap w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center hover:border-[#1453D6] hover:text-[#1453D6] disabled:opacity-45 disabled:pointer-events-none"
+                        className="btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center hover:border-[#1453D6] hover:text-[#1453D6] dark:hover:text-[#93B4F5] disabled:opacity-45 disabled:pointer-events-none"
                       >
                         <Plus className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -1143,14 +1151,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       <div className="text-center px-2">
                         <span
                           data-testid="pdp-cart-qty"
-                          className="text-sm font-semibold text-[#11161E] tabular-nums-fa inline-flex items-center justify-center"
+                          className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa inline-flex items-center justify-center"
                         >
                           <span key={matchingCartItem.qty} className="ui-pop inline-block">
-                            {toPersianDigits(matchingCartItem.qty)} عدد
+                            {formatDigits(matchingCartItem.qty, numeralMode)} عدد
                           </span>
                         </span>
                         {matchingCartItem.qty >= maxCartStock && (
-                          <p className="text-[10px] text-[#A84500] mt-0.5">حداکثر موجودی</p>
+                          <p className="text-[10px] text-[#A84500] dark:text-[#FBBF24] mt-0.5">حداکثر موجودی</p>
                         )}
                       </div>
 
@@ -1167,10 +1175,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                             ? 'حذف از سبد خرید'
                             : 'کاهش تعداد در سبد خرید'
                         }
-                        className={`btn-tap w-9 h-9 rounded-lg border flex items-center justify-center ${
+                        className={`btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
                           matchingCartItem.qty <= 1
-                            ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318] hover:bg-[#FEE4E2]'
-                            : 'bg-white border-[#E4E8EE] text-[#11161E] hover:border-[#1453D6] hover:text-[#1453D6]'
+                            ? 'bg-[#FEF3F2] dark:bg-[#2F1517] border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEE4E2]'
+                            : 'bg-white dark:bg-[#141A24] border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] hover:border-[#1453D6] hover:text-[#1453D6] dark:hover:text-[#93B4F5]'
                         }`}
                       >
                         {matchingCartItem.qty <= 1 ? (
@@ -1185,7 +1193,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       href={buildHref('/cart')}
                       onClick={(e) => handleLinkClick(e, '/cart')}
                       data-testid="pdp-go-to-cart"
-                      className="w-full h-10 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                      className="w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                     >
                       <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
                       <span>مشاهده و تکمیل سبد خرید</span>
@@ -1195,27 +1203,27 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 ) : (
                   <>
                     {/* Pre-add Quantity stepper */}
-                    <div className="flex items-center justify-between bg-white rounded-lg border border-[#E4E8EE] p-2">
-                      <span className="text-xs font-medium text-[#4A5464] pr-2">تعداد</span>
+                    <div className="flex items-center justify-between bg-white dark:bg-[#141A24] rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] p-2">
+                      <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] pr-2">تعداد</span>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => setQty((q) => Math.max(1, q - 1))}
                           aria-label="کاهش تعداد"
-                          className="btn-tap w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
+                          className="btn-tap w-9 h-9 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center hover:bg-[#EAECEF] dark:hover:bg-[#253042]"
                         >
                           <Minus className="w-4 h-4" strokeWidth={1.5} />
                         </button>
-                        <span className="w-6 text-center text-sm font-semibold tabular-nums-fa overflow-hidden inline-flex items-center justify-center">
+                        <span className="w-6 text-center text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa overflow-hidden inline-flex items-center justify-center">
                           <span key={qty} className="ui-pop inline-block">
-                            {toPersianDigits(qty)}
+                            {formatDigits(qty, numeralMode)}
                           </span>
                         </span>
                         <button
                           type="button"
                           onClick={() => setQty((q) => Math.min(effectiveStockCount || 5, q + 1))}
                           aria-label="افزایش تعداد"
-                          className="btn-tap w-8 h-8 rounded-lg bg-[#F1F3F6] text-[#11161E] flex items-center justify-center hover:bg-[#EAECEF]"
+                          className="btn-tap w-9 h-9 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center hover:bg-[#EAECEF] dark:hover:bg-[#253042]"
                         >
                           <Plus className="w-4 h-4" strokeWidth={1.5} />
                         </button>
@@ -1249,7 +1257,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       <button
                         type="button"
                         onClick={() => handleAddToCart(true)}
-                        className="btn-tap w-full h-10 rounded-lg bg-white hover:bg-[#EEF3FC] border border-[#DCE1E8] text-[#1453D6] text-xs font-medium inline-flex items-center justify-center gap-2"
+                        className="btn-tap w-full h-10 rounded-lg bg-white dark:bg-[#141A24] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#DCE1E8] dark:border-[#2A3548] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium inline-flex items-center justify-center gap-2"
                       >
                         <span>خرید فوری و مشاهده سبد</span>
                         <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -1261,47 +1269,47 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 {/* Shipping Conditions Card */}
                 <div
                   data-testid="pdp-shipping-conditions"
-                  className="rounded-lg bg-white border border-[#E4E8EE] p-3.5 space-y-2.5"
+                  className="rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-3.5 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#11161E] inline-flex items-center gap-1.5">
-                      <Truck className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                    <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5">
+                      <Truck className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
                       <span>شرایط ارسال و تحویل</span>
                     </span>
                     {freeShippingQualifies && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] text-[10px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] text-[10px] font-semibold">
                         ارسال رایگان
                       </span>
                     )}
                   </div>
-                  <div className="space-y-1.5 text-[11px] leading-5 text-[#4A5464]">
+                  <div className="space-y-1.5 text-[11px] leading-5 text-[#4A5464] dark:text-[#B4BECC]">
                     <div className="flex items-start justify-between gap-2">
                       <span className="inline-flex items-start gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-[#576071] shrink-0 mt-0.5" strokeWidth={1.5} />
+                        <MapPin className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA] shrink-0 mt-0.5" strokeWidth={1.5} />
                         <span>شهر تهران (پیک فوری ۳ ساعته)</span>
                       </span>
-                      <span className="font-semibold text-[#11161E] shrink-0 tabular-nums-fa">
+                      <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8] shrink-0 tabular-nums-fa">
                         {freeShippingQualifies
                           ? 'رایگان'
-                          : `${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE)} تومان`}
+                          : `${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE, numeralMode)} تومان`}
                       </span>
                     </div>
                     <div className="flex items-start justify-between gap-2">
                       <span className="inline-flex items-start gap-1.5">
-                        <Truck className="w-3.5 h-3.5 text-[#576071] shrink-0 mt-0.5" strokeWidth={1.5} />
+                        <Truck className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA] shrink-0 mt-0.5" strokeWidth={1.5} />
                         <span>سراسر ایران (تیپاکس / پیشتاز ۱-۲ روزه)</span>
                       </span>
-                      <span className="font-semibold text-[#11161E] shrink-0 tabular-nums-fa">
+                      <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8] shrink-0 tabular-nums-fa">
                         {freeShippingQualifies
                           ? 'رایگان'
-                          : `${formatToman(NATIONAL_POST_SHIPPING_FEE)} تومان`}
+                          : `${formatToman(NATIONAL_POST_SHIPPING_FEE, numeralMode)} تومان`}
                       </span>
                     </div>
                   </div>
-                  <p className="text-[10px] text-[#576071] border-t border-[#E4E8EE] pt-2 leading-4 tabular-nums-fa">
+                  <p className="text-[10px] text-[#576071] dark:text-[#8E99AA] border-t border-[#E4E8EE] dark:border-[#242E3E] pt-2 leading-4 tabular-nums-fa">
                     {freeShippingQualifies
-                      ? `این کالا شامل ارسال رایگان به سراسر کشور (سفارش‌های بالای ${formatToman(storeSettings.freeShippingThreshold)} تومان) است.`
-                      : `ارسال رایگان برای مجموع سبد بالای ${formatToman(storeSettings.freeShippingThreshold)} تومان.`}
+                      ? `این کالا شامل ارسال رایگان به سراسر کشور (سفارش‌های بالای ${formatToman(storeSettings.freeShippingThreshold, numeralMode)} تومان) است.`
+                      : `ارسال رایگان برای مجموع سبد بالای ${formatToman(storeSettings.freeShippingThreshold, numeralMode)} تومان.`}
                   </p>
                 </div>
 
@@ -1309,31 +1317,31 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 <a
                   href={buildHref('/installments')}
                   onClick={(e) => handleLinkClick(e, '/installments')}
-                  className="w-full p-3 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#1453D6] text-right transition-colors flex items-center justify-between gap-2"
+                  className="w-full p-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] dark:hover:border-[#4D88FF] text-right transition-colors flex items-center justify-between gap-2"
                 >
                   <div className="space-y-0.5">
-                    <p className="text-[11px] font-semibold text-[#1453D6] inline-flex items-center gap-1">
+                    <p className="text-[11px] font-semibold text-[#1453D6] dark:text-[#93B4F5] inline-flex items-center gap-1">
                       <Calculator className="w-3.5 h-3.5" strokeWidth={1.5} />
                       امکان خرید اقساطی ۱۲ ماهه
                     </p>
-                    <p className="text-[11px] text-[#11161E] font-medium tabular-nums-fa">
-                      ماهانه حدود {formatToman(installmentPreview.monthlyPayment)} تومان
+                    <p className="text-[11px] text-[#11161E] dark:text-[#F0F4F8] font-medium tabular-nums-fa">
+                      ماهانه حدود {formatToman(installmentPreview.monthlyPayment, numeralMode)} تومان
                     </p>
                   </div>
-                  <ArrowLeft className="w-4 h-4 text-[#576071] shrink-0" strokeWidth={1.5} />
+                  <ArrowLeft className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] shrink-0" strokeWidth={1.5} />
                 </a>
               </>
             ) : (
               <div className="space-y-4">
-                <p className="text-sm font-semibold text-[#11161E]">این کالا فعلاً ناموجود است</p>
-                <p className="text-xs text-[#4A5464] leading-6">
+                <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">این کالا فعلاً ناموجود است</p>
+                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
                   به محض شارژ مجدد انبار، از طریق ایمیل و اعلان حساب کاربری به شما اطلاع‌رسانی می‌کنیم.
                 </p>
                 {!user && !isAlerted && (
                   <div className="space-y-1.5">
                     <label
                       htmlFor="stock-alert-email-input"
-                      className="text-[11px] font-medium text-[#11161E] block"
+                      className="text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] block"
                     >
                       ایمیل برای دریافت هشدار موجودی
                     </label>
@@ -1345,7 +1353,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       value={guestAlertEmail}
                       onChange={(e) => setGuestAlertEmail(e.target.value)}
                       placeholder="name@example.com"
-                      className="w-full h-10 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
                     />
                   </div>
                 )}
@@ -1355,7 +1363,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   onClick={handleStockAlertClick}
                   className={`w-full h-11 rounded-lg text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors ${
                     isAlerted
-                      ? 'bg-[#13171F] text-white'
+                      ? 'bg-[#13171F] dark:bg-[#253042] text-white'
                       : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
                   }`}
                 >
@@ -1374,10 +1382,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
         <section className="below-fold-auto space-y-4" data-testid="pdp-complementary-products">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div className="space-y-1">
-              <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">
+              <h2 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                 محصولات مکمل و لوازم جانبی پیشنهادی
               </h2>
-              <p className="text-xs text-[#576071]">
+              <p className="text-xs text-[#576071] dark:text-[#8E99AA]">
                 اقلام سازگار و کاربردی برای تکمیل استفاده از {product.nameFa}
               </p>
             </div>
@@ -1399,6 +1407,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   acc={acc}
                   categoryLabel={catName}
                   cartQty={accCartItem?.qty ?? 0}
+                  numeralMode={numeralMode}
                   buildHref={buildHref}
                   handleLinkClick={handleLinkClick}
                   onAdd={() => addToCart(acc)}
@@ -1421,38 +1430,74 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       )}
 
       {/* Detailed Tabs */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-[#E4E8EE] px-5 pt-4 overflow-x-auto">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
+        <div
+          role="tablist"
+          aria-label="بخش‌های اطلاعات محصول"
+          className="flex items-center gap-2 border-b border-[#E4E8EE] dark:border-[#242E3E] px-4 sm:px-5 pt-3 sm:pt-4 overflow-x-auto no-scrollbar"
+        >
           {(
             [
               { id: 'specs', label: 'مشخصات فنی تخصصی' },
               { id: 'review', label: 'بررسی تخصصی کارشناسی' },
-              { id: 'comments', label: `نظرات خریداران (${toPersianDigits(reviews.length)})` },
-              { id: 'qa', label: `پرسش و پاسخ (${toPersianDigits(questions.length)})` },
+              { id: 'comments', label: `نظرات خریداران (${formatDigits(reviews.length, numeralMode)})` },
+              { id: 'qa', label: `پرسش و پاسخ (${formatDigits(questions.length, numeralMode)})` },
             ] as const
-          ).map((tab) => (
+          ).map((tab, idx, arr) => (
             <button
               key={tab.id}
+              id={`pdp-tab-btn-${tab.id}`}
               type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={`pdp-tabpanel-${tab.id}`}
               data-testid={`pdp-tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={`relative px-4 py-3 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  const next = arr[(idx + 1) % arr.length];
+                  setActiveTab(next.id);
+                  document.getElementById(`pdp-tab-btn-${next.id}`)?.focus();
+                } else if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  const prev = arr[(idx - 1 + arr.length) % arr.length];
+                  setActiveTab(prev.id);
+                  document.getElementById(`pdp-tab-btn-${prev.id}`)?.focus();
+                } else if (e.key === 'Home') {
+                  e.preventDefault();
+                  setActiveTab(arr[0].id);
+                  document.getElementById(`pdp-tab-btn-${arr[0].id}`)?.focus();
+                } else if (e.key === 'End') {
+                  e.preventDefault();
+                  const last = arr[arr.length - 1];
+                  setActiveTab(last.id);
+                  document.getElementById(`pdp-tab-btn-${last.id}`)?.focus();
+                }
+              }}
+              className={`relative min-h-[44px] px-4 py-3 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                 activeTab === tab.id
-                  ? 'text-[#1453D6]'
-                  : 'text-[#4A5464] hover:text-[#11161E]'
+                  ? 'text-[#1453D6] dark:text-[#93B4F5]'
+                  : 'text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
               }`}
             >
               <span>{tab.label}</span>
               {activeTab === tab.id && (
-                <span className="absolute bottom-0 right-0 left-0 h-[2px] bg-[#1453D6]" />
+                <span className="absolute bottom-0 right-0 left-0 h-[2px] bg-[#1453D6] dark:bg-[#93B4F5]" />
               )}
             </button>
           ))}
         </div>
 
-        <div className="p-6 sm:p-8">
+        <div className="p-5 sm:p-8">
           {activeTab === 'specs' && (
-            <div key="tab-specs" className="ui-enter space-y-6">
+            <div
+              key="tab-specs"
+              id="pdp-tabpanel-specs"
+              role="tabpanel"
+              aria-labelledby="pdp-tab-btn-specs"
+              className="ui-enter space-y-6"
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
                 {[
                   { k: 'نمایشگر و پنل', v: `${product.specs.display} — ${product.specs.displayDetails}` },
@@ -1464,28 +1509,28 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 ].map((row) => (
                   <div
                     key={row.k}
-                    className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
-                    <span className="font-medium text-[#4A5464]">{row.k}</span>
-                    <span className="font-semibold text-[#11161E]">{row.v}</span>
+                    <span className="font-medium text-[#4A5464] dark:text-[#B4BECC]">{row.k}</span>
+                    <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">{row.v}</span>
                   </div>
                 ))}
               </div>
 
               {product.attributeValues && product.attributeValues.length > 0 && (
                 <div
-                  className="space-y-3 border-t border-[#E4E8EE] pt-5"
+                  className="space-y-3 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-5"
                   data-testid="pdp-structured-attributes"
                 >
-                  <h3 className="text-sm font-semibold text-[#11161E]">جدول ویژگی‌های فنی استاندارد</h3>
+                  <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">جدول ویژگی‌های فنی استاندارد</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
                     {product.attributeValues.map((attr) => (
                       <div
                         key={attr.attributeId || attr.code}
-                        className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
-                        <span className="font-medium text-[#4A5464]">{attr.nameFa}</span>
-                        <span className="font-semibold text-[#11161E] tabular-nums-fa">
+                        <span className="font-medium text-[#4A5464] dark:text-[#B4BECC]">{attr.nameFa}</span>
+                        <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
                           {attr.displayValue}
                         </span>
                       </div>
@@ -1495,16 +1540,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               )}
 
               {product.customSpecs && product.customSpecs.length > 0 && (
-                <div className="space-y-3 border-t border-[#E4E8EE] pt-5" data-testid="pdp-custom-specs">
-                  <h3 className="text-sm font-semibold text-[#11161E]">مشخصات ویژه و تخصصی محصول</h3>
+                <div className="space-y-3 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-5" data-testid="pdp-custom-specs">
+                  <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">مشخصات ویژه و تخصصی محصول</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
                     {product.customSpecs.map((spec, idx) => (
                       <div
                         key={`${spec.label}-${idx}`}
-                        className="p-4 rounded-xl bg-[#EEF3FC]/60 border border-[#D4E2FA] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        className="p-4 rounded-xl bg-[#EEF3FC]/60 dark:bg-[#1B2B4A]/60 border border-[#D4E2FA] dark:border-[#304A7A] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                       >
-                        <span className="font-medium text-[#1453D6]">{spec.label}</span>
-                        <span className="font-semibold text-[#11161E]">{spec.value}</span>
+                        <span className="font-medium text-[#1453D6] dark:text-[#93B4F5]">{spec.label}</span>
+                        <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">{spec.value}</span>
                       </div>
                     ))}
                   </div>
@@ -1516,12 +1561,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           {activeTab === 'review' && (
             <div
               key="tab-review"
+              id="pdp-tabpanel-review"
+              role="tabpanel"
+              aria-labelledby="pdp-tab-btn-review"
               data-testid="pdp-editorial-review"
-              className="ui-enter space-y-4 text-sm text-[#11161E] leading-8 max-w-3xl"
+              className="ui-enter space-y-4 text-sm text-[#11161E] dark:text-[#F0F4F8] leading-8 max-w-3xl"
             >
               <h3 className="text-base font-semibold">تحلیل تیم فنی فروشگاه موبایل امیر</h3>
               {product.editorialReview && product.editorialReview.trim() ? (
-                <div className="space-y-3 text-[#4A5464]">
+                <div className="space-y-3 text-[#4A5464] dark:text-[#B4BECC]">
                   {product.editorialReview
                     .trim()
                     .split(/\n+/)
@@ -1530,12 +1578,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     ))}
                 </div>
               ) : (
-                <p className="text-[#4A5464]">
-                  محصول <span className="font-semibold text-[#11161E]">{product.nameFa}</span> یکی از ارزشمندترین گزینه‌های رده خود در بازار ایران است. واحد کنترل کیفیت ۱۸ مرحله‌ای امیر پیش از پلمپ و ارسال نهایی، اصالت پارت‌نامبر، سلامت بسته‌بندی و وضعیت استعلام در سامانه همتا را تایید می‌کند.
+                <p className="text-[#4A5464] dark:text-[#B4BECC]">
+                  محصول <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">{product.nameFa}</span> یکی از ارزشمندترین گزینه‌های رده خود در بازار ایران است. واحد کنترل کیفیت ۱۸ مرحله‌ای امیر پیش از پلمپ و ارسال نهایی، اصالت پارت‌نامبر، سلامت بسته‌بندی و وضعیت استعلام در سامانه همتا را تایید می‌کند.
                 </p>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] space-y-1">
+                <div className="p-4 rounded-xl bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] space-y-1">
                   <p className="font-semibold text-xs">خلاصه مشخصات سخت‌افزاری {product.brand}</p>
                   <p className="text-xs leading-6">
                     {[
@@ -1548,9 +1596,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       .join(' · ')}
                   </p>
                 </div>
-                <div className="p-4 rounded-xl bg-[#F1F3F6] border border-[#E4E8EE] text-[#11161E] space-y-1">
+                <div className="p-4 rounded-xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] space-y-1">
                   <p className="font-semibold text-xs">اصالت، گارانتی و رجیستری</p>
-                  <p className="text-xs leading-6 text-[#4A5464]">
+                  <p className="text-xs leading-6 text-[#4A5464] dark:text-[#B4BECC]">
                     ارائه با {baseWarranty}، پلمپ شرکتی و امکان استعلام قانونی شناسه در سامانه همتا هنگام تحویل.
                   </p>
                 </div>
@@ -1561,6 +1609,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           {activeTab === 'comments' && (
             <div
               key="tab-comments"
+              id="pdp-tabpanel-comments"
+              role="tabpanel"
+              aria-labelledby="pdp-tab-btn-comments"
               className="ui-enter grid grid-cols-1 lg:grid-cols-12 gap-8"
             >
               <div className="lg:col-span-7 space-y-4">
@@ -1569,41 +1620,51 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     <ReviewCardSkeleton />
                     <ReviewCardSkeleton />
                   </div>
+                ) : reviews.length === 0 ? (
+                  <div className="p-6 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-center space-y-2">
+                    <Star className="w-7 h-7 text-[#576071] dark:text-[#8E99AA] mx-auto" strokeWidth={1.5} />
+                    <p className="text-xs sm:text-sm font-medium text-[#11161E] dark:text-[#F0F4F8]">
+                      هنوز دیدگاهی برای این محصول ثبت نشده است
+                    </p>
+                    <p className="text-xs text-[#576071] dark:text-[#8E99AA]">
+                      اولین خریداری باشید که تجربه استفاده خود را با دیگران به اشتراک می‌گذارد.
+                    </p>
+                  </div>
                 ) : (
                   reviews.map((rev) => (
                     <div
                       key={rev.id}
-                      className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-2"
+                      className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-semibold text-[#11161E]">{rev.author}</span>
+                          <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">{rev.author}</span>
                           {rev.authorUsername && (
                             <a
                               href={buildHref(`/u/${rev.authorUsername}`)}
                               onClick={(e) => handleLinkClick(e, `/u/${rev.authorUsername}`)}
                               dir="ltr"
                               data-testid="review-author-username"
-                              className="px-2 py-0.5 rounded-md bg-white border border-[#E4E8EE] hover:border-[#1453D6] text-[#1453D6] font-mono text-[11px] font-medium transition-colors"
+                              className="px-2 py-0.5 rounded-md bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] text-[#1453D6] dark:text-[#93B4F5] font-mono text-[11px] font-medium transition-colors"
                             >
                               @{rev.authorUsername}
                             </a>
                           )}
                           {rev.verified && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ECFDF3] text-[#067647] text-[10px] font-medium">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ECFDF3] dark:bg-[#052E1C] text-[#067647] dark:text-[#6CE9A6] text-[10px] font-medium">
                               <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} />
                               خریدار تاییدشده
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-[#576071]">{rev.dateLabel}</span>
+                        <span className="text-[11px] text-[#576071] dark:text-[#8E99AA]">{rev.dateLabel}</span>
                       </div>
-                      <div className="flex items-center gap-0.5">
+                      <div className="flex items-center gap-0.5" aria-label={`امتیاز ${formatDigits(rev.rating, numeralMode)} از ۵`}>
                         {Array.from({ length: rev.rating }).map((_, idx) => (
-                          <Star key={idx} className="w-3.5 h-3.5 text-[#A84500] fill-[#A84500]" strokeWidth={1.5} />
+                          <Star key={idx} className="w-3.5 h-3.5 text-[#A84500] dark:text-[#FBBF24] fill-[#A84500] dark:fill-[#FBBF24]" strokeWidth={1.5} />
                         ))}
                       </div>
-                      <p className="text-xs text-[#11161E] leading-6">{rev.comment}</p>
+                      <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6">{rev.comment}</p>
                     </div>
                   ))
                 )}
@@ -1611,21 +1672,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
               <form
                 onSubmit={handleSubmitReview}
-                className="lg:col-span-5 p-5 rounded-xl bg-[#F1F3F6] border border-[#E4E8EE] space-y-4 self-start"
+                className="lg:col-span-5 p-5 rounded-xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-4 self-start"
               >
-                <h3 className="text-sm font-semibold text-[#11161E]">ثبت دیدگاه جدید</h3>
+                <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">ثبت دیدگاه جدید</h3>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#11161E] block">نام شما</label>
+                  <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">نام شما</label>
                   <input
                     type="text"
                     value={reviewAuthor}
                     onChange={(e) => setReviewAuthor(e.target.value)}
                     placeholder="مثال: علی حسینی"
-                    className="w-full h-10 px-3 rounded-lg bg-white text-xs text-[#11161E] border border-[#E4E8EE] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3 rounded-lg bg-white dark:bg-[#141A24] text-xs text-[#11161E] dark:text-[#F0F4F8] border border-[#E4E8EE] dark:border-[#242E3E] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
                 {user?.username && (
-                  <label className="flex items-center gap-2 text-xs text-[#11161E] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#11161E] dark:text-[#F0F4F8] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={useReviewUsername}
@@ -1634,7 +1695,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     />
                     <span>
                       نمایش نام کاربری{' '}
-                      <span dir="ltr" className="font-mono font-medium text-[#1453D6]">
+                      <span dir="ltr" className="font-mono font-medium text-[#1453D6] dark:text-[#93B4F5]">
                         @{user.username}
                       </span>{' '}
                       در کنار دیدگاه
@@ -1642,12 +1703,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   </label>
                 )}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#11161E] block">امتیاز شما</label>
+                  <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">امتیاز شما</label>
                   <select
                     value={reviewRating}
                     onChange={(e) => setReviewRating(Number(e.target.value))}
                     data-testid="review-rating-select"
-                    className="w-full h-10 px-3 rounded-lg bg-white text-xs text-[#11161E] border border-[#E4E8EE] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3 rounded-lg bg-white dark:bg-[#141A24] text-xs text-[#11161E] dark:text-[#F0F4F8] border border-[#E4E8EE] dark:border-[#242E3E] focus:outline-none focus:border-[#1453D6]"
                   >
                     <option value={5}>۵ ستاره — عالی</option>
                     <option value={4}>۴ ستاره — خوب</option>
@@ -1657,19 +1718,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   </select>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#11161E] block">متن دیدگاه</label>
+                  <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">متن دیدگاه</label>
                   <textarea
                     rows={3}
                     value={reviewText}
                     onChange={(e) => setReviewText(e.target.value)}
                     placeholder="تجربه کاربری یا نظر خود درباره کیفیت و ارسال"
-                    className="w-full p-3 rounded-lg bg-white text-xs text-[#11161E] border border-[#E4E8EE] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full p-3 rounded-lg bg-white dark:bg-[#141A24] text-xs text-[#11161E] dark:text-[#F0F4F8] border border-[#E4E8EE] dark:border-[#242E3E] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={submittingReview}
-                  className="w-full h-10 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                  className="w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
                 >
                   {submittingReview ? 'در حال ثبت دیدگاه...' : 'ارسال دیدگاه'}
                 </button>
@@ -1679,6 +1740,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           {activeTab === 'qa' && (
             <div
               key="tab-qa"
+              id="pdp-tabpanel-qa"
+              role="tabpanel"
+              aria-labelledby="pdp-tab-btn-qa"
               className="ui-enter grid grid-cols-1 lg:grid-cols-12 gap-8"
               data-testid="pdp-qa-panel"
             >
@@ -1688,12 +1752,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     <ReviewCardSkeleton />
                   </div>
                 ) : questions.length === 0 ? (
-                  <div className="p-6 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] text-center space-y-2">
-                    <MessageSquareMore className="w-7 h-7 text-[#576071] mx-auto" strokeWidth={1.5} />
-                    <p className="text-xs sm:text-sm font-medium text-[#11161E]">
+                  <div className="p-6 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-center space-y-2">
+                    <MessageSquareMore className="w-7 h-7 text-[#576071] dark:text-[#8E99AA] mx-auto" strokeWidth={1.5} />
+                    <p className="text-xs sm:text-sm font-medium text-[#11161E] dark:text-[#F0F4F8]">
                       هنوز پرسشی برای این محصول ثبت نشده است.
                     </p>
-                    <p className="text-xs text-[#576071]">
+                    <p className="text-xs text-[#576071] dark:text-[#8E99AA]">
                       سوال فنی یا ابهام خود درباره رجیستری، پارت‌نامبر یا گارانتی را بپرسید تا کارشناسان پاسخ دهند.
                     </p>
                   </div>
@@ -1702,24 +1766,24 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     <div
                       key={q.id}
                       data-testid="pdp-qa-item"
-                      className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-3"
+                      className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-3"
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#576071]">
-                        <span className="font-semibold text-[#11161E]">{q.authorName}</span>
-                        <span className="tabular-nums-fa">{formatPersianDate(q.createdAt)}</span>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#576071] dark:text-[#8E99AA]">
+                        <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">{q.authorName}</span>
+                        <span className="tabular-nums-fa">{formatPersianDate(q.createdAt, numeralMode)}</span>
                       </div>
-                      <p className="text-xs sm:text-sm font-medium text-[#11161E] leading-6">
+                      <p className="text-xs sm:text-sm font-medium text-[#11161E] dark:text-[#F0F4F8] leading-6">
                         پرسش: {q.question}
                       </p>
                       {q.answer ? (
-                        <div className="p-3 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] space-y-1">
-                          <p className="text-[11px] font-semibold text-[#067647]">
+                        <div className="p-3 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] space-y-1">
+                          <p className="text-[11px] font-semibold text-[#067647] dark:text-[#6CE9A6]">
                             پاسخ کارشناس فروشگاه موبایل امیر
                           </p>
-                          <p className="text-xs text-[#11161E] leading-6">{q.answer}</p>
+                          <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6">{q.answer}</p>
                         </div>
                       ) : (
-                        <p className="text-[11px] text-[#576071]">در انتظار پاسخ کارشناسان فروشگاه</p>
+                        <p className="text-[11px] text-[#576071] dark:text-[#8E99AA]">در انتظار پاسخ کارشناسان فروشگاه</p>
                       )}
                     </div>
                   ))
@@ -1729,44 +1793,44 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               <form
                 onSubmit={handleSubmitQuestion}
                 data-testid="pdp-qa-form"
-                className="lg:col-span-5 p-5 rounded-xl bg-[#F1F3F6] border border-[#E4E8EE] space-y-4 self-start"
+                className="lg:col-span-5 p-5 rounded-xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-4 self-start"
               >
-                <h3 className="text-sm font-semibold text-[#11161E]">ثبت پرسش جدید درباره کالا</h3>
+                <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">ثبت پرسش جدید درباره کالا</h3>
                 {questionSubmittedNotice && (
                   <p
                     data-testid="pdp-qa-pending-notice"
-                    className="p-3 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] text-xs font-medium leading-5"
+                    className="p-3 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] text-xs font-medium leading-5"
                   >
                     {questionSubmittedNotice}
                   </p>
                 )}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#11161E] block">نام شما</label>
+                  <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">نام شما</label>
                   <input
                     type="text"
                     data-testid="pdp-qa-author-input"
                     value={questionAuthor}
                     onChange={(e) => setQuestionAuthor(e.target.value)}
                     placeholder="مثال: سارا کریمی"
-                    className="w-full h-10 px-3 rounded-lg bg-white text-xs text-[#11161E] border border-[#E4E8EE] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3 rounded-lg bg-white dark:bg-[#141A24] text-xs text-[#11161E] dark:text-[#F0F4F8] border border-[#E4E8EE] dark:border-[#242E3E] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#11161E] block">متن پرسش</label>
+                  <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">متن پرسش</label>
                   <textarea
                     rows={3}
                     data-testid="pdp-qa-question-input"
                     value={questionText}
                     onChange={(e) => setQuestionText(e.target.value)}
                     placeholder="سوال خود درباره پارت‌نامبر، گارانتی، رجیستری یا لوازم جعبه را بنویسید..."
-                    className="w-full p-3 rounded-lg bg-white text-xs text-[#11161E] border border-[#E4E8EE] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full p-3 rounded-lg bg-white dark:bg-[#141A24] text-xs text-[#11161E] dark:text-[#F0F4F8] border border-[#E4E8EE] dark:border-[#242E3E] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
                 <button
                   type="submit"
                   data-testid="pdp-qa-submit-btn"
                   disabled={submittingQuestion}
-                  className="w-full h-10 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                  className="w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs font-semibold transition-colors"
                 >
                   {submittingQuestion ? 'در حال ثبت پرسش...' : 'ارسال پرسش'}
                 </button>
@@ -1779,7 +1843,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       {/* Similar Products */}
       {similarProducts.length > 0 && (
         <section className="space-y-4" data-testid="pdp-similar-products">
-          <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">محصولات مشابه</h2>
+          <h2 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">محصولات مشابه</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
             {similarProducts.map((item) => (
               <ProductCard key={item.id} product={item} compact />
@@ -1791,7 +1855,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       {/* Recently Viewed Products */}
       {recentOtherProducts.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-lg sm:text-xl font-semibold text-[#11161E]">محصولات اخیراً مشاهده‌شده</h2>
+          <h2 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">محصولات اخیراً مشاهده‌شده</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
             {recentOtherProducts.map((item) => (
               <ProductCard key={item.id} product={item} compact />
@@ -1799,6 +1863,135 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           </div>
         </section>
       )}
+
+      {/* Sticky Mobile Purchase Bar (replaces MobileBottomNav on PDP within 15% cap) */}
+      <div
+        data-testid="pdp-sticky-mobile-bar"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 no-print bg-white/95 dark:bg-[#141A24]/95 backdrop-blur-md border-t border-[#E4E8EE] dark:border-[#242E3E] shadow-[0_-4px_20px_rgba(15,23,42,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]"
+      >
+        <div className="flex items-center justify-between gap-2.5">
+          {liveStockChecking ? (
+            <>
+              <div className="flex-1 h-11 rounded-lg skeleton-shimmer" aria-hidden="true" />
+              <div className="w-24 h-11 rounded-lg skeleton-shimmer" aria-hidden="true" />
+            </>
+          ) : matchingCartItem ? (
+            <>
+              <div className="flex items-center gap-1.5 bg-[#F1F3F6] dark:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] rounded-xl p-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={matchingCartItem.qty >= maxCartStock}
+                  onClick={() => updateCartQty(matchingCartItem.key, 1)}
+                  aria-label="افزایش تعداد در سبد"
+                  className="btn-tap w-9 h-9 rounded-lg bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center disabled:opacity-45"
+                >
+                  <Plus className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+                <span className="min-w-[28px] text-center text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                  {formatDigits(matchingCartItem.qty, numeralMode)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    matchingCartItem.qty <= 1
+                      ? removeCartItem(matchingCartItem.key)
+                      : updateCartQty(matchingCartItem.key, -1)
+                  }
+                  aria-label={matchingCartItem.qty <= 1 ? 'حذف از سبد' : 'کاهش تعداد در سبد'}
+                  className="btn-tap w-9 h-9 rounded-lg bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center"
+                >
+                  {matchingCartItem.qty <= 1 ? (
+                    <Trash2 className="w-4 h-4 text-[#B42318] dark:text-[#FDA29B]" strokeWidth={1.75} />
+                  ) : (
+                    <Minus className="w-4 h-4" strokeWidth={1.75} />
+                  )}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                data-testid="pdp-sticky-view-cart"
+                onClick={() => setCartDrawerOpen(true)}
+                className="btn-tap flex-1 min-h-[44px] px-3 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold flex items-center justify-between gap-2"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                  <span>مشاهده سبد</span>
+                </span>
+                <span className="tabular-nums-fa text-[11px] font-medium">
+                  {formatToman(effectiveUnitPrice * matchingCartItem.qty, numeralMode)} تومان
+                </span>
+              </button>
+            </>
+          ) : effectiveInStock ? (
+            <>
+              <button
+                type="button"
+                data-testid="pdp-sticky-add-to-cart"
+                onClick={() => handleAddToCart(false)}
+                className={`btn-tap flex-1 min-h-[44px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors ${
+                  recentlyAdded
+                    ? 'bg-[#067647] text-white'
+                    : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
+                }`}
+              >
+                {recentlyAdded ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0" strokeWidth={2} />
+                    <span>به سبد اضافه شد</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    <span>افزودن به سبد خرید</span>
+                  </>
+                )}
+              </button>
+
+              <div className="text-left shrink-0">
+                {effectiveOriginalPrice > effectiveUnitPrice && (
+                  <p className="text-[10px] text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa leading-tight">
+                    <span className="sr-only">قیمت قبل: </span>
+                    {formatToman(effectiveOriginalPrice, numeralMode)}
+                  </p>
+                )}
+                <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa leading-tight">
+                  {formatToman(effectiveUnitPrice, numeralMode)}{' '}
+                  <span className="text-[10px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                data-testid="pdp-sticky-stock-alert"
+                onClick={() => {
+                  if (!user && !isAlerted && !guestAlertEmail.trim()) {
+                    const inputEl = document.getElementById('stock-alert-email-input');
+                    inputEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    window.setTimeout(() => inputEl?.focus(), 300);
+                    showToast('لطفاً ایمیل خود را برای اطلاع‌رسانی موجودی وارد کنید.', 'info');
+                    return;
+                  }
+                  void handleStockAlertClick();
+                }}
+                className={`btn-tap flex-1 min-h-[44px] px-4 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 ${
+                  isAlerted
+                    ? 'bg-[#13171F] dark:bg-[#253042] text-white'
+                    : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
+                }`}
+              >
+                <Bell className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span>{isAlerted ? 'اطلاع‌رسانی فعال شد' : 'موجود شد خبرم کن'}</span>
+              </button>
+              <span className="text-xs font-medium text-[#576071] dark:text-[#8E99AA] shrink-0">
+                فعلاً ناموجود
+              </span>
+            </>
+          )}
+        </div>
+      </div>
 
       {/* Fullscreen Lightbox Modal */}
       {lightboxOpen && (
@@ -1811,15 +2004,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
           className="ui-fade fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
         >
             <div
+              ref={lightboxRef}
+              tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-4xl bg-[#13171F] border border-white/10 rounded-2xl p-3.5 sm:p-5 space-y-3.5"
+              className="relative w-full max-w-4xl bg-[#13171F] border border-white/10 rounded-2xl p-3.5 sm:p-5 space-y-3.5 focus:outline-none"
             >
               <div className="flex items-center justify-between gap-3 text-white">
                 <p className="text-xs sm:text-sm font-semibold line-clamp-1">{product.nameFa}</p>
                 <div className="flex items-center gap-3 shrink-0">
                   {galleryImages.length > 1 && (
                     <span dir="ltr" className="text-xs text-white/75 tabular-nums-fa">
-                      {toPersianDigits(activeImageIndex + 1)} / {toPersianDigits(galleryImages.length)}
+                      {formatDigits(activeImageIndex + 1, numeralMode)} / {formatDigits(galleryImages.length, numeralMode)}
                     </span>
                   )}
                   <button
@@ -1827,7 +2022,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     data-testid="pdp-lightbox-close"
                     onClick={() => setLightboxOpen(false)}
                     aria-label="بستن بزرگ‌نمایی تصویر"
-                    className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                    className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
                   >
                     <X className="w-4 h-4" strokeWidth={1.75} />
                   </button>
@@ -1840,7 +2035,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               >
                 <SmartImage
                   src={currentGalleryImg}
-                  alt={`${product.nameFa} - تصویر بزرگ ${toPersianDigits(activeImageIndex + 1)}`}
+                  alt={`${product.nameFa} - تصویر بزرگ ${formatDigits(activeImageIndex + 1, numeralMode)}`}
                   loading="eager"
                   optimizeWidth={1200}
                   sizes="(max-width: 768px) 94vw, 860px"
@@ -1856,7 +2051,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                         setActiveImageIndex((i) => (i - 1 + galleryImages.length) % galleryImages.length)
                       }
                       aria-label="تصویر قبلی در گالری"
-                      className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white/95 hover:bg-white border border-[#DCE1E8] shadow-sm text-[#11161E] flex items-center justify-center transition-colors"
+                      className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg bg-white/95 hover:bg-white border border-[#DCE1E8] shadow-sm text-[#11161E] flex items-center justify-center transition-colors"
                     >
                       <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
                     </button>
@@ -1865,7 +2060,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       data-testid="pdp-lightbox-next"
                       onClick={() => setActiveImageIndex((i) => (i + 1) % galleryImages.length)}
                       aria-label="تصویر بعدی در گالری"
-                      className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-white/95 hover:bg-white border border-[#DCE1E8] shadow-sm text-[#11161E] flex items-center justify-center transition-colors"
+                      className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg bg-white/95 hover:bg-white border border-[#DCE1E8] shadow-sm text-[#11161E] flex items-center justify-center transition-colors"
                     >
                       <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
                     </button>
@@ -1883,7 +2078,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       key={`lightbox-thumb-${idx}`}
                       type="button"
                       onClick={() => setActiveImageIndex(idx)}
-                      aria-label={`انتخاب تصویر ${toPersianDigits(idx + 1)}`}
+                      aria-label={`انتخاب تصویر ${formatDigits(idx + 1, numeralMode)}`}
                       className={`w-14 h-14 rounded-lg overflow-hidden border shrink-0 bg-white transition-opacity ${
                         idx === activeImageIndex
                           ? 'border-[#1453D6] ring-2 ring-[#1453D6]'
@@ -1915,6 +2110,7 @@ const ComplementaryAccessoryCard: React.FC<{
   acc: Product;
   categoryLabel: string;
   cartQty: number;
+  numeralMode: 'fa' | 'en';
   buildHref: (to: string) => string;
   handleLinkClick: (e: React.MouseEvent<HTMLAnchorElement>, to: string) => void;
   onAdd: () => Promise<boolean> | boolean | void;
@@ -1924,6 +2120,7 @@ const ComplementaryAccessoryCard: React.FC<{
   acc,
   categoryLabel,
   cartQty,
+  numeralMode,
   buildHref,
   handleLinkClick,
   onAdd,
@@ -1936,13 +2133,13 @@ const ComplementaryAccessoryCard: React.FC<{
   return (
     <div
       data-testid="pdp-complementary-card"
-      className="card-lift bg-white rounded-xl border border-[#E4E8EE] hover:border-[#C5CEDB] hover:shadow-sm p-4 flex flex-col justify-between gap-3.5"
+      className="card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A4A63] hover:shadow-sm p-4 flex flex-col justify-between gap-3.5"
     >
       <div className="flex items-start gap-3">
         <a
           href={buildHref(`/product/${acc.slug}`)}
           onClick={(e) => handleLinkClick(e, `/product/${acc.slug}`)}
-          className="w-20 h-20 rounded-lg bg-white border border-[#E4E8EE] overflow-hidden shrink-0"
+          className="w-20 h-20 rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden shrink-0"
         >
           <SmartImage
             src={acc.image}
@@ -1956,50 +2153,51 @@ const ComplementaryAccessoryCard: React.FC<{
           />
         </a>
         <div className="flex-1 min-w-0 space-y-1">
-          <span className="inline-block text-[10px] font-medium text-[#576071]">
+          <span className="inline-block text-[10px] font-medium text-[#576071] dark:text-[#8E99AA]">
             {categoryLabel}
           </span>
           <a
             href={buildHref(`/product/${acc.slug}`)}
             onClick={(e) => handleLinkClick(e, `/product/${acc.slug}`)}
-            className="text-xs font-semibold text-[#11161E] hover:text-[#1453D6] line-clamp-2 text-right block leading-5"
+            className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] line-clamp-2 text-right block leading-5"
           >
             {acc.nameFa}
           </a>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-[#E4E8EE] pt-3">
+      <div className="flex items-center justify-between gap-2 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-3">
         <div className="min-w-0">
           {acc.originalPrice && acc.originalPrice > acc.price && (
-            <p className="text-[10px] text-[#576071] line-through tabular-nums-fa">
-              {formatToman(acc.originalPrice)}
+            <p className="text-[10px] text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa">
+              <span className="sr-only">قیمت قبل: </span>
+              {formatToman(acc.originalPrice, numeralMode)}
             </p>
           )}
-          <p className="text-xs font-semibold text-[#11161E] tabular-nums-fa">
-            {formatToman(acc.price)} <span className="text-[10px] font-normal text-[#4A5464]">تومان</span>
+          <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+            {formatToman(acc.price, numeralMode)} <span className="text-[10px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
           </p>
         </div>
 
         {cartQty > 0 && onDecrement ? (
-          <div className="inline-flex items-center gap-1.5 bg-[#F1F3F6] border border-[#DCE1E8] rounded-lg p-1 shrink-0">
+          <div className="inline-flex items-center gap-1.5 bg-[#F1F3F6] dark:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] rounded-lg p-1 shrink-0">
             <button
               type="button"
               onClick={onIncrement}
               disabled={cartQty >= maxAccStock}
               aria-label={`افزایش ${acc.nameFa}`}
-              className="w-6 h-6 rounded-md bg-white text-[#11161E] hover:text-[#1453D6] flex items-center justify-center disabled:opacity-45"
+              className="w-7 h-7 rounded-md bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] flex items-center justify-center disabled:opacity-45"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
-            <span className="min-w-[18px] text-center text-xs font-semibold text-[#11161E] tabular-nums-fa">
-              {toPersianDigits(cartQty)}
+            <span className="min-w-[18px] text-center text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+              {formatDigits(cartQty, numeralMode)}
             </span>
             <button
               type="button"
               onClick={onDecrement}
               aria-label={`کاهش ${acc.nameFa}`}
-              className="w-6 h-6 rounded-md bg-white text-[#11161E] hover:text-[#B42318] flex items-center justify-center"
+              className="w-7 h-7 rounded-md bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] hover:text-[#B42318] flex items-center justify-center"
             >
               {cartQty <= 1 ? (
                 <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -2018,10 +2216,10 @@ const ComplementaryAccessoryCard: React.FC<{
                 triggerAdded();
               }
             }}
-            className={`btn-tap h-8 px-3 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
+            className={`btn-tap min-h-[36px] px-3 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
               recentlyAdded
-                ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
-                : 'bg-[#EEF3FC] hover:bg-[#1453D6] text-[#1453D6] hover:text-white'
+                ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
+                : 'bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#1453D6] text-[#1453D6] dark:text-[#93B4F5] hover:text-white'
             }`}
           >
             {recentlyAdded ? (

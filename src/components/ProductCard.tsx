@@ -2,7 +2,7 @@ import React from 'react';
 import { Bell, Check, Heart, Plus, Scale, ShoppingBag, Star } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { Product } from '../types/store';
-import { formatToman, toPersianDigits } from '../utils/storeLogic';
+import { formatDigits, formatToman } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 import { SmartImage } from './SmartImage';
 
@@ -30,6 +30,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     toggleCompare,
     stockAlerts,
     toggleStockAlert,
+    numeralMode,
   } = useStore();
 
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1900);
@@ -49,13 +50,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       ? {
           label: 'در سبد شما',
           fullLabel: 'رزرو در سبد شما',
-          style: 'bg-[#ECFDF3] text-[#067647] border border-[#ABEFC6]',
+          style: 'bg-[#ECFDF3] dark:bg-[#052E1C] text-[#067647] dark:text-[#6CE9A6] border border-[#ABEFC6] dark:border-[#0B5E39]',
         }
-      : { label: 'ناموجود', style: 'bg-[#13171F] text-white border border-[#13171F]' }
+      : { label: 'ناموجود', style: 'bg-[#13171F] dark:bg-[#242E3E] text-white border border-[#13171F] dark:border-[#344256]' }
     : product.discountPercent && product.discountPercent > 0
     ? {
-        label: `${toPersianDigits(product.discountPercent)}٪`,
-        fullLabel: `${toPersianDigits(product.discountPercent)}٪ تخفیف`,
+        label: `${formatDigits(product.discountPercent, numeralMode)}٪`,
+        fullLabel: `${formatDigits(product.discountPercent, numeralMode)}٪ تخفیف`,
         style: 'bg-[#D92D20] text-white border border-[#D92D20]',
       }
     : null;
@@ -73,20 +74,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <article
       data-testid={`product-card-${product.slug}`}
-      className={`group card-lift bg-white rounded-xl border border-[#E4E8EE] hover:border-[#C5CEDB] hover:shadow-md flex ${
+      className={`group card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:shadow-md flex ${
         isListMobile ? 'flex-row sm:flex-col' : 'flex-col'
       } overflow-hidden ${className}`}
     >
       {/* Studio neutral image stage */}
       <div
         className={`relative overflow-hidden ${
-          isDigikalaStatic ? 'bg-white' : 'bg-[#F3F5F8]'
+          isDigikalaStatic ? 'bg-white' : 'bg-[#F3F5F8] dark:bg-[#10151E]'
         } ${
           isListMobile
-            ? 'w-[120px] sm:w-full shrink-0 p-2.5 sm:p-4 aspect-square sm:aspect-[4/3] border-l sm:border-l-0 sm:border-b border-[#E4E8EE]/70'
+            ? 'w-[120px] sm:w-full shrink-0 p-2.5 sm:p-4 aspect-square sm:aspect-[4/3] border-l sm:border-l-0 sm:border-b border-[#E4E8EE]/70 dark:border-[#242E3E]'
             : compact
-            ? 'p-2.5 sm:p-4 aspect-square sm:aspect-[4/3]'
-            : 'p-3 sm:p-4 aspect-square sm:aspect-[4/3]'
+            ? 'p-2.5 sm:p-4 aspect-square sm:aspect-[4/3] dark:border-b dark:border-[#242E3E]'
+            : 'p-3 sm:p-4 aspect-square sm:aspect-[4/3] dark:border-b dark:border-[#242E3E]'
         }`}
       >
         <a
@@ -106,6 +107,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             }
             width={360}
             height={270}
+            containerClassName={isDigikalaStatic ? 'w-full h-full bg-white' : undefined}
             className={`w-full h-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] ${
               isDigikalaStatic ? 'object-contain p-1' : 'object-cover'
             }`}
@@ -124,23 +126,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div
           className={`absolute ${
             isListMobile ? 'bottom-2 left-2 sm:bottom-auto sm:top-3 sm:left-3 flex-row sm:flex-col' : 'top-2 left-2 sm:top-3 sm:left-3 flex-col'
-          } flex gap-1 sm:gap-1.5`}
+          } flex gap-1.5`}
         >
           <button
             type="button"
             onClick={() => toggleWishlist(product.id)}
+            aria-pressed={isWishlisted}
             aria-label={isWishlisted ? 'حذف از علاقه‌مندی' : 'افزودن به علاقه‌مندی'}
-            className={`btn-tap w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
+            className={`btn-tap w-9 h-9 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
               isWishlisted
-                ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
-                : 'bg-white/95 border-[#E4E8EE] text-[#4A5464] hover:text-[#B42318]'
+                ? 'bg-[#FEF3F2] dark:bg-[#2F1517] border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B]'
+                : 'bg-white/95 dark:bg-[#141A24]/95 border-[#E4E8EE] dark:border-[#2A3548] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#B42318] dark:hover:text-[#FDA29B]'
             }`}
           >
             <span
               key={isWishlisted ? 'liked' : 'unliked'}
               className={`inline-flex items-center justify-center ${isWishlisted ? 'heart-pop' : ''}`}
             >
-              <Heart className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.5} />
+              <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={1.5} />
             </span>
           </button>
 
@@ -148,15 +151,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             data-testid={`compare-toggle-${product.slug}`}
             onClick={() => toggleCompare(product.id)}
+            aria-pressed={isCompared}
             aria-label={isCompared ? 'حذف از مقایسه' : 'افزودن به مقایسه'}
             title={isCompared ? 'در لیست مقایسه' : 'مقایسه محصول'}
-            className={`btn-tap w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
+            className={`btn-tap w-9 h-9 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
               isCompared
                 ? 'bg-[#1453D6] border-[#1453D6] text-white'
-                : 'bg-white/95 border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6]'
+                : 'bg-white/95 dark:bg-[#141A24]/95 border-[#E4E8EE] dark:border-[#2A3548] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5]'
             }`}
           >
-            <Scale className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
+            <Scale className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       </div>
@@ -171,19 +175,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             : 'p-3 sm:p-5 gap-1.5 sm:gap-2.5'
         }`}
       >
-        <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-[#576071]">
-          <span className="font-medium text-[#4A5464] truncate">{product.brand}</span>
-          <span className="inline-flex items-center gap-0.5 sm:gap-1 font-medium text-[#4A5464] tabular-nums-fa shrink-0">
-            <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#A84500] fill-[#A84500]" strokeWidth={1.5} />
-            {toPersianDigits(product.rating)}
-            <span className="hidden sm:inline">({toPersianDigits(product.reviewCount)})</span>
+        <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-[#576071] dark:text-[#8E99AA]">
+          <span className="font-medium text-[#4A5464] dark:text-[#B4BECC] truncate">{product.brand}</span>
+          <span className="inline-flex items-center gap-0.5 sm:gap-1 font-medium text-[#4A5464] dark:text-[#B4BECC] tabular-nums-fa shrink-0">
+            <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#A84500] dark:text-[#FBBF24] fill-[#A84500] dark:fill-[#FBBF24]" strokeWidth={1.5} aria-hidden="true" />
+            <span className="sr-only">امتیاز</span>
+            {formatDigits(product.rating, numeralMode)}
+            <span className="hidden sm:inline">({formatDigits(product.reviewCount, numeralMode)})</span>
           </span>
         </div>
 
         <a
           href={productHref}
           onClick={(e) => handleLinkClick(e, productPath)}
-          className={`text-right font-semibold text-[#11161E] hover:text-[#1453D6] transition-colors line-clamp-2 ${
+          className={`text-right font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors line-clamp-2 ${
             isListMobile
               ? 'text-[13px] sm:text-sm leading-5 sm:leading-6 min-h-[40px] sm:min-h-[48px]'
               : 'text-xs sm:text-sm leading-5 sm:leading-6 min-h-[40px] sm:min-h-[48px]'
@@ -193,7 +198,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </a>
 
         <div
-          className={`flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#576071] ${
+          className={`flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#576071] dark:text-[#8E99AA] ${
             !isListMobile && compact ? 'hidden sm:flex' : ''
           }`}
         >
@@ -201,15 +206,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {product.specs.storageDefault} · {product.specs.ram} رم · {product.colorLabel}
           </span>
           {product.inStock && product.stockCount <= 3 && (
-            <span className="text-[#A84500] font-medium shrink-0 tabular-nums-fa">
-              تنها {toPersianDigits(product.stockCount)} عدد
+            <span className="text-[#A84500] dark:text-[#FBBF24] font-medium shrink-0 tabular-nums-fa">
+              تنها {formatDigits(product.stockCount, numeralMode)} عدد
             </span>
           )}
         </div>
 
         {/* Price + Action */}
         <div
-          className={`mt-auto pt-2 sm:pt-3 border-t border-[#E4E8EE] flex ${
+          className={`mt-auto pt-2 sm:pt-3 border-t border-[#E4E8EE] dark:border-[#242E3E] flex ${
             isListMobile
               ? 'flex-row items-end justify-between gap-2'
               : 'flex-col sm:flex-row sm:items-end justify-between gap-2'
@@ -217,18 +222,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         >
           <div className="min-w-0">
             {product.originalPrice && product.originalPrice > product.price && product.inStock && (
-              <p className="text-[10px] sm:text-[11px] text-[#576071] line-through tabular-nums-fa">
-                {formatToman(product.originalPrice)} <span className="hidden sm:inline">تومان</span>
+              <p className="text-[10px] sm:text-[11px] text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa">
+                <span className="sr-only">قیمت قبل: </span>
+                {formatToman(product.originalPrice, numeralMode)} <span className="hidden sm:inline">تومان</span>
               </p>
             )}
-            <p className="text-[13px] sm:text-base font-semibold text-[#11161E] tabular-nums-fa whitespace-nowrap">
+            <p className="text-[13px] sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa whitespace-nowrap">
               {product.inStock || inCartQty > 0 ? (
                 <>
-                  {formatToman(product.price)}{' '}
-                  <span className="text-[10px] sm:text-[11px] font-normal text-[#4A5464]">تومان</span>
+                  {formatToman(product.price, numeralMode)}{' '}
+                  <span className="text-[10px] sm:text-[11px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
                 </>
               ) : (
-                <span className="text-[11px] sm:text-xs font-medium text-[#576071]">اتمام موجودی</span>
+                <span className="text-[11px] sm:text-xs font-medium text-[#576071] dark:text-[#8E99AA]">اتمام موجودی</span>
               )}
             </p>
           </div>
@@ -240,10 +246,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               data-added={recentlyAdded ? 'true' : undefined}
               className={`btn-tap ${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 sm:min-w-[78px] ${
+              } h-10 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 sm:min-w-[78px] ${
                 recentlyAdded
-                  ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
-                  : 'bg-[#F1F3F6] hover:bg-[#1453D6] text-[#11161E] hover:text-white'
+                  ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
+                  : 'bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#1453D6] dark:hover:bg-[#1453D6] text-[#11161E] dark:text-[#F0F4F8] hover:text-white'
               }`}
               aria-label={`افزودن ${product.nameFa} به سبد خرید`}
             >
@@ -254,7 +260,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1">
-                  <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline-block" strokeWidth={1.5} />
+                  <ShoppingBag className="w-4 h-4 hidden sm:inline-block" strokeWidth={1.5} />
                   <Plus className="w-3.5 h-3.5 sm:hidden" strokeWidth={2} />
                   <span className={isListMobile ? '' : 'hidden sm:inline'}>خرید</span>
                   {!isListMobile && <span className="sm:hidden">افزودن به سبد</span>}
@@ -267,24 +273,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               onClick={(e) => handleLinkClick(e, '/cart')}
               className={`${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] hover:bg-[#D1FADF] text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors shrink-0 tabular-nums-fa`}
+              } h-10 sm:h-9 px-3 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] hover:bg-[#D1FADF] dark:hover:bg-[#09422A] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 tabular-nums-fa`}
             >
               <Check className="w-3.5 h-3.5" strokeWidth={2} />
-              <span>در سبد ({toPersianDigits(inCartQty)})</span>
+              <span>در سبد ({formatDigits(inCartQty, numeralMode)})</span>
             </a>
           ) : (
             <button
               type="button"
               onClick={() => toggleStockAlert(product.id)}
+              aria-pressed={isAlerted}
               className={`btn-tap ${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 ${
+              } h-10 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
                 isAlerted
-                  ? 'bg-[#13171F] text-white'
-                  : 'bg-[#F1F3F6] hover:bg-[#EAECEF] text-[#4A5464]'
+                  ? 'bg-[#13171F] dark:bg-[#2563EB] text-white'
+                  : 'bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#4A5464] dark:text-[#B4BECC]'
               }`}
             >
-              <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
+              <Bell className="w-4 h-4" strokeWidth={1.5} />
               <span>{isAlerted ? 'اطلاع می‌دهیم' : 'خبرم کن'}</span>
             </button>
           )}

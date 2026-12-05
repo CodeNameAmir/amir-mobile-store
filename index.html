@@ -52,8 +52,27 @@
         rel="stylesheet"
       />
     </noscript>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('amir_theme_v1') || 'light';
+          var sysDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = pref === 'dark' || (pref === 'system' && sysDark);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#0D1117');
+          } else {
+            document.documentElement.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#F7F8FA] text-[#11161E] antialiased selection:bg-[#1453D6]/15 selection:text-[#1453D6]">
+  <body class="bg-[#F7F8FA] text-[#11161E] dark:bg-[#0D1117] dark:text-[#F0F4F8] antialiased selection:bg-[#1453D6]/15 selection:text-[#1453D6] dark:selection:bg-[#4D88FF]/25 dark:selection:text-[#93B4F5]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Layers, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Layers, ShieldCheck, Smartphone } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { ProductCard } from '../components/ProductCard';
 import { ProductCardSkeleton } from '../components/Skeleton';
+import { EmptyState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
 import type { SortOption } from '../types/store';
 import {
@@ -15,7 +16,7 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
-import { filterAndSortProducts, toPersianDigits } from '../utils/storeLogic';
+import { filterAndSortProducts, formatDigits } from '../utils/storeLogic';
 
 type BrandPageProps =
   | { mode: 'directory' }
@@ -40,6 +41,7 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
     productsLoading,
     buildHref,
     handleLinkClick,
+    numeralMode,
   } = useStore();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -184,23 +186,23 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
           ]}
         />
 
-        <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
               <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
               <span>تضمین اصالت برندهای معتبر جهانی</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E]">
+            <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               برندهای رسمی فروشگاه موبایل امیر
             </h1>
-            <p className="text-xs sm:text-sm text-[#4A5464] leading-7">
+            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
               مرور تخصصی گوشی‌های پرچمدار، تبلت، ساعت هوشمند و تجهیزات شارژ اصل بر اساس برند سازنده با رجیستری قانونی همتا و گارانتی ۱۸ ماهه.
             </p>
           </div>
           <a
             href={buildHref('/catalog')}
             onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors self-start md:self-center whitespace-nowrap"
+            className="min-h-[44px] px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors self-start md:self-center whitespace-nowrap"
           >
             <span>مشاهده همه کالاها</span>
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -217,7 +219,7 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
                 href={buildHref(`/brand/${encodeURIComponent(bSlug)}`)}
                 onClick={(e) => handleLinkClick(e, `/brand/${encodeURIComponent(bSlug)}`)}
                 data-testid={`brand-directory-card-${bSlug}`}
-                className="group card-lift bg-white rounded-2xl border border-[#E4E8EE] hover:border-[#1453D6] p-5 flex flex-col items-center text-center gap-3 transition-colors"
+                className="group card-lift bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] dark:hover:border-[#93B4F5] p-5 flex flex-col items-center text-center gap-3 transition-colors"
               >
                 <BrandLogo
                   brandName={brand.name}
@@ -225,12 +227,14 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
                   logoUrl={brand.logoUrl}
                 />
                 <div className="space-y-1 min-w-0 w-full">
-                  <h2 className="text-sm font-semibold text-[#11161E] group-hover:text-[#1453D6] truncate">
+                  <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] group-hover:text-[#1453D6] dark:group-hover:text-[#93B4F5] truncate transition-colors">
                     {brand.labelFa || brand.name}
                   </h2>
-                  <p className="text-xs font-mono text-[#576071] truncate">{brand.name}</p>
-                  <p className="text-[11px] text-[#4A5464] tabular-nums-fa">
-                    {count > 0 ? `${toPersianDigits(count)} محصول` : 'مشاهده کاتالوگ'}
+                  <p className="text-xs font-mono text-[#576071] dark:text-[#8E99AA] truncate">
+                    {brand.name}
+                  </p>
+                  <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                    {count > 0 ? `${formatDigits(count, numeralMode)} محصول` : 'مشاهده کاتالوگ'}
                   </p>
                 </div>
               </a>
@@ -251,20 +255,15 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
             { label: 'برند یافت نشد' },
           ]}
         />
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-8 sm:p-12 text-center space-y-4">
-          <h1 className="text-xl font-semibold text-[#11161E]">صفحه برند مورد نظر یافت نشد</h1>
-          <p className="text-xs sm:text-sm text-[#4A5464]">
-            می‌توانید فهرست کامل برندهای موجود در فروشگاه موبایل امیر را مشاهده کنید.
-          </p>
-          <a
-            href={buildHref('/brands')}
-            onClick={(e) => handleLinkClick(e, '/brands')}
-            className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-          >
-            <span>مشاهده همه برندها</span>
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-          </a>
-        </div>
+        <EmptyState
+          icon={<Smartphone className="w-7 h-7" strokeWidth={1.5} />}
+          title="صفحه برند مورد نظر یافت نشد"
+          description="می‌توانید فهرست کامل برندهای موجود در فروشگاه موبایل امیر را مشاهده کنید."
+          actionLabel="مشاهده همه برندها"
+          actionHref="/brands"
+          secondaryLabel="فروشگاه کالاها"
+          secondaryHref="/catalog"
+        />
       </div>
     );
   }
@@ -282,7 +281,7 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
       />
 
       {/* Brand Hero */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
           <BrandLogo
             brandName={currentBrand.name}
@@ -291,14 +290,14 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
           />
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E]">
+              <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                 خرید محصولات {brandLabel} ({currentBrand.name})
               </h1>
-              <span className="px-2.5 py-0.5 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium tabular-nums-fa">
-                {toPersianDigits(brandProducts.length)} کالا
+              <span className="px-2.5 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium tabular-nums">
+                {formatDigits(brandProducts.length, numeralMode)} کالا
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#4A5464] leading-7 max-w-3xl">
+            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7 max-w-3xl">
               {currentBrand.descriptionFa ||
                 `مشاهده و خرید جدیدترین محصولات اورجینال برند ${brandLabel} (${currentBrand.name}) با کد رجیستری رسمی همتا، ضمانت اصالت کالا و گارانتی ۱۸ ماهه معتبر.`}
             </p>
@@ -306,14 +305,14 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <label htmlFor="brand-sort-select" className="text-xs text-[#4A5464]">
+          <label htmlFor="brand-sort-select" className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
             مرتب‌سازی:
           </label>
           <select
             id="brand-sort-select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs font-medium text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+            className="h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
           >
             {BRAND_SORT_OPTIONS.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -326,18 +325,19 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
 
       {/* Category Filter Strip inside Brand */}
       {availableCategoriesForBrand.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[#4A5464] inline-flex items-center gap-1 ml-1">
-            <Layers className="w-4 h-4 text-[#576071]" strokeWidth={1.5} />
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="فیلتر دسته‌بندی برند">
+          <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] inline-flex items-center gap-1 ml-1">
+            <Layers className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
             دسته‌بندی:
           </span>
           <button
             type="button"
+            aria-pressed={selectedCategory === 'all'}
             onClick={() => setSelectedCategory('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+            className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               selectedCategory === 'all'
                 ? 'bg-[#1453D6] text-white'
-                : 'bg-white border border-[#E4E8EE] text-[#4A5464] hover:border-[#1453D6]'
+                : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#1453D6]'
             }`}
           >
             همه دسته‌ها
@@ -346,11 +346,12 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
             <button
               key={cat.id}
               type="button"
+              aria-pressed={selectedCategory === cat.slug}
               onClick={() => setSelectedCategory(cat.slug)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 selectedCategory === cat.slug
                   ? 'bg-[#1453D6] text-white'
-                  : 'bg-white border border-[#E4E8EE] text-[#4A5464] hover:border-[#1453D6]'
+                  : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#1453D6]'
               }`}
             >
               {cat.label}
@@ -367,19 +368,14 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
           ))}
         </div>
       ) : brandProducts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-10 text-center space-y-4">
-          <p className="text-sm font-medium text-[#11161E]">
-            در حال حاضر محصولی از برند {brandLabel} در این دسته‌بندی ثبت نشده است.
-          </p>
-          <a
-            href={buildHref('/catalog')}
-            onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-          >
-            <span>مشاهده کاتالوگ فروشگاه</span>
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-          </a>
-        </div>
+        <EmptyState
+          icon={<Smartphone className="w-7 h-7" strokeWidth={1.5} />}
+          title={`محصولی از برند ${brandLabel} در این دسته‌بندی یافت نشد`}
+          description="می‌توانید فیلتر دسته‌بندی را تغییر دهید یا تمام کالاهای فروشگاه را مرور کنید."
+          actionLabel="مشاهده کاتالوگ فروشگاه"
+          actionHref="/catalog"
+          onAction={selectedCategory !== 'all' ? () => setSelectedCategory('all') : undefined}
+        />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {brandProducts.map((item) => (
@@ -390,11 +386,11 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
 
       {/* Brand SEO Content Block */}
       {currentBrand.seoContentFa && (
-        <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-3">
-          <h2 className="text-base sm:text-lg font-semibold text-[#11161E]">
+        <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-3">
+          <h2 className="text-base sm:text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8]">
             راهنمای خرید و معرفی برند {brandLabel}
           </h2>
-          <p className="text-xs sm:text-sm text-[#4A5464] leading-8 whitespace-pre-line">
+          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-8 whitespace-pre-line">
             {currentBrand.seoContentFa}
           </p>
         </section>

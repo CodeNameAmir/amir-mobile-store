@@ -11,6 +11,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { Breadcrumb } from '../components/Breadcrumb';
+import { EmptyState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
 import {
   buildBreadcrumbJsonLd,
@@ -19,6 +20,7 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
+import { formatDigits } from '../utils/storeLogic';
 
 type FaqCategoryId = 'all' | 'shipping' | 'warranty' | 'payment' | 'returns';
 
@@ -90,7 +92,7 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 export const FaqPage: React.FC = () => {
-  const { buildHref, handleLinkClick } = useStore();
+  const { buildHref, handleLinkClick, numeralMode } = useStore();
   const [selectedCat, setSelectedCat] = useState<FaqCategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [openIds, setOpenIds] = useState<string[]>(['faq-1', 'faq-3']);
@@ -129,23 +131,23 @@ export const FaqPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 md:py-10 space-y-8">
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 sm:py-8 md:py-10 space-y-6 sm:space-y-8">
       <Breadcrumb
         items={[
           { label: 'فروشگاه موبایل امیر', href: '/' },
           { label: 'پرسش‌های متداول' },
         ]}
       />
-      <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
             <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
             <span>راهنمای جامع خریداران</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E]">
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
             پرسش‌های متداول فروشگاه موبایل امیر
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A5464] leading-7">
+          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
             پاسخ دقیق به پرتکرارترین سوالات درباره رجیستری همتا، شرایط گارانتی معتبر ۱۸ ماهه، خرید اقساطی، ارسال با تیپاکس و پست پیشتاز و رویه‌های بازگشت کالا.
           </p>
         </div>
@@ -156,30 +158,32 @@ export const FaqPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="جستجو در پرسش‌ها (مثلاً همتا، اکسپرس...)"
+            aria-label="جستجو در پرسش‌های متداول"
             data-testid="faq-search-input"
-            className="w-full h-11 pr-10 pl-3 rounded-xl bg-[#F1F3F6] border border-[#E4E8EE] text-xs text-[#11161E] placeholder:text-[#576071] focus:bg-white focus:border-[#1453D6] focus:outline-none transition-colors"
+            className="w-full h-11 pr-10 pl-3 rounded-xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:border-[#1453D6] focus:outline-none transition-colors"
           />
           <Search
-            className="w-4 h-4 text-[#576071] absolute right-3.5 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute right-3.5 top-1/2 -translate-y-1/2"
             strokeWidth={1.5}
           />
         </div>
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="دسته‌بندی پرسش‌ها">
         {FAQ_CATEGORIES.map((cat) => {
           const active = selectedCat === cat.id;
           return (
             <button
               key={cat.id}
               type="button"
+              aria-pressed={active}
               onClick={() => setSelectedCat(cat.id)}
               data-testid={`faq-cat-${cat.id}`}
-              className={`h-10 px-4 rounded-xl text-xs font-medium inline-flex items-center gap-2 border transition-colors ${
+              className={`min-h-[40px] px-4 rounded-xl text-xs font-medium inline-flex items-center gap-2 border transition-colors ${
                 active
                   ? 'bg-[#1453D6] border-[#1453D6] text-white'
-                  : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:border-[#1453D6] hover:text-[#11161E]'
+                  : 'bg-white dark:bg-[#141A24] border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#1453D6] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
               }`}
             >
               {cat.icon}
@@ -192,12 +196,18 @@ export const FaqPage: React.FC = () => {
       {/* FAQ Accordion List */}
       <div className="space-y-3">
         {filteredFaqs.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-[#E4E8EE] p-10 text-center space-y-3">
-            <p className="text-sm font-semibold text-[#11161E]">پرسشی با این عبارت یافت نشد</p>
-            <p className="text-xs text-[#4A5464]">
-              می‌توانید عبارت جستجو را تغییر دهید یا مستقیم از پشتیبانی تخصصی سوال بپرسید.
-            </p>
-          </div>
+          <EmptyState
+            icon={<HelpCircle className="w-7 h-7" strokeWidth={1.5} />}
+            title="پرسشی با این عبارت یافت نشد"
+            description="می‌توانید عبارت جستجو را تغییر دهید یا مستقیم از پشتیبانی تخصصی سوال بپرسید."
+            actionLabel="نمایش همه پرسش‌ها"
+            onAction={() => {
+              setSelectedCat('all');
+              setSearchQuery('');
+            }}
+            secondaryLabel="تماس با پشتیبانی"
+            secondaryHref="/contact"
+          />
         ) : (
           filteredFaqs.map((item) => {
             const isOpen = openIds.includes(item.id);
@@ -205,17 +215,20 @@ export const FaqPage: React.FC = () => {
               <div
                 key={item.id}
                 data-testid={`faq-item-${item.id}`}
-                className="bg-white rounded-2xl border border-[#E4E8EE] overflow-hidden"
+                className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
+                  aria-controls={`faq-panel-${item.id}`}
                   onClick={() => toggleItem(item.id)}
-                  className="w-full p-5 text-right flex items-center justify-between gap-4 hover:bg-[#F7F8FA]/80 transition-colors"
+                  className="w-full min-h-[56px] p-5 text-right flex items-center justify-between gap-4 hover:bg-[#F7F8FA]/80 dark:hover:bg-[#1C2432]/60 transition-colors"
                 >
-                  <span className="text-sm font-semibold text-[#11161E]">{item.question}</span>
+                  <span className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                    {formatDigits(item.question, numeralMode)}
+                  </span>
                   <span
-                    className={`shrink-0 text-[#576071] transition-transform duration-200 ${
+                    className={`shrink-0 text-[#576071] dark:text-[#8E99AA] transition-transform duration-200 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   >
@@ -223,9 +236,9 @@ export const FaqPage: React.FC = () => {
                   </span>
                 </button>
                 {isOpen && (
-                  <div className="ui-enter overflow-hidden">
-                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-[#4A5464] leading-7 border-t border-[#E4E8EE]/70">
-                      {item.answer}
+                  <div id={`faq-panel-${item.id}`} className="ui-enter overflow-hidden">
+                    <div className="px-5 pb-5 pt-3 text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7 border-t border-[#E4E8EE]/70 dark:border-[#242E3E]">
+                      {formatDigits(item.answer, numeralMode)}
                     </div>
                   </div>
                 )}
@@ -236,7 +249,7 @@ export const FaqPage: React.FC = () => {
       </div>
 
       {/* Bottom Support CTA */}
-      <div className="bg-[#13171F] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className="bg-[#13171F] dark:bg-[#141A24] dark:border dark:border-[#242E3E] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="space-y-1.5">
           <h2 className="text-base sm:text-lg font-semibold">پاسخ سوال خود را پیدا نکردید؟</h2>
           <p className="text-xs sm:text-sm text-white/75">
@@ -247,7 +260,7 @@ export const FaqPage: React.FC = () => {
           <a
             href={buildHref('/tracking')}
             onClick={(e) => handleLinkClick(e, '/tracking')}
-            className="h-10 px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors"
+            className="min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors"
           >
             <PackageSearch className="w-4 h-4" strokeWidth={1.5} />
             <span>پیگیری سفارش</span>
@@ -255,7 +268,7 @@ export const FaqPage: React.FC = () => {
           <a
             href={buildHref('/contact')}
             onClick={(e) => handleLinkClick(e, '/contact')}
-            className="h-10 px-5 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+            className="min-h-[44px] px-5 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
           >
             <Headphones className="w-4 h-4" strokeWidth={1.5} />
             <span>تماس و ثبت تیکت پشتیبانی</span>

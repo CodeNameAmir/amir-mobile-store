@@ -1,4 +1,5 @@
 import React from 'react';
+import { useStore } from '../context/StoreContext';
 import { formatToman } from '../utils/storeLogic';
 
 interface DualPriceRangeSliderProps {
@@ -22,6 +23,7 @@ export const DualPriceRangeSlider: React.FC<DualPriceRangeSliderProps> = ({
   maxValue,
   onChange,
 }) => {
+  const { numeralMode } = useStore();
   const safeMax = Math.max(min + step, max);
   const clampedMin = Math.max(min, Math.min(minValue, maxValue));
   const clampedMax = Math.min(safeMax, Math.max(maxValue, clampedMin));
@@ -37,15 +39,15 @@ export const DualPriceRangeSlider: React.FC<DualPriceRangeSliderProps> = ({
     <div className="space-y-3" data-testid="dual-price-slider">
       <div className="flex items-center justify-between text-[11px] gap-2">
         <div className="flex flex-col text-right">
-          <span className="text-[#576071]">از</span>
-          <span className="font-semibold text-[#11161E] tabular-nums-fa">
-            {formatToman(clampedMin)} <span className="font-normal text-[#4A5464]">تومان</span>
+          <span className="text-[#576071] dark:text-[#8E99AA]">از</span>
+          <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+            {formatToman(clampedMin, numeralMode)} <span className="font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
           </span>
         </div>
         <div className="flex flex-col text-left">
-          <span className="text-[#576071]">تا</span>
-          <span className="font-semibold text-[#1453D6] tabular-nums-fa">
-            {formatToman(clampedMax)} <span className="font-normal text-[#4A5464]">تومان</span>
+          <span className="text-[#576071] dark:text-[#8E99AA]">تا</span>
+          <span className="font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums-fa">
+            {formatToman(clampedMax, numeralMode)} <span className="font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
           </span>
         </div>
       </div>
@@ -53,11 +55,11 @@ export const DualPriceRangeSlider: React.FC<DualPriceRangeSliderProps> = ({
       {/* Single unified track with two draggable thumbs (RTL: min starts on right, max on left) */}
       <div className="relative h-7 flex items-center select-none" dir="rtl">
         {/* Base rail */}
-        <div className="absolute inset-x-0 h-1.5 rounded-full bg-[#DCE1E8]" />
+        <div className="absolute inset-x-0 h-1.5 rounded-full bg-[#DCE1E8] dark:bg-[#2A3548]" />
 
         {/* Active selected range segment */}
         <div
-          className="absolute h-1.5 rounded-full bg-[#1453D6] transition-[right,width] duration-75"
+          className="absolute h-1.5 rounded-full bg-[#1453D6] dark:bg-[#3B82F6] transition-[right,width] duration-75"
           style={{
             right: `${minPercent}%`,
             width: `${Math.max(0, maxPercent - minPercent)}%`,
@@ -101,9 +103,9 @@ export const DualPriceRangeSlider: React.FC<DualPriceRangeSliderProps> = ({
         />
       </div>
 
-      <div className="flex items-center justify-between text-[11px] font-normal text-[#576071] tabular-nums-fa">
-        <span>ارزان‌ترین ({formatToman(min)})</span>
-        <span>گران‌ترین ({formatToman(safeMax)})</span>
+      <div className="flex items-center justify-between text-[11px] font-normal text-[#576071] dark:text-[#8E99AA] tabular-nums-fa">
+        <span>ارزان‌ترین ({formatToman(min, numeralMode)})</span>
+        <span>گران‌ترین ({formatToman(safeMax, numeralMode)})</span>
       </div>
     </div>
   );

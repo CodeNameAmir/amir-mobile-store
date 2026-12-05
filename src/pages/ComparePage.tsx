@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   Plus,
   Scale,
@@ -12,22 +11,25 @@ import {
 import { Breadcrumb } from '../components/Breadcrumb';
 import { ComparePageSkeleton } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
+import { EmptyState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { Product } from '../types/store';
+import type { NumeralMode } from '../utils/uiPreferences';
 import {
   buildBreadcrumbJsonLd,
   removeJsonLdScript,
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
-import { computeCompareWinners, formatToman, toPersianDigits } from '../utils/storeLogic';
+import { computeCompareWinners, formatDigits, formatToman } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 
 interface CompareProductHeaderCardProps {
   product: Product;
   href: string;
+  numeralMode: NumeralMode;
   onNavigate: (e: React.MouseEvent<HTMLAnchorElement>, path: string) => void;
   onRemove: (id: string) => void;
   onAddToCart: (product: Product) => void;
@@ -36,6 +38,7 @@ interface CompareProductHeaderCardProps {
 const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
   product,
   href,
+  numeralMode,
   onNavigate,
   onRemove,
   onAddToCart,
@@ -43,18 +46,16 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
 
   return (
-    <div
-      className="ui-enter bg-white rounded-xl border border-[#E4E8EE] p-4 space-y-3 relative card-lift"
-    >
+    <div className="ui-enter bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 space-y-3 relative card-lift">
       <button
         type="button"
         onClick={() => onRemove(product.id)}
         aria-label={`حذف ${product.nameFa}`}
-        className="btn-tap absolute top-2.5 left-2.5 w-7 h-7 rounded-lg bg-[#F1F3F6] hover:bg-[#FEF3F2] text-[#4A5464] hover:text-[#B42318] flex items-center justify-center z-10"
+        className="btn-tap absolute top-2.5 left-2.5 w-9 h-9 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#FEF3F2] dark:hover:bg-[#3A1717] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#B42318] dark:hover:text-[#FDA29B] flex items-center justify-center z-10"
       >
-        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+        <X className="w-4 h-4" strokeWidth={1.5} />
       </button>
-      <div className="aspect-[4/3] rounded-lg bg-[#F3F5F8] overflow-hidden">
+      <div className="aspect-[4/3] rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
         <SmartImage
           src={product.image}
           alt={product.nameFa}
@@ -64,17 +65,17 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
       <a
         href={href}
         onClick={(e) => onNavigate(e, `/product/${product.slug}`)}
-        className="text-xs font-semibold text-[#11161E] hover:text-[#1453D6] text-right line-clamp-2 leading-5 min-h-[40px] block"
+        className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] text-right line-clamp-2 leading-5 min-h-[40px] block"
       >
         {product.nameFa}
       </a>
       <div className="flex items-center justify-between text-[11px]">
-        <span className="inline-flex items-center gap-1 font-medium text-[#11161E] tabular-nums-fa">
-          <Star className="w-3.5 h-3.5 text-[#A84500] fill-[#A84500]" strokeWidth={1.5} />
-          {toPersianDigits(product.rating)}
+        <span className="inline-flex items-center gap-1 font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+          <Star className="w-3.5 h-3.5 text-[#A84500] dark:text-[#FBBF24] fill-[#A84500] dark:fill-[#FBBF24]" strokeWidth={1.5} />
+          {formatDigits(product.rating, numeralMode)}
         </span>
-        <span className="font-semibold text-[#1453D6] tabular-nums-fa">
-          {formatToman(product.price)} تومان
+        <span className="font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+          {formatToman(product.price, numeralMode)} تومان
         </span>
       </div>
       <button
@@ -85,9 +86,9 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
           onAddToCart(product);
           triggerAdded();
         }}
-        className={`btn-tap w-full h-9 rounded-lg disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 ${
+        className={`btn-tap w-full h-10 sm:h-9 rounded-lg disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 ${
           recentlyAdded
-            ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
+            ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
             : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
         }`}
       >
@@ -110,7 +111,7 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
 interface CompareRow {
   key: string;
   label: string;
-  render: (p: Product) => string;
+  render: (p: Product, mode: NumeralMode) => string;
 }
 
 const CORE_COMPARE_ROWS: CompareRow[] = [
@@ -118,16 +119,16 @@ const CORE_COMPARE_ROWS: CompareRow[] = [
   {
     key: 'price',
     label: 'قیمت نقدی',
-    render: (p) => (p.inStock ? `${formatToman(p.price)} تومان` : 'ناموجود'),
+    render: (p, mode) => (p.inStock ? `${formatToman(p.price, mode)} تومان` : 'ناموجود'),
   },
-  { key: 'display', label: 'صفحه‌نمایش', render: (p) => `${p.specs.display} (${p.specs.displayDetails})` },
-  { key: 'chipset', label: 'تراشه و پردازنده', render: (p) => `${p.specs.chipset} (${p.specs.chipsetDetails})` },
-  { key: 'camera', label: 'دوربین / سنسور', render: (p) => `${p.specs.camera} · ${p.specs.cameraDetails}` },
-  { key: 'battery', label: 'باتری و شارژ', render: (p) => `${p.specs.battery} · ${p.specs.batteryDetails}` },
-  { key: 'ram', label: 'حافظه رم (RAM)', render: (p) => p.specs.ram },
-  { key: 'storage', label: 'حافظه پایه', render: (p) => p.specs.storageDefault },
-  { key: 'os', label: 'سیستم‌عامل', render: (p) => p.specs.os },
-  { key: 'warranty', label: 'گارانتی و خدمات', render: (p) => p.warranty },
+  { key: 'display', label: 'صفحه‌نمایش', render: (p, mode) => formatDigits(`${p.specs.display} (${p.specs.displayDetails})`, mode) },
+  { key: 'chipset', label: 'تراشه و پردازنده', render: (p, mode) => formatDigits(`${p.specs.chipset} (${p.specs.chipsetDetails})`, mode) },
+  { key: 'camera', label: 'دوربین / سنسور', render: (p, mode) => formatDigits(`${p.specs.camera} — ${p.specs.cameraDetails}`, mode) },
+  { key: 'battery', label: 'باتری و شارژ', render: (p, mode) => formatDigits(`${p.specs.battery} — ${p.specs.batteryDetails}`, mode) },
+  { key: 'ram', label: 'حافظه رم (RAM)', render: (p, mode) => formatDigits(p.specs.ram, mode) },
+  { key: 'storage', label: 'حافظه پایه', render: (p, mode) => formatDigits(p.specs.storageDefault, mode) },
+  { key: 'os', label: 'سیستم‌عامل', render: (p, mode) => formatDigits(p.specs.os, mode) },
+  { key: 'warranty', label: 'گارانتی و خدمات', render: (p, mode) => formatDigits(p.warranty, mode) },
 ];
 
 export const ComparePage: React.FC = () => {
@@ -138,6 +139,7 @@ export const ComparePage: React.FC = () => {
     toggleCompare,
     clearCompare,
     addToCart,
+    numeralMode,
     buildHref,
     handleLinkClick,
   } = useStore();
@@ -202,7 +204,7 @@ export const ComparePage: React.FC = () => {
     const attrRows: CompareRow[] = Array.from(attrMeta.entries()).map(([code, label]) => ({
       key: `attr:${code}`,
       label,
-      render: (p) => p.attributeValues?.find((a) => a.code === code)?.displayValue || '—',
+      render: (p, mode) => formatDigits(p.attributeValues?.find((a) => a.code === code)?.displayValue || '—', mode),
     }));
 
     const customLabels: string[] = [];
@@ -219,7 +221,7 @@ export const ComparePage: React.FC = () => {
     const customRows: CompareRow[] = customLabels.map((lbl, idx) => ({
       key: `custom-${idx}-${lbl}`,
       label: lbl,
-      render: (p) => p.customSpecs?.find((s) => s.label.trim() === lbl)?.value || '—',
+      render: (p, mode) => formatDigits(p.customSpecs?.find((s) => s.label.trim() === lbl)?.value || '—', mode),
     }));
     return [...CORE_COMPARE_ROWS, ...attrRows, ...customRows];
   }, [selectedProducts]);
@@ -227,10 +229,10 @@ export const ComparePage: React.FC = () => {
   const visibleRows = useMemo(() => {
     if (!onlyDifferences || selectedProducts.length < 2) return allRows;
     return allRows.filter((row) => {
-      const values = selectedProducts.map((p) => row.render(p));
+      const values = selectedProducts.map((p) => row.render(p, numeralMode));
       return new Set(values).size > 1;
     });
-  }, [allRows, onlyDifferences, selectedProducts]);
+  }, [allRows, onlyDifferences, selectedProducts, numeralMode]);
 
   const winners = useMemo(
     () => computeCompareWinners(selectedProducts),
@@ -258,30 +260,30 @@ export const ComparePage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-6">
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 md:py-8 space-y-6">
       <Breadcrumb
         items={[
           { label: 'فروشگاه موبایل امیر', href: '/' },
           { label: 'مقایسه تخصصی محصولات' },
         ]}
       />
-      <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
             <Scale className="w-4 h-4" strokeWidth={1.5} />
             <span>مقایسه تخصصی مشخصات فنی</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E]">
-            مقایسه کنار هم محصولات ({toPersianDigits(selectedProducts.length)} از ۳)
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+            مقایسه کنار هم محصولات ({formatDigits(selectedProducts.length, numeralMode)} از {formatDigits(3, numeralMode)})
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A5464]">
+          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC]">
             مشخصات نمایشگر، تراشه، دوربین، باتری، مشخصات ویژه و قیمت گوشی‌ها را به‌صورت دقیق مقایسه کنید.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {selectedProducts.length >= 2 && (
-            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs font-medium text-[#11161E] cursor-pointer">
+            <label className="inline-flex items-center gap-2 px-3.5 py-2.5 sm:py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] cursor-pointer">
               <input
                 type="checkbox"
                 checked={onlyDifferences}
@@ -295,7 +297,7 @@ export const ComparePage: React.FC = () => {
             <button
               type="button"
               onClick={clearCompare}
-              className="h-10 px-4 rounded-lg bg-[#FEF3F2] hover:bg-[#FEE4E2] text-[#B42318] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="h-11 sm:h-10 px-4 rounded-lg bg-[#FEF3F2] dark:bg-[#3A1717] hover:bg-[#FEE4E2] dark:hover:bg-[#4D1E1E] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <Trash2 className="w-4 h-4" strokeWidth={1.5} />
               <span>پاک کردن لیست</span>
@@ -306,10 +308,10 @@ export const ComparePage: React.FC = () => {
 
       {/* Add product selector if slots remain */}
       {selectedProducts.length < 3 && (
-        <div className="bg-[#F1F3F6] rounded-xl border border-[#E4E8EE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs font-medium text-[#11161E] inline-flex items-center gap-1.5">
-            <Plus className="w-4 h-4 text-[#4A5464]" strokeWidth={1.5} />
-            افزودن محصول برای مقایسه ({toPersianDigits(3 - selectedProducts.length)} جایگاه خالی)
+        <div className="bg-[#F1F3F6] dark:bg-[#10151E] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5 tabular-nums">
+            <Plus className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
+            افزودن محصول برای مقایسه ({formatDigits(3 - selectedProducts.length, numeralMode)} جایگاه خالی)
           </span>
           <select
             aria-label="افزودن محصول به مقایسه"
@@ -317,12 +319,12 @@ export const ComparePage: React.FC = () => {
             onChange={(e) => {
               if (e.target.value) toggleCompare(e.target.value);
             }}
-            className="h-10 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs font-medium text-[#11161E] sm:w-80 focus:outline-none focus:border-[#1453D6]"
+            className="h-11 sm:h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] sm:w-80 focus:outline-none focus:border-[#1453D6]"
           >
             <option value="">انتخاب یک گوشی یا گجت</option>
             {availableToAdd.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nameFa} — {formatToman(p.price)} تومان
+                {p.nameFa} — {formatToman(p.price, numeralMode)} تومان
               </option>
             ))}
           </select>
@@ -330,30 +332,20 @@ export const ComparePage: React.FC = () => {
       )}
 
       {selectedProducts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-12 text-center space-y-4">
-          <div className="w-14 h-14 rounded-xl bg-[#F1F3F6] text-[#4A5464] flex items-center justify-center mx-auto">
-            <Scale className="w-7 h-7" strokeWidth={1.5} />
-          </div>
-          <h2 className="text-lg font-semibold text-[#11161E]">هنوز محصولی برای مقایسه انتخاب نشده است</h2>
-          <p className="text-xs sm:text-sm text-[#4A5464] max-w-md mx-auto">
-            از منوی بالا محصولات مورد نظر خود را انتخاب کنید یا در صفحه فروشگاه روی دکمه مقایسه کلیک نمایید.
-          </p>
-          <a
-            href={buildHref('/catalog')}
-            onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-          >
-            <span>مشاهده محصولات فروشگاه</span>
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-          </a>
-        </div>
+        <EmptyState
+          icon={<Scale className="w-7 h-7" strokeWidth={1.5} />}
+          title="هنوز محصولی برای مقایسه انتخاب نشده است"
+          description="از منوی بالا محصولات مورد نظر خود را انتخاب کنید یا در صفحه فروشگاه روی دکمه مقایسه کلیک نمایید."
+          actionLabel="مشاهده محصولات فروشگاه"
+          actionHref="/catalog"
+        />
       ) : (
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] overflow-hidden">
+        <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-right border-collapse">
               <thead>
-                <tr className="border-b border-[#E4E8EE] bg-[#F7F8FA]">
-                  <th className="w-44 p-5 text-xs font-semibold text-[#4A5464] align-top">
+                <tr className="border-b border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]">
+                  <th className="w-44 p-5 text-xs font-semibold text-[#4A5464] dark:text-[#B4BECC] align-top">
                     مشخصات فنی
                   </th>
                   {selectedProducts.map((product) => (
@@ -361,6 +353,7 @@ export const ComparePage: React.FC = () => {
                       <CompareProductHeaderCard
                         product={product}
                         href={buildHref(`/product/${product.slug}`)}
+                        numeralMode={numeralMode}
                         onNavigate={handleLinkClick}
                         onRemove={toggleCompare}
                         onAddToCart={(prod) => addToCart(prod)}
@@ -369,10 +362,10 @@ export const ComparePage: React.FC = () => {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E8EE] text-xs" data-testid="compare-spec-rows">
+              <tbody className="divide-y divide-[#E4E8EE] dark:divide-[#242E3E] text-xs" data-testid="compare-spec-rows">
                 {visibleRows.map((row) => (
-                  <tr key={row.key} className="hover:bg-[#F7F8FA]">
-                    <td className="p-4 font-medium text-[#4A5464] bg-[#F7F8FA]/60">
+                  <tr key={row.key} className="hover:bg-[#F7F8FA] dark:hover:bg-[#10151E]">
+                    <td className="p-4 font-medium text-[#4A5464] dark:text-[#B4BECC] bg-[#F7F8FA]/60 dark:bg-[#10151E]/60">
                       {row.label}
                     </td>
                     {selectedProducts.map((p) => {
@@ -381,16 +374,16 @@ export const ComparePage: React.FC = () => {
                         <td
                           key={p.id}
                           data-winner={isWinner ? 'true' : undefined}
-                          className={`p-4 tabular-nums-fa leading-6 transition-colors ${
+                          className={`p-4 tabular-nums leading-6 transition-colors ${
                             isWinner
-                              ? 'bg-[#ECFDF3]/70 text-[#067647] font-semibold'
-                              : 'font-medium text-[#11161E]'
+                              ? 'bg-[#ECFDF3]/70 dark:bg-[#052E1C]/60 text-[#067647] dark:text-[#6CE9A6] font-semibold'
+                              : 'font-medium text-[#11161E] dark:text-[#F0F4F8]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span>{row.render(p)}</span>
+                            <span>{row.render(p, numeralMode)}</span>
                             {isWinner && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] text-[10px] font-semibold shrink-0">
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] text-[10px] font-semibold shrink-0">
                                 <Check className="w-3 h-3" strokeWidth={2} />
                                 برتر
                               </span>

@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   BookOpen,
   Calendar,
-  ChevronLeft,
   Clock,
   Search,
   Tag,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Breadcrumb } from '../components/Breadcrumb';
 import { SmartImage } from '../components/SmartImage';
+import { EmptyState, ErrorState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
 import { resolveBlogCoverImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
@@ -22,10 +22,10 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
-import { formatPersianDate, toPersianDigits } from '../utils/storeLogic';
+import { formatDigits, formatPersianDate } from '../utils/storeLogic';
 
 export const BlogListPage: React.FC = () => {
-  const { buildHref, handleLinkClick } = useStore();
+  const { buildHref, handleLinkClick, numeralMode } = useStore();
 
   useEffect(() => {
     upsertJsonLdScript(
@@ -52,6 +52,7 @@ export const BlogListPage: React.FC = () => {
   const [searchInput, setSearchInput] = useState<string>(initialUrlParams?.get('q') || '');
   const [submittedSearch, setSubmittedSearch] = useState<string>(initialUrlParams?.get('q') || '');
   const [page, setPage] = useState(1);
+  const [retryCount, setRetryCount] = useState(0);
 
   const [posts, setPosts] = useState<BlogPostItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -92,7 +93,7 @@ export const BlogListPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [page, selectedCategory, selectedTag, submittedSearch]);
+  }, [page, selectedCategory, selectedTag, submittedSearch, retryCount]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,7 +113,7 @@ export const BlogListPage: React.FC = () => {
     selectedCategory !== 'all' || Boolean(selectedTag) || Boolean(submittedSearch);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-8">
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
       {/* Breadcrumb */}
       <Breadcrumb
         items={[
@@ -122,16 +123,16 @@ export const BlogListPage: React.FC = () => {
       />
 
       {/* Editorial Header + Search */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#EEF3FC] text-[#1453D6] text-xs font-medium">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
             <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>بررسی تخصصی و راهنمای خرید</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E]">
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
             مجله تخصصی موبایل امیر
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A5464] leading-7">
+          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
             مقایسه‌های میدانی دوربین پرچمداران، راهنمای انتخاب لوازم جانبی اورجینال، آموزش رجیستری همتا و بررسی فناوری‌های نوین موبایل.
           </p>
         </div>
@@ -144,10 +145,10 @@ export const BlogListPage: React.FC = () => {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="جستجو در عنوان یا برچسب مقالات"
               aria-label="جستجو در مقالات مجله"
-              className="w-full h-11 pr-10 pl-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] placeholder:text-[#576071] focus:outline-none focus:border-[#1453D6]"
+              className="w-full h-11 pr-10 pl-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
             />
             <Search
-              className="w-4 h-4 text-[#576071] absolute right-3 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute right-3 top-1/2 -translate-y-1/2"
               strokeWidth={1.5}
             />
           </div>
@@ -162,17 +163,18 @@ export const BlogListPage: React.FC = () => {
 
       {/* Filter Bar */}
       <section className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="فیلتر دسته‌بندی مقالات">
           <button
             type="button"
+            aria-pressed={selectedCategory === 'all'}
             onClick={() => {
               setSelectedCategory('all');
               setPage(1);
             }}
-            className={`h-9 px-3.5 rounded-lg text-xs font-medium border transition-colors ${
+            className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium border transition-colors ${
               selectedCategory === 'all'
                 ? 'bg-[#1453D6] text-white border-[#1453D6]'
-                : 'bg-white text-[#4A5464] border-[#E4E8EE] hover:border-[#C5CEDB]'
+                : 'bg-white dark:bg-[#141A24] text-[#4A5464] dark:text-[#B4BECC] border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
             }`}
           >
             همه مقالات
@@ -181,14 +183,15 @@ export const BlogListPage: React.FC = () => {
             <button
               key={cat}
               type="button"
+              aria-pressed={selectedCategory === cat}
               onClick={() => {
                 setSelectedCategory(cat);
                 setPage(1);
               }}
-              className={`h-9 px-3.5 rounded-lg text-xs font-medium border transition-colors ${
+              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium border transition-colors ${
                 selectedCategory === cat
                   ? 'bg-[#1453D6] text-white border-[#1453D6]'
-                  : 'bg-white text-[#4A5464] border-[#E4E8EE] hover:border-[#C5CEDB]'
+                  : 'bg-white dark:bg-[#141A24] text-[#4A5464] dark:text-[#B4BECC] border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
               }`}
             >
               {cat}
@@ -202,7 +205,8 @@ export const BlogListPage: React.FC = () => {
                 setSelectedTag('');
                 setPage(1);
               }}
-              className="h-9 px-3 rounded-lg text-xs font-medium bg-[#EEF3FC] text-[#1453D6] border border-[#D4E2FC] inline-flex items-center gap-1.5"
+              aria-label={`حذف فیلتر برچسب ${selectedTag}`}
+              className="min-h-[38px] px-3 rounded-lg text-xs font-medium bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] border border-[#D4E2FC] dark:border-[#2A4270] inline-flex items-center gap-1.5"
             >
               <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>برچسب: {selectedTag}</span>
@@ -211,13 +215,13 @@ export const BlogListPage: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-[#576071] tabular-nums-fa">
-          {!loading && <span>{toPersianDigits(total)} مقاله منتشرشده</span>}
+        <div className="flex items-center gap-3 text-xs text-[#576071] dark:text-[#8E99AA] tabular-nums">
+          {!loading && <span>{formatDigits(total, numeralMode)} مقاله منتشرشده</span>}
           {hasActiveFilters && (
             <button
               type="button"
               onClick={resetFilters}
-              className="text-[#1453D6] hover:underline font-medium"
+              className="text-[#1453D6] dark:text-[#93B4F5] hover:underline font-medium"
             >
               پاک کردن فیلترها
             </button>
@@ -227,60 +231,51 @@ export const BlogListPage: React.FC = () => {
 
       {/* Articles Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div
+          aria-busy="true"
+          aria-label="در حال بارگذاری مقالات"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="bg-white rounded-xl border border-[#E4E8EE] overflow-hidden animate-pulse"
+              className="bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
             >
-              <div className="aspect-[16/9] bg-[#EEF1F5]" />
+              <div className="aspect-[16/9] skeleton-shimmer" />
               <div className="p-5 space-y-3">
-                <div className="h-4 w-24 bg-[#EEF1F5] rounded" />
-                <div className="h-5 w-full bg-[#EEF1F5] rounded" />
-                <div className="h-4 w-5/6 bg-[#EEF1F5] rounded" />
+                <div className="h-4 w-24 skeleton-shimmer rounded" />
+                <div className="h-5 w-full skeleton-shimmer rounded" />
+                <div className="h-4 w-5/6 skeleton-shimmer rounded" />
               </div>
             </div>
           ))}
         </div>
       ) : errorMessage ? (
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-8 text-center space-y-4">
-          <p className="text-sm text-[#B42318] font-medium">{errorMessage}</p>
-          <button
-            type="button"
-            onClick={() => setPage((p) => p)}
-            className="h-10 px-5 rounded-lg bg-[#1453D6] text-white text-xs font-medium"
-          >
-            تلاش مجدد
-          </button>
-        </div>
+        <ErrorState
+          title="خطا در دریافت مقالات مجله"
+          message={errorMessage}
+          onRetry={() => setRetryCount((c) => c + 1)}
+        />
       ) : posts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E4E8EE] p-10 text-center space-y-4">
-          <p className="text-sm font-medium text-[#11161E]">
-            مقاله‌ای با این مشخصات یافت نشد.
-          </p>
-          <p className="text-xs text-[#4A5464]">
-            عبارت جستجو یا دسته‌بندی انتخاب‌شده را تغییر دهید تا سایر مقالات نمایش داده شوند.
-          </p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="h-10 px-5 rounded-lg bg-[#EEF3FC] text-[#1453D6] text-xs font-medium"
-          >
-            نمایش همه مقالات
-          </button>
-        </div>
+        <EmptyState
+          icon={<BookOpen className="w-7 h-7" strokeWidth={1.5} />}
+          title="مقاله‌ای با این مشخصات یافت نشد"
+          description="عبارت جستجو یا دسته‌بندی انتخاب‌شده را تغییر دهید تا سایر مقالات نمایش داده شوند."
+          actionLabel="نمایش همه مقالات"
+          onAction={resetFilters}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {posts.map((post) => (
             <article
               key={post.id}
               data-testid={`blog-card-${post.slug}`}
-              className="group card-lift bg-white rounded-xl border border-[#E4E8EE] overflow-hidden flex flex-col hover:border-[#C5CEDB] hover:shadow-md transition-[border-color,box-shadow]"
+              className="group card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden flex flex-col hover:border-[#C5CEDB] dark:hover:border-[#394862] hover:shadow-md transition-[border-color,box-shadow]"
             >
               <a
                 href={buildHref(`/blog/${post.slug}`)}
                 onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                className="aspect-[16/9] bg-[#F3F5F8] overflow-hidden block"
+                className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#1C2432] overflow-hidden block"
               >
                 <SmartImage
                   src={resolveBlogCoverImage(post.coverImage)}
@@ -291,27 +286,27 @@ export const BlogListPage: React.FC = () => {
               </a>
 
               <div className="p-5 flex-1 flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#576071]">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF3FC] text-[#1453D6] font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#576071] dark:text-[#8E99AA]">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] font-medium">
                     {post.category}
                   </span>
-                  <span className="inline-flex items-center gap-1 tabular-nums-fa">
+                  <span className="inline-flex items-center gap-1 tabular-nums">
                     <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    <span>{toPersianDigits(post.readingTimeMinutes)} دقیقه مطالعه</span>
+                    <span>{formatDigits(post.readingTimeMinutes, numeralMode)} دقیقه مطالعه</span>
                   </span>
                 </div>
 
-                <h2 className="text-base font-semibold text-[#11161E] leading-7">
+                <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-7">
                   <a
                     href={buildHref(`/blog/${post.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                    className="hover:text-[#1453D6] transition-colors"
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
                   >
                     {post.title}
                   </a>
                 </h2>
 
-                <p className="text-xs text-[#4A5464] leading-6 flex-1 line-clamp-3">
+                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6 flex-1 line-clamp-3">
                   {post.excerpt}
                 </p>
 
@@ -325,7 +320,7 @@ export const BlogListPage: React.FC = () => {
                           setSelectedTag(tag);
                           setPage(1);
                         }}
-                        className="px-2 py-0.5 rounded bg-[#F7F8FA] hover:bg-[#EEF3FC] border border-[#E4E8EE] text-[11px] text-[#4A5464] hover:text-[#1453D6] transition-colors"
+                        className="px-2 py-0.5 rounded bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
                       >
                         #{tag}
                       </button>
@@ -333,22 +328,22 @@ export const BlogListPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-[#E4E8EE] flex items-center justify-between text-[11px] text-[#576071]">
+                <div className="pt-3 border-t border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between text-[11px] text-[#576071] dark:text-[#8E99AA]">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1">
                       <User className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>{post.authorName}</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 tabular-nums-fa">
+                    <span className="inline-flex items-center gap-1 tabular-nums">
                       <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>{formatPersianDate(post.publishedAt)}</span>
+                      <span>{formatPersianDate(post.publishedAt, numeralMode)}</span>
                     </span>
                   </div>
 
                   <a
                     href={buildHref(`/blog/${post.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                    className="text-xs font-medium text-[#1453D6] hover:underline inline-flex items-center gap-1 shrink-0"
+                    className="text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
                   >
                     <span>ادامه مطلب</span>
                     <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -362,22 +357,24 @@ export const BlogListPage: React.FC = () => {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 pt-2">
+        <nav aria-label="صفحه‌بندی مقالات" className="flex items-center justify-center gap-2 pt-2">
           {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((num) => (
             <button
               key={num}
               type="button"
+              aria-label={`صفحه ${formatDigits(num, numeralMode)}`}
+              aria-current={page === num ? 'page' : undefined}
               onClick={() => setPage(num)}
-              className={`w-9 h-9 rounded-lg text-xs font-medium border tabular-nums-fa transition-colors ${
+              className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg text-xs font-medium border tabular-nums transition-colors ${
                 page === num
                   ? 'bg-[#1453D6] text-white border-[#1453D6]'
-                  : 'bg-white text-[#11161E] border-[#E4E8EE] hover:border-[#C5CEDB]'
+                  : 'bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
               }`}
             >
-              {toPersianDigits(num)}
+              {formatDigits(num, numeralMode)}
             </button>
           ))}
-        </div>
+        </nav>
       )}
     </div>
   );

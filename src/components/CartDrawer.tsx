@@ -1,0 +1,293 @@
+import React, { useRef } from 'react';
+import {
+  ArrowLeft,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  X,
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { formatDigits, formatToman } from '../utils/storeLogic';
+import { useDialogA11y } from '../utils/useDialogA11y';
+import { SmartImage } from './SmartImage';
+
+export const CartDrawer: React.FC = () => {
+  const {
+    cart,
+    cartSummary,
+    cartDrawerOpen,
+    setCartDrawerOpen,
+    updateCartQty,
+    removeCartItem,
+    storeSettings,
+    numeralMode,
+    buildHref,
+    handleLinkClick,
+  } = useStore();
+
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(cartDrawerOpen, () => setCartDrawerOpen(false), drawerRef);
+
+  if (!cartDrawerOpen) return null;
+
+  const threshold = storeSettings.freeShippingThreshold || 1_000_000;
+  const remainingForFree = Math.max(0, threshold - cartSummary.netSubtotal);
+  const progressPercent = Math.min(100, Math.round((cartSummary.netSubtotal / threshold) * 100));
+
+  return (
+    <div
+      className="fixed inset-0 z-50 no-print flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="سبد خرید سریع"
+      data-testid="cart-drawer"
+    >
+      <div
+        className="fixed inset-0 bg-black/55 backdrop-blur-[2px] ui-fade"
+        aria-hidden="true"
+        onClick={() => setCartDrawerOpen(false)}
+      />
+
+      <div
+        ref={drawerRef}
+        tabIndex={-1}
+        className="ui-drawer-ltr relative z-10 w-[min(92vw,420px)] h-full bg-white dark:bg-[#141A24] border-r border-[#E4E8EE] dark:border-[#242E3E] shadow-2xl flex flex-col overflow-hidden"
+      >
+        {/* Header */}
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center shrink-0">
+              <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                سبد خرید شما
+              </h2>
+              <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] tabular-nums-fa">
+                {formatDigits(cartSummary.itemCount, numeralMode)} کالا در سبد
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCartDrawerOpen(false)}
+            aria-label="بستن سبد خرید"
+            data-testid="cart-drawer-close-btn"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center transition-colors shrink-0"
+          >
+            <X className="w-5 h-5" strokeWidth={1.75} />
+          </button>
+        </div>
+
+        {/* Free Shipping Progress */}
+        {cart.length > 0 && (
+          <div className="px-4 sm:px-5 py-3 bg-[#F7F8FA] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] space-y-2 shrink-0">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#11161E] dark:text-[#F0F4F8]">
+                <Truck className="w-4 h-4 text-[#1453D6] dark:text-[#609BFF] shrink-0" strokeWidth={1.5} />
+                {remainingForFree === 0 ? (
+                  <span className="text-[#067647] dark:text-[#6CE9A6]">
+                    سفارش شما شامل ارسال رایگان شد
+                  </span>
+                ) : (
+                  <span className="tabular-nums-fa">
+                    {formatToman(remainingForFree, numeralMode)} تومان تا ارسال رایگان
+                  </span>
+                )}
+              </span>
+              <span className="text-[11px] font-medium text-[#576071] dark:text-[#8E99AA] tabular-nums-fa">
+                {formatDigits(progressPercent, numeralMode)}٪
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-[#DCE1E8] dark:bg-[#242E3E] overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  remainingForFree === 0
+                    ? 'bg-[#067647] dark:bg-[#32D583]'
+                    : 'bg-[#1453D6] dark:bg-[#4D88FF]'
+                }`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          {cart.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-10">
+              <div className="w-16 h-16 rounded-2xl bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] flex items-center justify-center">
+                <ShoppingBag className="w-8 h-8" strokeWidth={1.5} />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                  سبد خرید شما خالی است
+                </p>
+                <p className="text-xs text-[#576071] dark:text-[#8E99AA] max-w-xs leading-6">
+                  جدیدترین گوشی‌های پرچمدار و لوازم جانبی اورجینال را در فروشگاه بررسی کنید.
+                </p>
+              </div>
+              <a
+                href={buildHref('/catalog')}
+                onClick={(e) => handleLinkClick(e, '/catalog', () => setCartDrawerOpen(false))}
+                className="min-h-[44px] px-5 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <span>مشاهده محصولات فروشگاه</span>
+                <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+              </a>
+            </div>
+          ) : (
+            <ul className="space-y-3" aria-label="اقلام داخل سبد خرید">
+              {cart.map((item) => {
+                const maxStock = Math.max(item.qty, item.stockCount || 0);
+                return (
+                  <li
+                    key={item.key}
+                    className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex gap-3"
+                  >
+                    <a
+                      href={buildHref(`/product/${item.slug}`)}
+                      onClick={(e) =>
+                        handleLinkClick(e, `/product/${item.slug}`, () => setCartDrawerOpen(false))
+                      }
+                      className="w-20 h-20 rounded-lg bg-white overflow-hidden border border-[#E4E8EE] dark:border-[#242E3E] shrink-0"
+                    >
+                      <SmartImage
+                        src={item.image}
+                        alt={item.nameFa}
+                        optimizeWidth={180}
+                        sizes="80px"
+                        width={80}
+                        height={80}
+                        className="w-full h-full object-contain p-1"
+                      />
+                    </a>
+
+                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                      <div className="space-y-1">
+                        <a
+                          href={buildHref(`/product/${item.slug}`)}
+                          onClick={(e) =>
+                            handleLinkClick(e, `/product/${item.slug}`, () =>
+                              setCartDrawerOpen(false)
+                            )
+                          }
+                          className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] line-clamp-2 block leading-5"
+                        >
+                          {item.nameFa}
+                        </a>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
+                          <span className="inline-flex items-center gap-1">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-black/15 dark:border-white/20"
+                              style={{ backgroundColor: item.colorHex }}
+                              aria-hidden="true"
+                            />
+                            {item.colorName}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{item.storageLabel}</span>
+                        </div>
+                        <p className="text-[10px] text-[#1453D6] dark:text-[#93B4F5] inline-flex items-center gap-1">
+                          <ShieldCheck className="w-3 h-3" strokeWidth={1.5} />
+                          <span className="truncate">{item.warranty}</span>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div className="inline-flex items-center gap-1 bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] rounded-lg p-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              item.qty <= 1 ? removeCartItem(item.key) : updateCartQty(item.key, -1)
+                            }
+                            aria-label={
+                              item.qty <= 1
+                                ? `حذف ${item.nameFa} از سبد خرید`
+                                : `کاهش تعداد ${item.nameFa}`
+                            }
+                            className="btn-tap min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432]"
+                          >
+                            {item.qty <= 1 ? (
+                              <Trash2 className="w-3.5 h-3.5 text-[#B42318] dark:text-[#FDA29B]" strokeWidth={1.5} />
+                            ) : (
+                              <Minus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                            )}
+                          </button>
+                          <span className="min-w-[24px] text-center text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                            {formatDigits(item.qty, numeralMode)}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={item.qty >= maxStock}
+                            onClick={() => updateCartQty(item.key, 1)}
+                            aria-label={`افزایش تعداد ${item.nameFa}`}
+                            className="btn-tap min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] disabled:opacity-40"
+                          >
+                            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          </button>
+                        </div>
+
+                        <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                          {formatToman(item.unitPrice * item.qty, numeralMode)}{' '}
+                          <span className="text-[10px] font-normal text-[#576071] dark:text-[#8E99AA]">
+                            تومان
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {/* Footer Actions */}
+        {cart.length > 0 && (
+          <div className="p-4 sm:p-5 border-t border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] space-y-3 shrink-0">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-[#4A5464] dark:text-[#B4BECC]">جمع کل سبد خرید</span>
+              <span className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                {formatToman(cartSummary.netSubtotal, numeralMode)}{' '}
+                <span className="text-xs font-normal text-[#576071] dark:text-[#8E99AA]">تومان</span>
+              </span>
+            </div>
+            {cartSummary.totalSavings > 0 && (
+              <div className="flex items-center justify-between text-[11px] text-[#067647] dark:text-[#6CE9A6]">
+                <span>سود شما از این خرید</span>
+                <span className="font-semibold tabular-nums-fa">
+                  {formatToman(cartSummary.totalSavings, numeralMode)} تومان
+                </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <a
+                href={buildHref('/checkout')}
+                onClick={(e) => handleLinkClick(e, '/checkout', () => setCartDrawerOpen(false))}
+                data-testid="cart-drawer-checkout-btn"
+                className="min-h-[44px] px-4 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <span>تسویه حساب</span>
+                <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+              </a>
+              <a
+                href={buildHref('/cart')}
+                onClick={(e) => handleLinkClick(e, '/cart', () => setCartDrawerOpen(false))}
+                data-testid="cart-drawer-view-btn"
+                className="min-h-[44px] px-4 rounded-xl bg-white dark:bg-[#141A24] border border-[#DCE1E8] dark:border-[#2A3548] hover:border-[#1453D6] dark:hover:border-[#4D88FF] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium inline-flex items-center justify-center transition-colors"
+              >
+                مشاهده سبد کامل
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

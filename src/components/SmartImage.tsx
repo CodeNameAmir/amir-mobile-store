@@ -48,11 +48,11 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   if (failed || !optimizedSrc) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#F3F5F8] text-[#4A5464] ${containerClassName || className}`}
+        className={`flex flex-col items-center justify-center bg-[#F3F5F8] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] ${containerClassName || className}`}
         aria-label={alt}
       >
-        <Smartphone className="w-10 h-10 text-[#576071] mb-2" strokeWidth={1.5} />
-        <span className="text-[11px] font-medium text-[#4A5464] px-2 text-center line-clamp-1">
+        <Smartphone className="w-10 h-10 text-[#576071] dark:text-[#8E99AA] mb-2" strokeWidth={1.5} />
+        <span className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] px-2 text-center line-clamp-1">
           {alt}
         </span>
       </div>
@@ -60,7 +60,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   }
 
   return (
-    <div className={`relative overflow-hidden bg-[#F3F5F8] ${containerClassName || 'w-full h-full'}`}>
+    <div className={`relative overflow-hidden ${containerClassName || 'bg-[#F3F5F8] dark:bg-[#10151E] w-full h-full'}`}>
       <img
         src={optimizedSrc}
         srcSet={responsiveSrcSet}

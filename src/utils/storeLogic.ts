@@ -16,6 +16,7 @@ import type {
   Product,
   ShippingCarrier,
 } from '../types/store';
+import { getActiveNumeralMode, type NumeralMode } from './uiPreferences';
 
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
@@ -102,10 +103,22 @@ export function toEnglishDigits(input: string): string {
     .replace(/[٠-٩]/g, (ch) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)));
 }
 
-export function formatToman(amount: number): string {
+export function formatDigits(
+  input: number | string,
+  mode: NumeralMode = getActiveNumeralMode()
+): string {
+  const str = String(input);
+  return mode === 'en' ? toEnglishDigits(str) : toPersianDigits(str);
+}
+
+export function formatToman(
+  amount: number,
+  mode: NumeralMode = getActiveNumeralMode()
+): string {
   const rounded = Math.max(0, Math.round(amount));
-  const withCommas = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
-  return toPersianDigits(withCommas);
+  const sep = mode === 'en' ? ',' : '٬';
+  const withCommas = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  return formatDigits(withCommas, mode);
 }
 
 export function getVariantPrice(product: Product, storageLabel?: string): {
@@ -268,18 +281,31 @@ function parseTimestampMs(raw?: string): number {
   return Number.isFinite(ms) ? ms : NaN;
 }
 
-export function formatPersianDate(raw?: string): string {
+export function formatPersianDate(
+  raw?: string,
+  mode: NumeralMode = getActiveNumeralMode()
+): string {
   if (!raw) return 'به‌روزرسانی امروز';
   const ms = parseTimestampMs(raw);
-  if (!Number.isFinite(ms)) return raw;
+  if (!Number.isFinite(ms)) return formatDigits(raw, mode);
   try {
-    return new Intl.DateTimeFormat('fa-IR', {
+    const formatted = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     }).format(new Date(ms));
+    return formatDigits(formatted, mode);
   } catch {
-    return raw;
+    try {
+      const fallback = new Intl.DateTimeFormat('fa-IR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }).format(new Date(ms));
+      return formatDigits(fallback, mode);
+    } catch {
+      return formatDigits(raw, mode);
+    }
   }
 }
 

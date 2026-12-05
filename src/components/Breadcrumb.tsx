@@ -20,7 +20,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
   return (
     <nav
       aria-label="مسیر صفحه"
-      className={`flex items-center gap-1.5 text-xs text-[#576071] overflow-x-auto whitespace-nowrap py-1 ${className}`}
+      className={`flex items-center gap-1.5 text-xs text-[#576071] dark:text-[#8E99AA] overflow-x-auto whitespace-nowrap py-1 ${className}`}
     >
       <ol className="flex items-center gap-1.5 min-w-0">
         {items.map((item, idx) => {
@@ -29,7 +29,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
             <li key={`${item.label}-${idx}`} className="flex items-center gap-1.5 min-w-0">
               {idx > 0 && (
                 <ChevronLeft
-                  className="w-3.5 h-3.5 text-[#8A94A6] shrink-0"
+                  className="w-3.5 h-3.5 text-[#8A94A6] dark:text-[#6E788A] shrink-0"
                   strokeWidth={1.5}
                   aria-hidden="true"
                 />
@@ -39,8 +39,8 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                   aria-current={isLast ? 'page' : undefined}
                   className={
                     isLast
-                      ? 'font-medium text-[#11161E] truncate max-w-[260px] sm:max-w-[380px]'
-                      : 'text-[#576071]'
+                      ? 'font-medium text-[#11161E] dark:text-[#F0F4F8] truncate max-w-[260px] sm:max-w-[380px]'
+                      : 'text-[#576071] dark:text-[#8E99AA]'
                   }
                 >
                   {item.label}
@@ -58,7 +58,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                     }
                     handleLinkClick(e, item.href!);
                   }}
-                  className="hover:text-[#1453D6] transition-colors shrink-0"
+                  className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors shrink-0 py-0.5"
                 >
                   {item.label}
                 </a>
@@ -66,7 +66,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="hover:text-[#1453D6] transition-colors shrink-0"
+                  className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors shrink-0 py-0.5"
                 >
                   {item.label}
                 </button>

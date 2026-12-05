@@ -23,7 +23,7 @@ import {
   buildSlideDraftFromProduct,
   resolveHomeSlidesForStorefront,
 } from '../../utils/homeSlider';
-import { formatToman, toPersianDigits } from '../../utils/storeLogic';
+import { formatDigits, formatToman } from '../../utils/storeLogic';
 
 interface SlideFormState {
   id: string;
@@ -86,6 +86,7 @@ function emptyFormState(nextOrder: number): SlideFormState {
 export const AdminHomeSliderManager: React.FC = () => {
   const {
     products,
+    numeralMode,
     setHomeSlides,
     showToast,
     buildHref,
@@ -391,18 +392,18 @@ export const AdminHomeSliderManager: React.FC = () => {
   return (
     <div className="space-y-6" data-testid="admin-home-slider-manager">
       {/* Header */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-5">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-semibold text-[#11161E]">
+              <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                 مدیریت اسلایدر صفحه اصلی
               </h1>
-              <span className="px-2.5 py-0.5 rounded-lg bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] text-xs font-medium tabular-nums-fa">
-                {toPersianDigits(activeCount)} فعال از {toPersianDigits(slides.length)} اسلاید
+              <span className="px-2.5 py-0.5 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium tabular-nums">
+                {formatDigits(activeCount, numeralMode)} فعال از {formatDigits(slides.length, numeralMode)} اسلاید
               </span>
             </div>
-            <p className="text-xs text-[#4A5464] leading-6">
+            <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
               محصولات ویژه صفحه نخست را انتخاب، ویرایش و اولویت‌بندی کنید. با اتصال اسلاید به یک محصول، قیمت لحظه‌ای و تخفیف آن به‌صورت خودکار به‌روز می‌شود.
             </p>
           </div>
@@ -412,9 +413,9 @@ export const AdminHomeSliderManager: React.FC = () => {
               href={buildHref('/')}
               onClick={(e) => handleLinkClick(e, '/')}
               data-testid="slider-manager-view-home-link"
-              className="h-10 px-3.5 rounded-lg bg-[#F7F8FA] hover:bg-[#F1F3F6] border border-[#E4E8EE] text-[#11161E] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="h-10 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
             >
-              <ExternalLink className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+              <ExternalLink className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
               <span>مشاهده صفحه اصلی</span>
             </a>
             <button
@@ -422,10 +423,10 @@ export const AdminHomeSliderManager: React.FC = () => {
               disabled={busy || loading}
               onClick={() => setConfirmResetOpen((prev) => !prev)}
               data-testid="slider-reset-defaults-trigger"
-              className="h-10 px-3.5 rounded-lg bg-[#F7F8FA] hover:bg-[#F1F3F6] border border-[#E4E8EE] text-[#4A5464] hover:text-[#11161E] text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              className="h-10 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
-              <span>بازگردانی ۴ پیش‌فرض</span>
+              <span>بازگردانی {formatDigits(4, numeralMode)} پیش‌فرض</span>
             </button>
             <button
               type="button"
@@ -443,9 +444,9 @@ export const AdminHomeSliderManager: React.FC = () => {
         {confirmResetOpen && (
           <div
             data-testid="slider-reset-confirm-box"
-            className="p-4 rounded-xl bg-[#FDF1E8] border border-[#F5D6BE] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="p-4 rounded-xl bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <p className="text-xs text-[#11161E]">
+            <p className="text-xs text-[#11161E] dark:text-[#F0F4F8]">
               با بازگردانی، فهرست فعلی اسلایدر به ۴ محصول پیش‌فرض فروشگاه (iPhone 18 Pro Max، Galaxy S26 Ultra، AirPods Pro 3 و Apple Watch Ultra 2) برمی‌گردد.
             </p>
             <div className="flex items-center gap-2 shrink-0">
@@ -454,14 +455,14 @@ export const AdminHomeSliderManager: React.FC = () => {
                 disabled={busy}
                 onClick={handleResetDefaults}
                 data-testid="slider-reset-confirm-btn"
-                className="h-9 px-4 rounded-lg bg-[#11161E] hover:bg-[#1F2733] text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                className="min-h-[38px] px-4 rounded-lg bg-[#11161E] dark:bg-[#F0F4F8] hover:bg-[#1F2733] dark:hover:bg-white text-white dark:text-[#11161E] text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 تایید بازگردانی
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="h-9 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs font-medium text-[#4A5464]"
+                className="min-h-[38px] px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]"
               >
                 انصراف
               </button>
@@ -474,21 +475,21 @@ export const AdminHomeSliderManager: React.FC = () => {
       {editorMode !== 'closed' && (
         <section
           data-testid="slider-editor-panel"
-          className="bg-white rounded-2xl border border-[#D4E2FC] p-6 space-y-6"
+          className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#D4E2FC] dark:border-[#2A4270] p-6 space-y-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E4E8EE]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E4E8EE] dark:border-[#242E3E]">
             <div>
-              <h2 className="text-base font-semibold text-[#11161E]">
+              <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                 {editorMode === 'edit' ? 'ویرایش اسلاید صفحه اصلی' : 'ایجاد اسلاید جدید'}
               </h2>
-              <p className="text-xs text-[#4A5464] mt-0.5">
+              <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-0.5">
                 می‌توانید یکی از محصولات کاتالوگ را انتخاب کرده و اطلاعات آن را خودکار پر کنید یا متن و لینک دلخواه بنویسید.
               </p>
             </div>
             <button
               type="button"
               onClick={closeEditor}
-              className="h-9 px-3.5 rounded-lg bg-[#F7F8FA] hover:bg-[#F1F3F6] border border-[#E4E8EE] text-xs font-medium text-[#4A5464]"
+              className="min-h-[38px] px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] transition-colors"
             >
               بستن فرم
             </button>
@@ -499,16 +500,16 @@ export const AdminHomeSliderManager: React.FC = () => {
               {formError && (
                 <div
                   role="alert"
-                  className="p-3 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-xs font-medium text-[#B42318]"
+                  className="p-3 rounded-xl bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] text-xs font-medium text-[#B42318] dark:text-[#FDA29B]"
                 >
                   {formError}
                 </div>
               )}
 
               {/* Product Selector Box */}
-              <div className="p-4 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] space-y-3">
+              <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label htmlFor="slide-product-select" className="text-xs font-semibold text-[#11161E]">
+                  <label htmlFor="slide-product-select" className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                     اتصال به محصول کاتالوگ (اختیاری)
                   </label>
                   {form.productId && (
@@ -516,7 +517,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                       type="button"
                       onClick={() => applyProductToForm(form.productId)}
                       data-testid="slider-autofill-product-btn"
-                      className="h-8 px-3 rounded-lg bg-[#EEF3FC] hover:bg-[#DCE7FA] border border-[#D4E2FC] text-[#1453D6] text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                      className="min-h-[36px] px-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>پر کردن خودکار از اطلاعات محصول</span>
@@ -527,7 +528,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                   <div className="sm:col-span-5 relative">
                     <Search
-                      className="w-4 h-4 text-[#737E8F] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-[#737E8F] dark:text-[#8E99AA] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       strokeWidth={1.5}
                     />
                     <input
@@ -537,7 +538,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                       placeholder="جستجو در محصولات..."
                       aria-label="جستجوی محصول برای اسلاید"
                       data-testid="slider-product-search"
-                      className="w-full h-10 pr-9 pl-3 rounded-lg bg-white border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 pr-9 pl-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                     />
                   </div>
                   <div className="sm:col-span-7">
@@ -546,12 +547,12 @@ export const AdminHomeSliderManager: React.FC = () => {
                       value={form.productId}
                       onChange={(e) => handleProductSelectChange(e.target.value)}
                       data-testid="slider-product-select"
-                      className="w-full h-10 px-3 rounded-lg bg-white border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
                     >
                       <option value="">بدون اتصال به محصول (بنر دلخواه)</option>
                       {filteredProducts.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.modelName || p.nameFa} — {formatToman(p.price)} تومان
+                          {p.modelName || p.nameFa} — {formatToman(p.price, numeralMode)} تومان
                         </option>
                       ))}
                     </select>
@@ -560,7 +561,7 @@ export const AdminHomeSliderManager: React.FC = () => {
 
                 {selectedProduct && selectedProduct.images && selectedProduct.images.length > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <p className="text-[11px] text-[#4A5464]">
+                    <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
                       انتخاب تصویر از گالری محصول:
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
@@ -574,9 +575,9 @@ export const AdminHomeSliderManager: React.FC = () => {
                             className={`w-12 h-12 rounded-lg bg-white border overflow-hidden p-1 transition-colors ${
                               selected
                                 ? 'border-[#1453D6] ring-2 ring-[#1453D6]/20'
-                                : 'border-[#E4E8EE] hover:border-[#C2CAD6]'
+                                : 'border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C2CAD6]'
                             }`}
-                            title={`تصویر ${toPersianDigits(idx + 1)}`}
+                            title={`تصویر ${formatDigits(idx + 1, numeralMode)}`}
                           >
                             <img
                               src={imgUrl}
@@ -593,7 +594,7 @@ export const AdminHomeSliderManager: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-badge" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-badge" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     برچسب بالای تیتر
                   </label>
                   <input
@@ -604,12 +605,12 @@ export const AdminHomeSliderManager: React.FC = () => {
                     onChange={(e) => setForm((prev) => ({ ...prev, badge: e.target.value }))}
                     placeholder="مثال: پرچمدار جدید اپل · نسخه ZAA"
                     data-testid="slider-input-badge"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-discount" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-discount" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     نشان تخفیف / برچسب کارت
                   </label>
                   <input
@@ -620,14 +621,14 @@ export const AdminHomeSliderManager: React.FC = () => {
                     onChange={(e) => setForm((prev) => ({ ...prev, discountBadge: e.target.value }))}
                     placeholder="در صورت خالی ماندن، از تخفیف محصول خوانده می‌شود"
                     data-testid="slider-input-discount"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="slide-title" className="text-xs font-medium text-[#11161E] block">
-                  عنوان اصلی اسلاید <span className="text-[#B42318]">*</span>
+                <label htmlFor="slide-title" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  عنوان اصلی اسلاید <span className="text-[#B42318] dark:text-[#FDA29B]">*</span>
                 </label>
                 <input
                   id="slide-title"
@@ -637,12 +638,12 @@ export const AdminHomeSliderManager: React.FC = () => {
                   onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
                   placeholder="عنوان شاخص اسلاید را بنویسید"
                   data-testid="slider-input-title"
-                  className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs sm:text-sm text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                  className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="slide-subtitle" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="slide-subtitle" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   توضیح کوتاه اسلاید
                 </label>
                 <textarea
@@ -653,13 +654,13 @@ export const AdminHomeSliderManager: React.FC = () => {
                   onChange={(e) => setForm((prev) => ({ ...prev, subtitle: e.target.value }))}
                   placeholder="مشخصات کلیدی، گارانتی و نکات مهم محصول..."
                   data-testid="slider-input-subtitle"
-                  className="w-full px-3 py-2 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-cta-label" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-cta-label" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     متن دکمه اصلی
                   </label>
                   <input
@@ -669,11 +670,11 @@ export const AdminHomeSliderManager: React.FC = () => {
                     value={form.ctaLabel}
                     onChange={(e) => setForm((prev) => ({ ...prev, ctaLabel: e.target.value }))}
                     data-testid="slider-input-cta-label"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-cta-href" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-cta-href" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     لینک دکمه اصلی
                   </label>
                   <input
@@ -684,12 +685,12 @@ export const AdminHomeSliderManager: React.FC = () => {
                     onChange={(e) => setForm((prev) => ({ ...prev, ctaHref: e.target.value }))}
                     placeholder="/product/iphone-18-pro-max-zaa-256"
                     data-testid="slider-input-cta-href"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-sec-label" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-sec-label" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     متن دکمه دوم
                   </label>
                   <input
@@ -699,11 +700,11 @@ export const AdminHomeSliderManager: React.FC = () => {
                     value={form.secondaryLabel}
                     onChange={(e) => setForm((prev) => ({ ...prev, secondaryLabel: e.target.value }))}
                     data-testid="slider-input-secondary-label"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-sec-href" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-sec-href" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     لینک دکمه دوم
                   </label>
                   <input
@@ -714,13 +715,13 @@ export const AdminHomeSliderManager: React.FC = () => {
                     onChange={(e) => setForm((prev) => ({ ...prev, secondaryHref: e.target.value }))}
                     placeholder="/catalog?cat=phones"
                     data-testid="slider-input-secondary-href"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="slide-image" className="text-xs font-medium text-[#11161E] block">
+                <label htmlFor="slide-image" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                   آدرس تصویر اسلاید (اختیاری؛ خالی بماند تصویر محصول متصل نمایش داده می‌شود)
                 </label>
                 <input
@@ -731,13 +732,13 @@ export const AdminHomeSliderManager: React.FC = () => {
                   onChange={(e) => setForm((prev) => ({ ...prev, image: e.target.value }))}
                   placeholder="https://..."
                   data-testid="slider-input-image"
-                  className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                  className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-caption-title" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-caption-title" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     تیتر باکس تصویر
                   </label>
                   <input
@@ -747,12 +748,12 @@ export const AdminHomeSliderManager: React.FC = () => {
                     value={form.captionTitle}
                     onChange={(e) => setForm((prev) => ({ ...prev, captionTitle: e.target.value }))}
                     data-testid="slider-input-caption-title"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-caption-sub" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-caption-sub" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     زیرعنوان باکس (خالی = قیمت زنده)
                   </label>
                   <input
@@ -763,12 +764,12 @@ export const AdminHomeSliderManager: React.FC = () => {
                     onChange={(e) => setForm((prev) => ({ ...prev, captionSub: e.target.value }))}
                     placeholder="خودکار از قیمت محصول"
                     data-testid="slider-input-caption-sub"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="slide-sort-order" className="text-xs font-medium text-[#11161E] block">
+                  <label htmlFor="slide-sort-order" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
                     ترتیب نمایش
                   </label>
                   <input
@@ -785,12 +786,12 @@ export const AdminHomeSliderManager: React.FC = () => {
                       }))
                     }
                     data-testid="slider-input-sort-order"
-                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] border border-[#E4E8EE] text-xs text-left text-[#11161E] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] tabular-nums focus:outline-none focus:border-[#1453D6]"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#11161E] cursor-pointer pt-1">
+              <label className="flex items-center gap-2.5 text-xs text-[#11161E] dark:text-[#F0F4F8] cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={form.isActive}
@@ -820,7 +821,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={closeEditor}
-                  className="h-10 px-4 rounded-lg bg-[#F7F8FA] hover:bg-[#F1F3F6] border border-[#E4E8EE] text-xs font-medium text-[#4A5464]"
+                  className="h-10 px-4 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] transition-colors"
                 >
                   انصراف
                 </button>
@@ -829,9 +830,9 @@ export const AdminHomeSliderManager: React.FC = () => {
 
             {/* Live Card Preview */}
             <div className="xl:col-span-5 space-y-3">
-              <p className="text-xs font-semibold text-[#11161E]">پیش‌نمایش زنده اسلاید</p>
-              <div className="rounded-2xl bg-[#F7F8FA] border border-[#E4E8EE] p-4 space-y-4">
-                <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-white border border-[#E4E8EE]">
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">پیش‌نمایش زنده اسلاید</p>
+              <div className="rounded-2xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] p-4 space-y-4">
+                <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-white border border-[#E4E8EE] dark:border-[#242E3E]">
                   {previewSlide?.resolvedImage ? (
                     <img
                       src={previewSlide.resolvedImage}
@@ -843,7 +844,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                       }`}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[#737E8F]">
+                    <div className="w-full h-full flex items-center justify-center text-[#737E8F] bg-[#F7F8FA] dark:bg-[#1C2432]">
                       <ImageIcon className="w-8 h-8" strokeWidth={1.5} />
                     </div>
                   )}
@@ -853,7 +854,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                       <p className="text-[11px] text-white/80 truncate">
                         {previewSlide?.captionTitle}
                       </p>
-                      <p className="text-xs font-semibold tabular-nums-fa truncate">
+                      <p className="text-xs font-semibold tabular-nums truncate">
                         {previewSlide?.captionSub || 'پیشنهاد ویژه فروشگاه'}
                       </p>
                     </div>
@@ -867,15 +868,15 @@ export const AdminHomeSliderManager: React.FC = () => {
 
                 <div className="space-y-2">
                   {previewSlide?.badge && (
-                    <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] text-[11px] font-medium">
+                    <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium">
                       {previewSlide.badge}
                     </span>
                   )}
-                  <h3 className="text-sm font-semibold text-[#11161E] leading-6">
+                  <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-6">
                     {previewSlide?.title}
                   </h3>
                   {previewSlide?.subtitle && (
-                    <p className="text-xs text-[#4A5464] leading-5 line-clamp-2">
+                    <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-5 line-clamp-2">
                       {previewSlide.subtitle}
                     </p>
                   )}
@@ -883,7 +884,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                     <span className="h-8 px-3 rounded-lg bg-[#1453D6] text-white text-[11px] font-semibold inline-flex items-center">
                       {previewSlide?.ctaLabel}
                     </span>
-                    <span className="h-8 px-3 rounded-lg bg-white border border-[#E4E8EE] text-[#11161E] text-[11px] font-medium inline-flex items-center">
+                    <span className="h-8 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] text-[11px] font-medium inline-flex items-center">
                       {previewSlide?.secondaryLabel}
                     </span>
                   </div>
@@ -895,55 +896,58 @@ export const AdminHomeSliderManager: React.FC = () => {
       )}
 
       {/* Slides List */}
-      <section className="bg-white rounded-2xl border border-[#E4E8EE] p-6 space-y-4">
+      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-[#11161E]">فهرست اسلایدهای ثبت‌شده</h2>
+          <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">فهرست اسلایدهای ثبت‌شده</h2>
           <button
             type="button"
             disabled={loading || busy}
             onClick={() => void loadSlides()}
-            className="h-9 px-3 rounded-lg bg-[#F7F8FA] hover:bg-[#F1F3F6] border border-[#E4E8EE] text-xs font-medium text-[#4A5464] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+            className="min-h-[38px] px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} strokeWidth={1.5} />
             <span>به‌روزرسانی</span>
           </button>
         </div>
 
         {error && (
-          <div className="p-4 rounded-xl bg-[#FEF3F2] border border-[#FECDCA] text-xs text-[#B42318]">
+          <div
+            role="alert"
+            className="p-4 rounded-xl bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] text-xs text-[#B42318] dark:text-[#FDA29B]"
+          >
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="space-y-3">
+          <div role="status" aria-busy="true" aria-label="در حال بارگذاری اسلایدها" className="space-y-3">
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-24 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] animate-pulse"
+                className="h-24 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] skeleton-shimmer"
               />
             ))}
           </div>
         ) : slides.length === 0 ? (
-          <div className="p-8 rounded-xl bg-[#F7F8FA] border border-[#E4E8EE] text-center space-y-3">
-            <p className="text-sm font-medium text-[#11161E]">هیچ اسلایدی در اسلایدر ثبت نشده است.</p>
-            <p className="text-xs text-[#4A5464]">
+          <div className="p-8 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-center space-y-3">
+            <p className="text-sm font-medium text-[#11161E] dark:text-[#F0F4F8]">هیچ اسلایدی در اسلایدر ثبت نشده است.</p>
+            <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
               می‌توانید یک اسلاید جدید بسازید یا ۴ اسلاید پیش‌فرض فروشگاه را بازگردانی کنید.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={openCreateForm}
-                className="h-9 px-4 rounded-lg bg-[#1453D6] text-white text-xs font-semibold"
+                className="h-10 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold transition-colors"
               >
                 افزودن اسلاید جدید
               </button>
               <button
                 type="button"
                 onClick={handleResetDefaults}
-                className="h-9 px-4 rounded-lg bg-white border border-[#E4E8EE] text-xs font-medium text-[#11161E]"
+                className="h-10 px-4 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] transition-colors"
               >
-                بازگردانی ۴ اسلاید پیش‌فرض
+                بازگردانی {formatDigits(4, numeralMode)} اسلاید پیش‌فرض
               </button>
             </div>
           </div>
@@ -961,13 +965,13 @@ export const AdminHomeSliderManager: React.FC = () => {
                   data-testid={`slider-item-${slide.id}`}
                   className={`p-4 rounded-xl border transition-colors ${
                     isActive
-                      ? 'bg-[#F7F8FA] border-[#E4E8EE]'
-                      : 'bg-white border-dashed border-[#D0D7E2] opacity-80'
+                      ? 'bg-[#F7F8FA] dark:bg-[#10151E] border-[#E4E8EE] dark:border-[#242E3E]'
+                      : 'bg-white dark:bg-[#141A24] border-dashed border-[#D0D7E2] dark:border-[#2A3548] opacity-80'
                   }`}
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-3.5 min-w-0">
-                      <div className="w-20 h-16 rounded-lg bg-white border border-[#E4E8EE] overflow-hidden shrink-0 flex items-center justify-center">
+                      <div className="w-20 h-16 rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden shrink-0 flex items-center justify-center">
                         {imgSrc ? (
                           <img
                             src={imgSrc}
@@ -985,34 +989,34 @@ export const AdminHomeSliderManager: React.FC = () => {
 
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded bg-white border border-[#E4E8EE] text-[11px] font-mono text-[#4A5464] tabular-nums-fa">
-                            ترتیب {toPersianDigits(idx + 1)}
+                          <span className="px-2 py-0.5 rounded bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-mono text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                            ترتیب {formatDigits(idx + 1, numeralMode)}
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] font-medium ${
                               isActive
-                                ? 'bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647]'
-                                : 'bg-[#F1F3F6] border border-[#E4E8EE] text-[#4A5464]'
+                                ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
+                                : 'bg-[#F1F3F6] dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC]'
                             }`}
                           >
                             {isActive ? 'فعال' : 'مخفی'}
                           </span>
                           {linked && (
-                            <span className="px-2 py-0.5 rounded bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] text-[11px] font-medium tabular-nums-fa">
-                              {linked.modelName || linked.nameFa} · {formatToman(linked.price)} تومان
+                            <span className="px-2 py-0.5 rounded bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium tabular-nums">
+                              {linked.modelName || linked.nameFa} · {formatToman(linked.price, numeralMode)} تومان
                             </span>
                           )}
                           {resolved?.discountBadge && (
-                            <span className="px-2 py-0.5 rounded bg-[#FDF1E8] border border-[#F5D6BE] text-[#A84500] text-[11px] font-medium">
+                            <span className="px-2 py-0.5 rounded bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-[11px] font-medium">
                               {resolved.discountBadge}
                             </span>
                           )}
                         </div>
 
-                        <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] truncate">
+                        <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">
                           {slide.title}
                         </h3>
-                        <p className="text-[11px] text-[#4A5464] truncate">
+                        <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] truncate">
                           لینک دکمه: <span dir="ltr" className="font-mono">{resolved?.ctaHref || slide.ctaHref}</span>
                         </p>
                       </div>
@@ -1025,7 +1029,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                         onClick={() => void handleMoveSlide(idx, -1)}
                         aria-label={`انتقال اسلاید ${slide.title} به بالا`}
                         title="انتقال به بالا"
-                        className="w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#C2CAD6] text-[#4A5464] hover:text-[#11161E] inline-flex items-center justify-center transition-colors disabled:opacity-40"
+                        className="w-10 h-10 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C2CAD6] dark:hover:border-[#3A475E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] inline-flex items-center justify-center transition-colors disabled:opacity-40"
                       >
                         <ArrowUp className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -1035,7 +1039,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                         onClick={() => void handleMoveSlide(idx, 1)}
                         aria-label={`انتقال اسلاید ${slide.title} به پایین`}
                         title="انتقال به پایین"
-                        className="w-9 h-9 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#C2CAD6] text-[#4A5464] hover:text-[#11161E] inline-flex items-center justify-center transition-colors disabled:opacity-40"
+                        className="w-10 h-10 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C2CAD6] dark:hover:border-[#3A475E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] inline-flex items-center justify-center transition-colors disabled:opacity-40"
                       >
                         <ArrowDown className="w-4 h-4" strokeWidth={1.5} />
                       </button>
@@ -1044,16 +1048,16 @@ export const AdminHomeSliderManager: React.FC = () => {
                         disabled={busy}
                         onClick={() => void handleToggleActive(slide)}
                         data-testid={`slider-toggle-${slide.id}`}
-                        className="h-9 px-3 rounded-lg bg-white border border-[#E4E8EE] hover:border-[#C2CAD6] text-xs font-medium text-[#11161E] inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                        className="h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C2CAD6] dark:hover:border-[#3A475E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
                       >
                         {isActive ? (
                           <>
-                            <EyeOff className="w-3.5 h-3.5 text-[#4A5464]" strokeWidth={1.5} />
+                            <EyeOff className="w-3.5 h-3.5 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                             <span>مخفی کردن</span>
                           </>
                         ) : (
                           <>
-                            <Eye className="w-3.5 h-3.5 text-[#067647]" strokeWidth={1.5} />
+                            <Eye className="w-3.5 h-3.5 text-[#067647] dark:text-[#6CE9A6]" strokeWidth={1.5} />
                             <span>فعال‌سازی</span>
                           </>
                         )}
@@ -1063,7 +1067,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                         disabled={busy}
                         onClick={() => openEditForm(slide)}
                         data-testid={`slider-edit-${slide.id}`}
-                        className="h-9 px-3 rounded-lg bg-[#EEF3FC] hover:bg-[#DCE7FA] border border-[#D4E2FC] text-[#1453D6] text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                        className="h-10 px-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
                       >
                         <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                         <span>ویرایش</span>
@@ -1075,14 +1079,14 @@ export const AdminHomeSliderManager: React.FC = () => {
                             disabled={busy}
                             onClick={() => void handleDeleteSlide(slide.id)}
                             data-testid={`slider-confirm-delete-${slide.id}`}
-                            className="h-9 px-3 rounded-lg bg-[#B42318] hover:bg-[#912018] text-white text-xs font-semibold transition-colors disabled:opacity-50"
+                            className="h-10 px-3 rounded-lg bg-[#B42318] hover:bg-[#912018] text-white text-xs font-semibold transition-colors disabled:opacity-50"
                           >
                             تایید حذف
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="h-9 px-2.5 rounded-lg bg-white border border-[#E4E8EE] text-xs text-[#4A5464]"
+                            className="h-10 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#4A5464] dark:text-[#B4BECC]"
                           >
                             لغو
                           </button>
@@ -1094,7 +1098,7 @@ export const AdminHomeSliderManager: React.FC = () => {
                           onClick={() => setConfirmDeleteId(slide.id)}
                           data-testid={`slider-delete-${slide.id}`}
                           aria-label={`حذف اسلاید ${slide.title}`}
-                          className="w-9 h-9 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] hover:bg-[#FEE4E2] text-[#B42318] inline-flex items-center justify-center transition-colors disabled:opacity-40"
+                          className="w-10 h-10 rounded-lg bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] hover:bg-[#FEE4E2] dark:hover:bg-[#3B1B1D] text-[#B42318] dark:text-[#FDA29B] inline-flex items-center justify-center transition-colors disabled:opacity-40"
                         >
                           <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                         </button>

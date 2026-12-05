@@ -8,6 +8,7 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
+import { formatDigits } from '../utils/storeLogic';
 
 interface LegalSection {
   id: string;
@@ -57,7 +58,7 @@ interface TermsPageProps {
 }
 
 export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }) => {
-  const { buildHref, handleLinkClick } = useStore();
+  const { buildHref, handleLinkClick, numeralMode } = useStore();
   const [activeId, setActiveId] = useState(
     initialSection === 'privacy' ? 'privacy' : SECTIONS[0].id
   );
@@ -99,7 +100,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
   }, [initialSection]);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-6">
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 sm:py-8 space-y-6">
       <Breadcrumb
         items={[
           { label: 'فروشگاه موبایل امیر', href: '/' },
@@ -111,39 +112,46 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
           },
         ]}
       />
-      <div className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-10 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#EEF3FC] border border-[#D4E2FC] text-[#1453D6] text-xs font-medium">
+      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 space-y-2">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
           <BookOpen className="w-4 h-4" strokeWidth={1.5} />
           <span>مستندات حقوقی و ضمانت مشتریان</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-semibold text-[#11161E]">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
           {initialSection === 'privacy'
             ? 'سیاست حفظ حریم خصوصی و امنیت داده‌های مشتریان'
             : 'قوانین و مقررات، شرایط گارانتی و حریم خصوصی'}
         </h1>
-        <p className="text-xs sm:text-sm text-[#4A5464]">
-          آخرین به‌روزرسانی: آبان ۱۴۰۴ · منطبق با استاندارد خدمات مشتریان و حفاظت داده‌های فروشگاه موبایل امیر
+        <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC]">
+          {formatDigits(
+            'آخرین به‌روزرسانی: آبان 1404 · منطبق با استاندارد خدمات مشتریان و حفاظت داده‌های فروشگاه موبایل امیر',
+            numeralMode
+          )}
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Table of contents */}
-        <aside className="lg:col-span-4 bg-white rounded-xl border border-[#E4E8EE] p-5 space-y-2 sticky top-28">
-          <p className="text-xs font-semibold text-[#4A5464] pb-2 border-b border-[#E4E8EE]">
+        <aside
+          aria-label="فهرست بخش‌ها"
+          className="lg:col-span-4 bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 space-y-2 lg:sticky lg:top-28"
+        >
+          <p className="text-xs font-semibold text-[#4A5464] dark:text-[#B4BECC] pb-2 border-b border-[#E4E8EE] dark:border-[#242E3E]">
             فهرست بخش‌ها
           </p>
           {SECTIONS.map((sec) => (
             <button
               key={sec.id}
               type="button"
+              aria-current={activeId === sec.id ? 'location' : undefined}
               onClick={() => jumpTo(sec.id)}
-              className={`w-full text-right px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors ${
+              className={`w-full min-h-[40px] text-right px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors ${
                 activeId === sec.id
-                  ? 'bg-[#EEF3FC] text-[#1453D6] font-semibold'
-                  : 'text-[#4A5464] hover:bg-[#F7F8FA] hover:text-[#11161E]'
+                  ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] font-semibold'
+                  : 'text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
               }`}
             >
-              {sec.title}
+              {formatDigits(sec.title, numeralMode)}
             </button>
           ))}
         </aside>
@@ -154,31 +162,36 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
             <article
               key={sec.id}
               id={`terms-${sec.id}`}
-              className="bg-white rounded-2xl border border-[#E4E8EE] p-6 sm:p-8 space-y-3 scroll-mt-28"
+              className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-3 scroll-mt-28"
             >
-              <h2 className="text-base sm:text-lg font-semibold text-[#11161E] flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#1453D6] shrink-0" strokeWidth={1.5} />
-                <span>{sec.title}</span>
+              <h2 className="text-base sm:text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+                <ShieldCheck
+                  className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5] shrink-0"
+                  strokeWidth={1.5}
+                />
+                <span>{formatDigits(sec.title, numeralMode)}</span>
               </h2>
-              <p className="text-xs sm:text-sm text-[#4A5464] leading-8">{sec.body}</p>
+              <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-8">
+                {formatDigits(sec.body, numeralMode)}
+              </p>
               {sec.bullets && sec.bullets.length > 0 && (
-                <ul className="space-y-2.5 pt-2 border-t border-[#F1F3F6] text-xs sm:text-sm text-[#4A5464] leading-7 list-disc pr-5">
+                <ul className="space-y-2.5 pt-2 border-t border-[#F1F3F6] dark:border-[#242E3E] text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7 list-disc pr-5">
                   {sec.bullets.map((bullet, idx) => (
-                    <li key={idx}>{bullet}</li>
+                    <li key={idx}>{formatDigits(bullet, numeralMode)}</li>
                   ))}
                 </ul>
               )}
             </article>
           ))}
 
-          <div className="bg-[#F1F3F6] rounded-xl border border-[#E4E8EE] p-5 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-xs font-medium text-[#11161E]">
+          <div className="bg-[#F1F3F6] dark:bg-[#10151E] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">
               پرسشی درباره شرایط گارانتی، مرجوعی یا حریم خصوصی دارید؟
             </p>
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center transition-colors"
+              className="min-h-[44px] px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center transition-colors"
             >
               گفتگو با پشتیبانی
             </a>
