@@ -11,21 +11,42 @@ permissions:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    if: ${{ secrets.SUPABASE_URL != '' && secrets.SUPABASE_SERVICE_ROLE_KEY != '' && secrets.AUTH_SESSION_SECRET != '' }}
     steps:
+      - name: Check required backup secrets
+        id: check_secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AUTH_SESSION_SECRET: ${{ secrets.AUTH_SESSION_SECRET }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -n "$AUTH_SESSION_SECRET" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping database backup: configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and AUTH_SESSION_SECRET repository secrets."
+          fi
+
       - name: Checkout repository
+        if: steps.check_secrets.outputs.ready == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: steps.check_secrets.outputs.ready == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        if: steps.check_secrets.outputs.ready == 'true'
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Export signed database backup
+        if: steps.check_secrets.outputs.ready == 'true'
         env:
           NODE_ENV: production
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -37,6 +58,7 @@ jobs:
           npm run backup:db -- export --out "backups/amir-store-backup-${STAMP}.json"
 
       - name: Upload private backup artifact
+        if: steps.check_secrets.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: amir-store-db-backup-${{ github.run_number }}
