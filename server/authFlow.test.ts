@@ -1085,9 +1085,12 @@ test('Security hardening unit checks: aligned password policy and strict avatar 
   assert.equal(validateAvatarUrlServer('javascript:alert(1)').ok, false);
 
   // Allowed formats pass cleanly
-  assert.equal(validateAvatarUrlServer('data:image/jpeg;base64,abc123').ok, true);
+  assert.equal(validateAvatarUrlServer('data:image/jpeg;base64,/9j/4AAQSkZJRg==').ok, true);
   assert.equal(validateAvatarUrlServer('data:image/png;base64,iVBORw0KGgo=').ok, true);
-  assert.equal(validateAvatarUrlServer('data:image/webp;base64,UklGRg==').ok, true);
+  assert.equal(
+    validateAvatarUrlServer('data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=').ok,
+    true
+  );
   assert.equal(validateAvatarUrlServer('https://cdn.example.com/avatar.jpg').ok, true);
   assert.deepEqual(validateAvatarUrlServer(''), { ok: true, value: undefined });
 });

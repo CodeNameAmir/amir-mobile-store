@@ -689,16 +689,17 @@ test('Full HTTP RBAC, Admin Panel APIs, Storefront APIs, and Order Security', as
     assert.ok(customSpecProd.body.product.priceUpdatedAt);
 
     // Profile avatar update & customer account deletion
+    const validAvatarDataUri = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
     const avatarRes = await secondCustomerFetch('/api/auth/profile', {
       method: 'PATCH',
       body: JSON.stringify({
         fullName: 'مشتری دیگر',
         phone: '09129998877',
-        avatarUrl: 'data:image/jpeg;base64,abc123',
+        avatarUrl: validAvatarDataUri,
       }),
     });
     assert.equal(avatarRes.res.status, 200);
-    assert.equal(avatarRes.body.user.avatarUrl, 'data:image/jpeg;base64,abc123');
+    assert.equal(avatarRes.body.user.avatarUrl, validAvatarDataUri);
 
     const badDelete = await secondCustomerFetch('/api/auth/account', {
       method: 'DELETE',

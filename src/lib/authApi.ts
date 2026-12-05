@@ -91,6 +91,7 @@ export interface AuthStatusResponse extends ResendServiceStatus {
   authenticated: boolean;
   user: DemoUser | null;
   storageMode?: 'supabase' | 'dev-memory';
+  sessionExpiresAt?: number;
 }
 
 export interface BackendHealthResponse {
@@ -174,6 +175,51 @@ export function getOrderTrackingToken(orderCode: string): string | null {
   }
 }
 
+const ORDER_PAYMENT_TOKENS_KEY = 'amir_order_payment_tokens_v1';
+
+export function saveOrderPaymentToken(orderCode: string, token?: string): void {
+  if (typeof window === 'undefined' || !token) return;
+  const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+  if (!normalized) return;
+  try {
+    const raw = window.sessionStorage.getItem(ORDER_PAYMENT_TOKENS_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    map[normalized] = token;
+    window.sessionStorage.setItem(ORDER_PAYMENT_TOKENS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getOrderPaymentToken(orderCode: string): string | null {
+  if (typeof window === 'undefined') return null;
+  const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+  if (!normalized) return null;
+  try {
+    const raw = window.sessionStorage.getItem(ORDER_PAYMENT_TOKENS_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, string>;
+    return typeof map[normalized] === 'string' ? map[normalized] : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearOrderPaymentToken(orderCode: string): void {
+  if (typeof window === 'undefined') return;
+  const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+  if (!normalized) return;
+  try {
+    const raw = window.sessionStorage.getItem(ORDER_PAYMENT_TOKENS_KEY);
+    if (!raw) return;
+    const map = JSON.parse(raw) as Record<string, string>;
+    delete map[normalized];
+    window.sessionStorage.setItem(ORDER_PAYMENT_TOKENS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export class CartSyncError extends Error {
   status: number;
   items?: CartItem[];
@@ -211,6 +257,17 @@ export const authApi = {
 
   async getMe(): Promise<AuthResponse> {
     return requestJson<AuthResponse>('/api/auth/me');
+  },
+
+  async refreshSession(): Promise<{
+    authenticated: boolean;
+    user: DemoUser | null;
+    expiresAt?: number;
+  }> {
+    return requestJson<{ authenticated: boolean; user: DemoUser | null; expiresAt?: number }>(
+      '/api/auth/refresh',
+      { method: 'POST' }
+    );
   },
 
   async sendOtp(payload: SendOtpPayload): Promise<SendOtpResponse> {
@@ -404,6 +461,7 @@ export const authApi = {
     order: OrderRecord;
     syncedToDatabase: boolean;
     trackingToken?: string;
+    paymentToken?: string;
     deduplicated?: boolean;
   }> {
     const idempotencyKey = order.idempotencyKey?.trim();
@@ -411,6 +469,7 @@ export const authApi = {
       order: OrderRecord;
       syncedToDatabase: boolean;
       trackingToken?: string;
+      paymentToken?: string;
       deduplicated?: boolean;
     }>('/api/orders', {
       method: 'POST',
@@ -419,6 +478,9 @@ export const authApi = {
     });
     if (res.trackingToken && res.order?.orderCode) {
       saveOrderTrackingToken(res.order.orderCode, res.trackingToken);
+    }
+    if (res.paymentToken && res.order?.orderCode) {
+      saveOrderPaymentToken(res.order.orderCode, res.paymentToken);
     }
     return res;
   },
@@ -447,6 +509,7 @@ export const authApi = {
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
           ...headers,
         },
       });
@@ -549,9 +612,38 @@ export const authApi = {
     await fetch(buildApiUrl('/api/orders/notify'), {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
       body: JSON.stringify(payload),
     }).catch(() => undefined);
+  },
+
+  async initiateOrderPayment(orderCode: string): Promise<{
+    orderCode: string;
+    amount: number;
+    authority: string;
+    paymentToken: string;
+    gatewayMode: 'gateway' | 'sandbox';
+  }> {
+    const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+    const token = getOrderTrackingToken(normalized);
+    const res = await requestJson<{
+      orderCode: string;
+      amount: number;
+      authority: string;
+      paymentToken: string;
+      gatewayMode: 'gateway' | 'sandbox';
+    }>(`/api/orders/${encodeURIComponent(normalized)}/payment/initiate`, {
+      method: 'POST',
+      headers: token ? { 'X-Order-Tracking-Token': token } : undefined,
+      body: JSON.stringify(token ? { trackingToken: token } : {}),
+    });
+    if (res.paymentToken) {
+      saveOrderPaymentToken(normalized, res.paymentToken);
+    }
+    return res;
   },
 
   async processOrderPayment(
@@ -564,21 +656,39 @@ export const authApi = {
   ): Promise<{ order: OrderRecord; outcome: 'success' | 'failed'; shaparakRef?: string; alreadyPaid?: boolean }> {
     const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
     const token = getOrderTrackingToken(normalized);
-    return requestJson<{
-      order: OrderRecord;
-      outcome: 'success' | 'failed';
-      shaparakRef?: string;
-      alreadyPaid?: boolean;
-    }>(`/api/orders/${encodeURIComponent(normalized)}/payment`, {
-      method: 'POST',
-      headers: token ? { 'X-Order-Tracking-Token': token } : undefined,
-      body: JSON.stringify({
-        outcome: payload.outcome,
-        ...(payload.reason ? { reason: payload.reason } : {}),
-        ...(payload.phone ? { phone: payload.phone } : {}),
-        ...(token ? { trackingToken: token } : {}),
-      }),
-    });
+    let paymentToken = getOrderPaymentToken(normalized);
+    if (!paymentToken) {
+      try {
+        const initRes = await this.initiateOrderPayment(normalized);
+        paymentToken = initRes.paymentToken;
+      } catch (err) {
+        // Re-throw authorization/state errors from initiate endpoint
+        throw err;
+      }
+    }
+    try {
+      const result = await requestJson<{
+        order: OrderRecord;
+        outcome: 'success' | 'failed';
+        shaparakRef?: string;
+        alreadyPaid?: boolean;
+      }>(`/api/orders/${encodeURIComponent(normalized)}/payment`, {
+        method: 'POST',
+        headers: token ? { 'X-Order-Tracking-Token': token } : undefined,
+        body: JSON.stringify({
+          outcome: payload.outcome,
+          ...(payload.reason ? { reason: payload.reason } : {}),
+          ...(payload.phone ? { phone: payload.phone } : {}),
+          ...(token ? { trackingToken: token } : {}),
+          ...(paymentToken ? { paymentToken } : {}),
+        }),
+      });
+      clearOrderPaymentToken(normalized);
+      return result;
+    } catch (err) {
+      clearOrderPaymentToken(normalized);
+      throw err;
+    }
   },
 
   async getStockAlerts(): Promise<{ alerts: StockAlertItem[]; productIds: string[] }> {

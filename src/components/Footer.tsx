@@ -245,7 +245,17 @@ export const Footer: React.FC = () => {
                 onClick={(e) => handleLinkClick(e, '/terms')}
                 className="hover:text-[#1453D6] transition-colors inline-flex items-center py-1"
               >
-                شرایط گارانتی و حریم خصوصی
+                شرایط گارانتی و قوانین خرید
+              </a>
+            </li>
+            <li>
+              <a
+                href={buildHref('/privacy')}
+                onClick={(e) => handleLinkClick(e, '/privacy')}
+                data-testid="footer-privacy-link"
+                className="hover:text-[#1453D6] transition-colors inline-flex items-center py-1"
+              >
+                سیاست حفظ حریم خصوصی
               </a>
             </li>
             <li>

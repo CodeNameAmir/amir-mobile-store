@@ -76,6 +76,7 @@ export type AppRoute =
   | { page: 'contact' }
   | { page: 'faq' }
   | { page: 'terms' }
+  | { page: 'privacy' }
   | { page: 'account'; tab?: string; sub?: string }
   | { page: 'public-profile'; username: string }
   | { page: 'status' }
@@ -177,6 +178,7 @@ function parseAppUrl(urlInput: string): {
   if (path === '/contact') return { route: { page: 'contact' } };
   if (path === '/faq') return { route: { page: 'faq' } };
   if (path === '/terms') return { route: { page: 'terms' } };
+  if (path === '/privacy') return { route: { page: 'privacy' } };
   if (path === '/account') {
     const tab = params.get('tab') || undefined;
     const sub = params.get('sub') || undefined;

@@ -1,10 +1,13 @@
+import crypto from 'node:crypto';
 import express, { type Request, type Response } from 'express';
 import {
   StockMovementError,
   toPublicUser,
   type AuthStorageAdapter,
+  type BackupSnapshotDTO,
   type StoredUserRecord,
 } from './authStore.ts';
+import { resolveSessionSecret, validateSafeMediaUrlServer } from './config.ts';
 import type { NotificationDispatcher } from './notificationService.ts';
 import { getResendProviderStatus } from './resendService.ts';
 import { generateSeoContentWithGemini, SeoAiConfigError } from './seoAiService.ts';
@@ -154,11 +157,32 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
           ? body.inStock && stockCount > 0
           : stockCount > 0;
 
-      const primaryImage = String(body.image || body.imageUrl || body.image_url || '').trim();
+      const primaryImageRaw = String(body.image || body.imageUrl || body.image_url || '').trim();
+      const primaryImageCheck = validateSafeMediaUrlServer(primaryImageRaw, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!primaryImageCheck.ok) {
+        res.status(400).json({ error: primaryImageCheck.error });
+        return;
+      }
+      const primaryImage = primaryImageCheck.value;
       const rawImages = Array.isArray(body.images)
         ? body.images.map((u: unknown) => String(u || '').trim()).filter(Boolean)
         : [];
-      const imagesList = Array.from(new Set([primaryImage, ...rawImages].filter(Boolean)));
+      const validatedImages: string[] = [];
+      for (const imgUrl of rawImages) {
+        const imgCheck = validateSafeMediaUrlServer(imgUrl, {
+          allowDataUri: true,
+          allowAssetToken: true,
+        });
+        if (!imgCheck.ok) {
+          res.status(400).json({ error: imgCheck.error });
+          return;
+        }
+        if (imgCheck.value) validatedImages.push(imgCheck.value);
+      }
+      const imagesList = Array.from(new Set([primaryImage, ...validatedImages].filter(Boolean)));
       const customSpecs: CustomSpecItemDTO[] = Array.isArray(body.customSpecs)
         ? body.customSpecs
             .map((item: { label?: unknown; value?: unknown }) => ({
@@ -325,10 +349,32 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
       if (body.warranty !== undefined) patch.warranty = String(body.warranty).trim();
       if (body.badgeText !== undefined) patch.badgeText = body.badgeText ? String(body.badgeText).trim() : undefined;
       if (body.image !== undefined || body.imageUrl !== undefined || body.image_url !== undefined) {
-        patch.image = String(body.image ?? body.imageUrl ?? body.image_url ?? '').trim();
+        const imgCheck = validateSafeMediaUrlServer(
+          body.image ?? body.imageUrl ?? body.image_url ?? '',
+          { allowDataUri: true, allowAssetToken: true }
+        );
+        if (!imgCheck.ok) {
+          res.status(400).json({ error: imgCheck.error });
+          return;
+        }
+        patch.image = imgCheck.value;
       }
       if (Array.isArray(body.images)) {
-        patch.images = body.images.map((u: unknown) => String(u || '').trim()).filter(Boolean);
+        const validatedImages: string[] = [];
+        for (const u of body.images) {
+          const rawUrl = String(u || '').trim();
+          if (!rawUrl) continue;
+          const imgCheck = validateSafeMediaUrlServer(rawUrl, {
+            allowDataUri: true,
+            allowAssetToken: true,
+          });
+          if (!imgCheck.ok) {
+            res.status(400).json({ error: imgCheck.error });
+            return;
+          }
+          if (imgCheck.value) validatedImages.push(imgCheck.value);
+        }
+        patch.images = validatedImages;
       }
       if (body.colorLabel !== undefined) patch.colorLabel = String(body.colorLabel).trim();
       if (Array.isArray(body.colors)) patch.colors = body.colors;
@@ -704,6 +750,15 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
       const parentIdRaw = body.parentId !== undefined && body.parentId !== null ? String(body.parentId).trim() : '';
       const parentId = parentIdRaw && parentIdRaw !== id ? parentIdRaw : null;
 
+      const catImageCheck = validateSafeMediaUrlServer(body.image || '', {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!catImageCheck.ok) {
+        res.status(400).json({ error: catImageCheck.error });
+        return;
+      }
+
       const categoryPayload: CategoryDTO = {
         id,
         slug,
@@ -714,7 +769,7 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         iconName: body.iconName ? String(body.iconName).trim() : undefined,
         parentId,
         isActive: body.isActive !== false,
-        image: String(body.image || '').trim(),
+        image: catImageCheck.value,
         seoTitle: String(body.seoTitle || '').trim(),
         seoDescription: String(body.seoDescription || '').trim(),
         noindex: Boolean(body.noindex),
@@ -783,14 +838,27 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         res.status(400).json({ error: 'نام برند باید حداقل ۲ کاراکتر باشد.' });
         return;
       }
+      const logoCheck = validateSafeMediaUrlServer(req.body?.logoUrl, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!logoCheck.ok) {
+        res.status(400).json({ error: logoCheck.error });
+        return;
+      }
+      const websiteCheck = validateSafeMediaUrlServer(req.body?.websiteUrl, { allowDataUri: false });
+      if (!websiteCheck.ok) {
+        res.status(400).json({ error: websiteCheck.error });
+        return;
+      }
       const id = String(req.body?.id || slugifyProductInput(name) || `brand-${Date.now()}`).trim();
       const brand: BrandDTO = {
         id,
         name,
         labelFa: labelFa || undefined,
         slug: req.body?.slug ? slugifyProductInput(String(req.body.slug)) : id,
-        logoUrl: req.body?.logoUrl ? String(req.body.logoUrl).trim() : undefined,
-        websiteUrl: req.body?.websiteUrl ? String(req.body.websiteUrl).trim() : undefined,
+        logoUrl: logoCheck.value || undefined,
+        websiteUrl: websiteCheck.value || undefined,
         descriptionFa: req.body?.descriptionFa ? String(req.body.descriptionFa).trim() : undefined,
         seoTitle: req.body?.seoTitle ? String(req.body.seoTitle).trim() : undefined,
         seoDescription: req.body?.seoDescription ? String(req.body.seoDescription).trim() : undefined,
@@ -823,6 +891,14 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         res.status(404).json({ error: 'برند یافت نشد.' });
         return;
       }
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'brand.delete',
+        entityType: 'brand',
+        entityId: targetId,
+      });
       res.json({ ok: true, id: targetId });
     } catch (err) {
       next(err);
@@ -882,17 +958,21 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         res.status(400).json({ error: 'نام شرکت گارانتی و شرح پوشش گارانتی الزامی است.' });
         return;
       }
+      let validatedTermsUrl: string | null = existing?.termsUrl ?? null;
+      if (body.termsUrl !== undefined) {
+        const termsCheck = validateSafeMediaUrlServer(body.termsUrl, { allowDataUri: false });
+        if (!termsCheck.ok) {
+          res.status(400).json({ error: termsCheck.error });
+          return;
+        }
+        validatedTermsUrl = termsCheck.value || null;
+      }
       const payload: WarrantyDTO = {
         id: paramId || String(body.id || '').trim(),
         providerName,
         durationMonths,
         coverageFa,
-        termsUrl:
-          body.termsUrl !== undefined
-            ? body.termsUrl
-              ? String(body.termsUrl).trim()
-              : null
-            : existing?.termsUrl ?? null,
+        termsUrl: validatedTermsUrl,
         isActive:
           typeof body.isActive === 'boolean' ? body.isActive : existing ? existing.isActive : true,
       };
@@ -923,6 +1003,14 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         res.status(404).json({ error: 'گارانتی مورد نظر یافت نشد.' });
         return;
       }
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'warranty.delete',
+        entityType: 'warranty',
+        entityId: id,
+      });
       res.json({ ok: true, id });
     } catch (err) {
       next(err);
@@ -968,6 +1056,15 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
           : undefined,
       };
       const saved = await storage.upsertAttribute(payload);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'attribute.upsert',
+        entityType: 'attribute',
+        entityId: saved.id,
+        details: sanitizeAuditDetails({ code: saved.code, nameFa: saved.nameFa }),
+      });
       res.status(201).json({ attribute: saved });
     } catch (err) {
       next(err);
@@ -982,6 +1079,14 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         res.status(404).json({ error: 'ویژگی فنی یافت نشد.' });
         return;
       }
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'attribute.delete',
+        entityType: 'attribute',
+        entityId: target,
+      });
       res.json({ ok: true, id: target });
     } catch (err) {
       next(err);
@@ -1001,6 +1106,15 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         return;
       }
       const saved = await storage.setProductAttributes(product.id, rawValues);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'product.attributes_update',
+        entityType: 'product',
+        entityId: product.id,
+        details: sanitizeAuditDetails({ count: saved.length }),
+      });
       res.json({ productId: product.id, attributeValues: saved });
     } catch (err) {
       next(err);
@@ -1120,6 +1234,15 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         isPublished: typeof body.isPublished === 'boolean' ? body.isPublished : existing.isPublished,
       };
       const saved = await storage.upsertProductVariant(merged);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'variant.update',
+        entityType: 'product_variant',
+        entityId: saved.id,
+        details: sanitizeAuditDetails({ sku: saved.sku, priceToman: saved.priceToman }),
+      });
       if (saved.priceToman < existing.priceToman) {
         const parentProduct = await storage.findProductByIdOrSlug(saved.productId).catch(() => null);
         if (parentProduct) {
@@ -1146,6 +1269,14 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         res.status(404).json({ error: 'تنوع کالا یافت نشد.' });
         return;
       }
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'variant.delete',
+        entityType: 'product_variant',
+        entityId: id,
+      });
       res.json({ ok: true, id });
     } catch (err) {
       next(err);
@@ -1199,6 +1330,15 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
           typeof body.isActive === 'boolean' ? body.isActive : existing ? existing.isActive : true,
       };
       const saved = await storage.upsertWarehouse(payload);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: paramId ? 'warehouse.update' : 'warehouse.create',
+        entityType: 'warehouse',
+        entityId: saved.id,
+        details: sanitizeAuditDetails({ code: saved.code, nameFa: saved.nameFa }),
+      });
       res.status(paramId ? 200 : 201).json({ warehouse: saved });
     } catch (err) {
       next(err);
@@ -2151,6 +2291,66 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         res.status(err.statusCode).json({ error: err.message });
         return;
       }
+      next(err);
+    }
+  });
+
+  const computeBackupIntegrityHash = (snapshot: BackupSnapshotDTO): string =>
+    crypto
+      .createHmac('sha256', resolveSessionSecret())
+      .update(JSON.stringify(snapshot))
+      .digest('hex');
+
+  router.get('/backup/export', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const backup = await storage.exportBackupSnapshot();
+      const integrityHash = computeBackupIntegrityHash(backup);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'system.backup_export',
+        entityType: 'system_backup',
+        entityId: backup.createdAt,
+        details: sanitizeAuditDetails({
+          mode: backup.mode,
+          productsCount: backup.data.products.length,
+          ordersCount: backup.data.orders.length,
+        }),
+      });
+      res.json({ backup, integrityHash });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/backup/restore', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const backup = req.body?.backup as BackupSnapshotDTO | undefined;
+      const integrityHash = String(req.body?.integrityHash || '').trim();
+      if (!backup || backup.version !== 1 || !backup.data || !integrityHash) {
+        res.status(400).json({ error: 'فایل پشتیبان یا امضای یکپارچگی آن کامل نیست.' });
+        return;
+      }
+      const expected = computeBackupIntegrityHash(backup);
+      const a = Buffer.from(integrityHash, 'hex');
+      const b = Buffer.from(expected, 'hex');
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        res.status(400).json({ error: 'امضای یکپارچگی فایل پشتیبان معتبر نیست یا فایل دستکاری شده است.' });
+        return;
+      }
+      const result = await storage.restoreBackupSnapshot(backup);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'system.backup_restore',
+        entityType: 'system_backup',
+        entityId: String(backup.createdAt || new Date().toISOString()),
+        details: sanitizeAuditDetails(result.restoredCounts),
+      });
+      res.json({ ok: true, restoredCounts: result.restoredCounts });
+    } catch (err) {
       next(err);
     }
   });

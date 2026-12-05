@@ -185,6 +185,54 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   const app = express();
   app.set('trust proxy', 1);
   app.use(helmet(getHelmetOptions(isProd && !isAiStudioPreview)));
+
+  const enforceHttpsInProd = isProd && !isAiStudioPreview && env.ALLOW_INSECURE_HTTP !== 'true';
+  if (enforceHttpsInProd) {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.path === '/api/health') {
+        next();
+        return;
+      }
+      const forwardedProtoHeader = req.headers['x-forwarded-proto'];
+      const hasForwardedProto =
+        typeof forwardedProtoHeader === 'string' && forwardedProtoHeader.trim().length > 0;
+      const rawHostHeader = String(req.headers.host || '').trim().toLowerCase();
+      const hostWithoutPort = rawHostHeader.startsWith('[')
+        ? rawHostHeader.replace(/^\[([^\]]+)\].*$/, '$1')
+        : rawHostHeader.split(':')[0];
+      const isLoopbackHost =
+        hostWithoutPort === 'localhost' ||
+        hostWithoutPort === '127.0.0.1' ||
+        hostWithoutPort === '::1';
+
+      if (isHttpsRequest(req) || (isLoopbackHost && !hasForwardedProto)) {
+        next();
+        return;
+      }
+
+      const isApi = req.path === '/api' || req.path.startsWith('/api/');
+      if (isApi) {
+        res.status(403).json({
+          error: 'ارتباط ناامن مجاز نیست. لطفاً از پروتکل امن HTTPS استفاده کنید.',
+        });
+        return;
+      }
+
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        const redirectHost =
+          (typeof req.headers['x-forwarded-host'] === 'string' &&
+            req.headers['x-forwarded-host'].split(',')[0].trim()) ||
+          req.get('host');
+        if (redirectHost && /^[a-z0-9.-]+(:\d+)?$/i.test(redirectHost)) {
+          res.redirect(301, `https://${redirectHost}${req.originalUrl}`);
+          return;
+        }
+      }
+
+      res.status(403).json({ error: 'استفاده از پروتکل امن HTTPS الزامی است.' });
+    });
+  }
+
   app.use(compression());
   app.use(express.json({ limit: '2mb' }));
 
@@ -210,7 +258,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       message: rateLimitMessage,
     });
 
+  const apiBaselineLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.path === '/health' || req.originalUrl === '/api/health',
+    message: rateLimitMessage,
+  });
+
   const loginPasswordLimiter = createStrictRateLimiter();
+  const accountSensitiveWriteLimiter = createStrictRateLimiter();
   const orderVerifyLimiter = createStrictRateLimiter();
   const otpLimiter = createModerateRateLimiter();
   const newsletterLimiter = createModerateRateLimiter();
@@ -313,6 +371,11 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const hasSessionCookie = Boolean(cookies[SESSION_COOKIE_NAME]);
       if (!origin) {
         const refererHeader = typeof req.headers.referer === 'string' ? req.headers.referer : '';
+        const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+        if (hasSessionCookie && secFetchSite === 'cross-site') {
+          res.status(403).json({ error: 'درخواست بین‌دامنه‌ای (Cross-Site) مسدود شد.' });
+          return;
+        }
         if (refererHeader) {
           let refererOrigin = '';
           try {
@@ -352,6 +415,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     next();
   });
 
+  app.use('/api', apiBaselineLimiter);
+
   const setSessionCookie = (req: Request, res: Response, token: string) => {
     res.cookie(
       SESSION_COOKIE_NAME,
@@ -376,7 +441,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   const getAuthFromRequest = async (
     req: Request
-  ): Promise<{ user: StoredUserRecord; sessionId: string } | null> => {
+  ): Promise<{ user: StoredUserRecord; sessionId: string; issuedAt: number; expiresAt: number } | null> => {
     const cookies = parseCookies(req.headers.cookie);
     return authService.verifySessionToken(cookies[SESSION_COOKIE_NAME]);
   };
@@ -487,6 +552,80 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     return crypto.timingSafeEqual(a, b);
   };
 
+  const consumedPaymentNonces = new Set<string>();
+  const recordConsumedPaymentNonce = (nonce: string) => {
+    if (consumedPaymentNonces.size >= 10000) {
+      const oldest = consumedPaymentNonces.values().next().value;
+      if (oldest) consumedPaymentNonces.delete(oldest);
+    }
+    consumedPaymentNonces.add(nonce);
+  };
+
+  const issueOrderPaymentToken = (orderCode: string, totalAmount: number): string => {
+    const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+    const nonce = crypto.randomUUID();
+    const exp = Date.now() + 30 * 60 * 1000;
+    const payloadObj = { orderCode: normalized, amount: totalAmount, nonce, exp };
+    const encoded = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
+    const sig = crypto
+      .createHmac('sha256', sessionSecret)
+      .update(`order-pay:${encoded}`)
+      .digest('hex');
+    return `${encoded}.${sig}`;
+  };
+
+  const verifyOrderPaymentToken = (
+    orderCode: string,
+    expectedAmount: number,
+    candidate: unknown
+  ): { valid: true; nonce: string } | { valid: false; reason: 'invalid' | 'expired' | 'amount_mismatch' | 'replayed' } => {
+    if (typeof candidate !== 'string' || !candidate.trim()) {
+      return { valid: false, reason: 'invalid' };
+    }
+    const parts = candidate.trim().split('.');
+    if (parts.length !== 2) return { valid: false, reason: 'invalid' };
+    const [encoded, sig] = parts;
+    if (!encoded || !sig) return { valid: false, reason: 'invalid' };
+    const expectedSig = crypto
+      .createHmac('sha256', sessionSecret)
+      .update(`order-pay:${encoded}`)
+      .digest('hex');
+    const a = Buffer.from(sig, 'hex');
+    const b = Buffer.from(expectedSig, 'hex');
+    if (a.length !== b.length || a.length === 0 || !crypto.timingSafeEqual(a, b)) {
+      return { valid: false, reason: 'invalid' };
+    }
+    try {
+      const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+        orderCode?: string;
+        amount?: number;
+        nonce?: string;
+        exp?: number;
+      };
+      const normalized = orderCode.trim().toUpperCase().replace(/^#/, '');
+      if (
+        parsed.orderCode !== normalized ||
+        typeof parsed.amount !== 'number' ||
+        !parsed.nonce ||
+        typeof parsed.exp !== 'number'
+      ) {
+        return { valid: false, reason: 'invalid' };
+      }
+      if (Date.now() > parsed.exp) {
+        return { valid: false, reason: 'expired' };
+      }
+      if (parsed.amount !== expectedAmount) {
+        return { valid: false, reason: 'amount_mismatch' };
+      }
+      if (consumedPaymentNonces.has(parsed.nonce)) {
+        return { valid: false, reason: 'replayed' };
+      }
+      return { valid: true, nonce: parsed.nonce };
+    } catch {
+      return { valid: false, reason: 'invalid' };
+    }
+  };
+
   app.get('/api/health', async (_req, res) => {
     const storageHealth = await authService.checkHealth().catch((err) => ({
       ok: false,
@@ -494,14 +633,20 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       detail: err instanceof Error ? err.message : 'Storage health check failed',
     }));
 
+    const hideHealthDetails = isProd && !isAiStudioPreview;
+    const resendStatus = getResendProviderStatus();
     const statusCode = storageHealth.ok ? 200 : 503;
     res.status(statusCode).json({
       ok: storageHealth.ok,
       service: 'amir-mobile-api',
       environment: isProd ? 'production' : 'development',
-      storage: storageHealth,
+      storage: hideHealthDetails
+        ? { ok: storageHealth.ok, mode: storageHealth.mode }
+        : storageHealth,
       corsConfigured: corsCfg.configured,
-      resend: getResendProviderStatus(),
+      resend: hideHealthDetails
+        ? { resendConfigured: resendStatus.resendConfigured }
+        : resendStatus,
       timestamp: new Date().toISOString(),
     });
   });
@@ -509,11 +654,20 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   app.get('/api/auth/status', async (req, res, next) => {
     try {
       const auth = await getAuthFromRequest(req);
+      let sessionExpiresAt = auth?.expiresAt;
+      if (auth && Date.now() - auth.issuedAt > 12 * 60 * 60 * 1000) {
+        const rotated = await authService.rotateSessionToken(auth.user.id, auth.sessionId);
+        if (rotated) {
+          setSessionCookie(req, res, rotated.token);
+          sessionExpiresAt = rotated.expiresAt;
+        }
+      }
       res.json({
         ...getResendProviderStatus(),
         storageMode: authService.storageMode,
         authenticated: Boolean(auth),
         user: auth ? toPublicUser(auth.user) : null,
+        ...(sessionExpiresAt ? { sessionExpiresAt } : {}),
       });
     } catch (err) {
       next(err);
@@ -527,7 +681,50 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         res.json({ authenticated: false, user: null });
         return;
       }
-      res.json({ authenticated: true, user: toPublicUser(auth.user) });
+      let sessionExpiresAt = auth.expiresAt;
+      if (Date.now() - auth.issuedAt > 12 * 60 * 60 * 1000) {
+        const rotated = await authService.rotateSessionToken(auth.user.id, auth.sessionId);
+        if (rotated) {
+          setSessionCookie(req, res, rotated.token);
+          sessionExpiresAt = rotated.expiresAt;
+        }
+      }
+      res.json({
+        authenticated: true,
+        user: toPublicUser(auth.user),
+        sessionExpiresAt,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/auth/refresh', moderateWriteLimiter, async (req, res, next) => {
+    try {
+      const auth = await getAuthFromRequest(req);
+      if (!auth) {
+        clearSessionCookie(req, res);
+        res.status(401).json({
+          authenticated: false,
+          error: 'نشست کاربری معتبر نیست یا منقضی شده است.',
+        });
+        return;
+      }
+      const rotated = await authService.rotateSessionToken(auth.user.id, auth.sessionId);
+      if (!rotated) {
+        clearSessionCookie(req, res);
+        res.status(401).json({
+          authenticated: false,
+          error: 'امکان تمدید نشست کاربری وجود ندارد.',
+        });
+        return;
+      }
+      setSessionCookie(req, res, rotated.token);
+      res.json({
+        authenticated: true,
+        user: toPublicUser(auth.user),
+        expiresAt: rotated.expiresAt,
+      });
     } catch (err) {
       next(err);
     }
@@ -674,7 +871,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return {
         ok: false,
         statusCode: 429,
-        error: `لطفاً ${challengeResult.retryAfterSeconds} ثانیه دیگر برای ارسال مجدد کد صبر کنید.`,
+        error:
+          challengeResult.reason === 'hourly_limit'
+            ? `سقف ارسال ساعتی کد تایید برای این نشانی تکمیل شده است. لطفاً ${Math.max(1, Math.ceil(challengeResult.retryAfterSeconds / 60))} دقیقه دیگر تلاش کنید.`
+            : `لطفاً ${challengeResult.retryAfterSeconds} ثانیه دیگر برای ارسال مجدد کد صبر کنید.`,
         retryAfterSeconds: challengeResult.retryAfterSeconds,
       };
     }
@@ -720,12 +920,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
 
     await authService.clearOtpChallenge(params.email, params.purpose);
+    const hideEmailErr = isProd && !isAiStudioPreview;
     return {
       ok: false,
       statusCode: delivery.statusCode && delivery.statusCode >= 400 ? delivery.statusCode : 502,
       error:
         delivery.provider === 'sandbox-preview'
-          ? 'سرویس ارسال ایمیل (RESEND_API_KEY) در محیط Production پیکربندی نشده است.'
+          ? 'سرویس ارسال ایمیل در سرور پیکربندی نشده است.'
+          : hideEmailErr
+          ? 'ارسال ایمیل تایید در حال حاضر با خطا مواجه شد. لطفاً دقایقی دیگر تلاش کنید.'
           : `خطا در ارسال ایمیل از طریق Resend: ${delivery.errorMessage || 'خطای نامشخص'}`,
     };
   };
@@ -824,6 +1027,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           });
           return;
         }
+        if (resolved.user.isBlocked || resolved.user.isActive === false) {
+          res.status(403).json({
+            error: 'حساب کاربری شما موقتاً مسدود یا غیرفعال شده است.',
+          });
+          return;
+        }
         email = resolved.user.email;
         lookupByUsername = resolved.byUsername;
         recipientName = resolved.user.fullName;
@@ -864,6 +1073,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
             error: resolved.byUsername
               ? 'حساب کاربری با این نام کاربری یافت نشد. لطفاً ایمیل خود را وارد کرده یا ثبت‌نام کنید.'
               : 'حساب کاربری با این ایمیل ثبت نشده است. لطفاً ابتدا از بخش «ثبت‌نام جدید» حساب کاربری خود را ایجاد کنید.',
+          });
+          return;
+        }
+        if (resolved.user.isBlocked || resolved.user.isActive === false) {
+          res.status(403).json({
+            error: 'حساب کاربری شما موقتاً مسدود یا غیرفعال شده است.',
           });
           return;
         }
@@ -990,6 +1205,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           });
           return;
         }
+        if (existing.isBlocked || existing.isActive === false) {
+          res.status(403).json({
+            error: 'حساب کاربری شما موقتاً مسدود یا غیرفعال شده است.',
+          });
+          return;
+        }
         if (existing.twoFactorEnabled) {
           res.status(403).json({
             error: 'تایید دومرحله‌ای (2FA) برای این حساب فعال است. لطفاً با رمز عبور وارد شوید.',
@@ -1011,12 +1232,29 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           res.status(404).json({ error: 'کاربر یافت نشد.' });
           return;
         }
+        if (existing.isBlocked || existing.isActive === false) {
+          res.status(403).json({
+            error: 'حساب کاربری شما مسدود یا غیرفعال شده است.',
+          });
+          return;
+        }
         user = await authService.updateUserRecord(existing.id, (prev) => ({
           ...prev,
           passwordHash: hashPassword(newPassword),
           emailVerified: true,
+          activeSessionIds: [],
         }));
         if (user) {
+          void storage
+            .createAuditLog({
+              adminUserId: user.id,
+              adminEmail: user.email,
+              action: 'security.password_reset',
+              entityType: 'user',
+              entityId: user.id,
+              details: { method: 'otp' },
+            })
+            .catch(() => undefined);
           const alert = buildSecurityAlertEmailContent({
             fullName: user.fullName,
             actionLabel: 'بازیابی و تغییر رمز عبور',
@@ -1041,6 +1279,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           emailVerified: true,
         }));
         if (user) {
+          void storage
+            .createAuditLog({
+              adminUserId: user.id,
+              adminEmail: user.email,
+              action: 'security.email_changed',
+              entityType: 'user',
+              entityId: user.id,
+              details: { newEmailMasked: maskEmailServer(email) },
+            })
+            .catch(() => undefined);
           const alert = buildSecurityAlertEmailContent({
             fullName: user.fullName,
             actionLabel: `تغییر ایمیل حساب به ${email}`,
@@ -1066,11 +1314,25 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         return;
       }
 
+      if (normalizeRole(user.role) === 'admin') {
+        void storage
+          .createAuditLog({
+            adminUserId: user.id,
+            adminEmail: user.email,
+            action: 'security.admin_login',
+            entityType: 'user',
+            entityId: user.id,
+            details: { method: `otp:${purpose}` },
+          })
+          .catch(() => undefined);
+      }
+
       setSessionCookie(req, res, session.token);
       const freshUser = (await authService.findUserByEmail(user.email)) || user;
       res.json({
         authenticated: true,
         user: toPublicUser(freshUser),
+        sessionExpiresAt: session.expiresAt,
       });
     } catch (err) {
       next(err);
@@ -1093,8 +1355,19 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         return;
       }
 
+      const lockKey = resolved.user?.id || resolved.normalized || rawIdentifier.toLowerCase();
+      const lockStatus = authService.getLoginLockStatus(lockKey);
+      if (lockStatus.locked) {
+        res.status(429).json({
+          error: `به‌دلیل تلاش‌های ناموفق مکرر، ورود به این حساب موقتاً قفل شده است. لطفاً ${Math.max(1, Math.ceil(lockStatus.retryAfterSeconds / 60))} دقیقه دیگر مجدداً تلاش کنید.`,
+          retryAfterSeconds: lockStatus.retryAfterSeconds,
+        });
+        return;
+      }
+
       const user = resolved.user;
       if (!user || !user.passwordHash) {
+        authService.recordFailedPasswordLogin(lockKey);
         res.status(401).json({
           error:
             'ایمیل / نام کاربری یا رمز عبور اشتباه است. اگر با کد ایمیل ثبت‌نام کرده‌اید، از ورود با کد ایمیل استفاده کنید.',
@@ -1102,10 +1375,37 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         return;
       }
 
+      if (user.isBlocked || user.isActive === false) {
+        res.status(403).json({
+          error: 'حساب کاربری شما مسدود یا غیرفعال شده است. لطفاً با پشتیبانی تماس بگیرید.',
+        });
+        return;
+      }
+
       if (!verifyPassword(password, user.passwordHash)) {
+        const failState = authService.recordFailedPasswordLogin(lockKey);
+        void storage
+          .createAuditLog({
+            adminUserId: user.id,
+            adminEmail: user.email,
+            action: failState.locked ? 'security.login_locked' : 'security.login_failed',
+            entityType: 'user',
+            entityId: user.id,
+            details: { failures: failState.failures, ip: req.ip || '' },
+          })
+          .catch(() => undefined);
+        if (failState.locked) {
+          res.status(429).json({
+            error: `تعداد تلاش‌های ناموفق به حد مجاز رسید و حساب به مدت ۱۵ دقیقه قفل شد.`,
+            retryAfterSeconds: failState.retryAfterSeconds,
+          });
+          return;
+        }
         res.status(401).json({ error: 'ایمیل / نام کاربری یا رمز عبور اشتباه است.' });
         return;
       }
+
+      authService.clearFailedPasswordLogins(lockKey);
 
       if (user.twoFactorEnabled) {
         const otpResult = await issueAndSendOtpChallenge({
@@ -1148,12 +1448,26 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         return;
       }
 
+      if (normalizeRole(user.role) === 'admin') {
+        void storage
+          .createAuditLog({
+            adminUserId: user.id,
+            adminEmail: user.email,
+            action: 'security.admin_login',
+            entityType: 'user',
+            entityId: user.id,
+            details: { method: 'password', ip: req.ip || '' },
+          })
+          .catch(() => undefined);
+      }
+
       setSessionCookie(req, res, session.token);
       const freshUser = (await authService.findUserByEmail(user.email)) || user;
       res.json({
         authenticated: true,
         requires2FA: false,
         user: toPublicUser(freshUser),
+        sessionExpiresAt: session.expiresAt,
       });
     } catch (err) {
       next(err);
@@ -1191,6 +1505,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         res.status(404).json({ error: 'حساب کاربری یافت نشد.' });
         return;
       }
+      if (user.isBlocked || user.isActive === false) {
+        res.status(403).json({
+          error: 'حساب کاربری شما مسدود یا غیرفعال شده است.',
+        });
+        return;
+      }
 
       const session = await authService.issueSessionToken(user.id);
       if (!session) {
@@ -1198,11 +1518,25 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         return;
       }
 
+      if (normalizeRole(user.role) === 'admin') {
+        void storage
+          .createAuditLog({
+            adminUserId: user.id,
+            adminEmail: user.email,
+            action: 'security.admin_login',
+            entityType: 'user',
+            entityId: user.id,
+            details: { method: '2fa', ip: req.ip || '' },
+          })
+          .catch(() => undefined);
+      }
+
       setSessionCookie(req, res, session.token);
       const freshUser = (await authService.findUserById(user.id)) || user;
       res.json({
         authenticated: true,
         user: toPublicUser(freshUser),
+        sessionExpiresAt: session.expiresAt,
       });
     } catch (err) {
       next(err);
@@ -1223,6 +1557,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const user = await authService.findUserById(pending2fa.userId);
       if (!user || !user.twoFactorEnabled) {
         res.status(400).json({ error: 'تایید دومرحله‌ای برای این حساب فعال نیست.' });
+        return;
+      }
+      if (user.isBlocked || user.isActive === false) {
+        res.status(403).json({ error: 'حساب کاربری شما مسدود یا غیرفعال شده است.' });
         return;
       }
 
@@ -1414,7 +1752,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
-  app.delete('/api/auth/account', requireAuth, async (req: AuthenticatedRequest, res, next) => {
+  app.delete('/api/auth/account', accountSensitiveWriteLimiter, requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
       const currentUser = req.authUser!;
       const currentPassword = String(req.body?.currentPassword || '');
@@ -1422,6 +1760,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         res.status(400).json({ error: 'برای حذف حساب کاربری، وارد کردن رمز عبور صحیح الزامی است.' });
         return;
       }
+      void storage
+        .createAuditLog({
+          adminUserId: currentUser.id,
+          adminEmail: currentUser.email,
+          action: 'security.account_deleted',
+          entityType: 'user',
+          entityId: currentUser.id,
+          details: {},
+        })
+        .catch(() => undefined);
       await authService.deleteUserAccount(currentUser.id);
       clearSessionCookie(req, res);
       res.json({ ok: true });
@@ -1432,6 +1780,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.post(
     '/api/auth/change-password',
+    accountSensitiveWriteLimiter,
     requireAuth,
     async (req: AuthenticatedRequest, res, next) => {
       try {
@@ -1458,6 +1807,18 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           return;
         }
 
+        await authService.revokeOtherSessions(updated.id, req.authSessionId || '');
+        void storage
+          .createAuditLog({
+            adminUserId: updated.id,
+            adminEmail: updated.email,
+            action: 'security.password_changed',
+            entityType: 'user',
+            entityId: updated.id,
+            details: { revokedOtherSessions: true },
+          })
+          .catch(() => undefined);
+
         const alert = buildSecurityAlertEmailContent({
           fullName: updated.fullName,
           actionLabel: currentUser.passwordHash ? 'تغییر رمز عبور' : 'تنظیم رمز عبور حساب',
@@ -1479,6 +1840,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.post(
     '/api/auth/two-factor',
+    moderateWriteLimiter,
     requireAuth,
     async (req: AuthenticatedRequest, res, next) => {
       try {
@@ -1508,6 +1870,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           res.status(404).json({ error: 'حساب کاربری یافت نشد.' });
           return;
         }
+
+        void storage
+          .createAuditLog({
+            adminUserId: updated.id,
+            adminEmail: updated.email,
+            action: 'security.2fa_toggled',
+            entityType: 'user',
+            entityId: updated.id,
+            details: { enabled },
+          })
+          .catch(() => undefined);
 
         const alert = buildSecurityAlertEmailContent({
           fullName: updated.fullName,
@@ -2391,7 +2764,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
-  app.post('/api/coupons/validate', async (req, res, next) => {
+  app.post('/api/coupons/validate', moderateWriteLimiter, async (req, res, next) => {
     try {
       const auth = await getAuthFromRequest(req);
       const code = String(req.body?.code || '').trim();
@@ -3208,11 +3581,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           .catch(() => undefined);
       }
 
+      const paymentToken =
+        saved.paymentStatus === 'unpaid'
+          ? issueOrderPaymentToken(saved.orderCode, saved.totalAmount)
+          : undefined;
+
       res.status(atomicResult.deduplicated ? 200 : 201).json({
         order: saved,
         syncedToDatabase: true,
         deduplicated: atomicResult.deduplicated,
         trackingToken,
+        ...(paymentToken ? { paymentToken } : {}),
       });
     } catch (err) {
       next(err);
@@ -3309,7 +3688,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
-  app.post('/api/orders/:code/cancel', async (req, res, next) => {
+  app.post('/api/orders/:code/cancel', moderateWriteLimiter, async (req, res, next) => {
     try {
       const code = String(req.params.code || '').trim();
       if (!code) {
@@ -3382,6 +3761,74 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
   });
 
+  app.post('/api/orders/:code/payment/initiate', orderVerifyLimiter, async (req, res, next) => {
+    try {
+      const code = String(req.params.code || '').trim();
+      if (!code) {
+        res.status(400).json({ error: 'کد سفارش الزامی است.' });
+        return;
+      }
+      const order = await authService.findOrderByCode(code);
+      if (!order) {
+        res.status(404).json({ error: 'سفارش یافت نشد.' });
+        return;
+      }
+
+      const auth = await getAuthFromRequest(req);
+      const isAdmin = Boolean(auth && normalizeRole(auth.user.role) === 'admin');
+      const isOwner = Boolean(auth && order.userId && auth.user.id === order.userId);
+      const isGuestOrder = !order.userId;
+
+      const headerToken = req.headers['x-order-tracking-token'];
+      const bodyToken = typeof req.body?.trackingToken === 'string' ? req.body.trackingToken : undefined;
+      const guestTokenValid =
+        isGuestOrder &&
+        (verifyOrderTrackingToken(order.orderCode, headerToken) ||
+          verifyOrderTrackingToken(order.orderCode, bodyToken));
+
+      if (!isAdmin && !isOwner && !guestTokenValid) {
+        res.status(403).json({ error: 'شما مجوز شروع پرداخت برای این سفارش را ندارید.' });
+        return;
+      }
+
+      if (order.status === 'cancelled' || order.status === 'expired') {
+        res.status(409).json({ error: 'برای سفارش لغوشده یا منقضی‌شده امکان پرداخت وجود ندارد.' });
+        return;
+      }
+      if (order.paymentStatus === 'paid') {
+        res.status(409).json({ error: 'این سفارش پیش‌تر پرداخت شده است.' });
+        return;
+      }
+
+      const paymentToken = issueOrderPaymentToken(order.orderCode, order.totalAmount);
+      const authority = `AMIR-AUTH-${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
+      const hasLiveGateway = Boolean(
+        (env.ZARINPAL_MERCHANT_ID || '').trim() || (env.PAYMENT_GATEWAY_VERIFY_URL || '').trim()
+      );
+
+      void storage
+        .createAuditLog({
+          adminUserId: auth?.user.id ?? order.userId ?? 'guest',
+          adminEmail: auth?.user.email ?? 'guest',
+          action: 'payment.initiate',
+          entityType: 'order',
+          entityId: order.orderCode,
+          details: { amount: order.totalAmount, gatewayMode: hasLiveGateway ? 'gateway' : 'sandbox' },
+        })
+        .catch(() => undefined);
+
+      res.json({
+        orderCode: order.orderCode,
+        amount: order.totalAmount,
+        authority,
+        paymentToken,
+        gatewayMode: hasLiveGateway ? 'gateway' : 'sandbox',
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.post('/api/orders/:code/payment', orderVerifyLimiter, async (req, res, next) => {
     try {
       const code = String(req.params.code || '').trim();
@@ -3409,13 +3856,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
       const headerToken = req.headers['x-order-tracking-token'];
       const bodyToken = typeof req.body?.trackingToken === 'string' ? req.body.trackingToken : undefined;
-      const bodyPhone = typeof req.body?.phone === 'string' ? normalizePhone(req.body.phone) : '';
+      const suppliedPaymentToken =
+        typeof req.body?.paymentToken === 'string' ? req.body.paymentToken.trim() : '';
 
       const guestTokenValid =
         isGuestOrder &&
         (verifyOrderTrackingToken(order.orderCode, headerToken) ||
           verifyOrderTrackingToken(order.orderCode, bodyToken) ||
-          (Boolean(bodyPhone) && bodyPhone === normalizePhone(order.customerPhone)));
+          verifyOrderPaymentToken(order.orderCode, order.totalAmount, suppliedPaymentToken).valid);
 
       if (!isAdmin && !isOwner && !guestTokenValid) {
         res.status(403).json({ error: 'شما مجوز ثبت نتیجه پرداخت برای این سفارش را ندارید.' });
@@ -3426,27 +3874,155 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         res.status(409).json({ error: 'برای سفارش لغوشده یا منقضی‌شده امکان پرداخت وجود ندارد.' });
         return;
       }
+
+      for (const fieldName of ['amount', 'totalAmount', 'paidAmount'] as const) {
+        const rawClientVal = req.body?.[fieldName];
+        if (rawClientVal !== undefined && rawClientVal !== null && rawClientVal !== '') {
+          const numericVal = Number(rawClientVal);
+          if (!Number.isFinite(numericVal) || Math.round(numericVal) !== order.totalAmount) {
+            void storage
+              .createAuditLog({
+                adminUserId: auth?.user.id ?? order.userId ?? 'guest',
+                adminEmail: auth?.user.email ?? 'guest',
+                action: 'security.payment_tamper_attempt',
+                entityType: 'order',
+                entityId: order.orderCode,
+                details: {
+                  fieldName,
+                  suppliedAmount: rawClientVal,
+                  expectedAmount: order.totalAmount,
+                },
+              })
+              .catch(() => undefined);
+            res.status(400).json({
+              error: 'مبلغ ارسالی با مبلغ محاسبه‌شده و معتبر سفارش در سرور مطابقت ندارد.',
+            });
+            return;
+          }
+        }
+      }
+
+      const verifyUrl = (env.PAYMENT_GATEWAY_VERIFY_URL || '').trim();
+      const zarinpalMerchantId = (env.ZARINPAL_MERCHANT_ID || '').trim();
+      const hasLiveGateway = Boolean(verifyUrl || zarinpalMerchantId);
+
+      let verifiedPaymentNonce: string | null = null;
+      if (suppliedPaymentToken || isGuestOrder || hasLiveGateway) {
+        const tokenCheck = verifyOrderPaymentToken(
+          order.orderCode,
+          order.totalAmount,
+          suppliedPaymentToken
+        );
+        if (!tokenCheck.valid) {
+          if (tokenCheck.reason === 'replayed') {
+            res.status(409).json({ error: 'این توکن پرداخت قبلاً مصرف شده است.' });
+            return;
+          }
+          res.status(403).json({
+            error:
+              tokenCheck.reason === 'expired'
+                ? 'مهلت توکن پرداخت به پایان رسیده است. لطفاً تراکنش را دوباره آغاز کنید.'
+                : 'توکن امنیتی پرداخت معتبر نیست.',
+          });
+          return;
+        }
+        verifiedPaymentNonce = tokenCheck.nonce;
+      }
+
       if (order.paymentStatus === 'paid' && outcome === 'success') {
         res.json({ order, outcome: 'success', alreadyPaid: true });
         return;
       }
 
       if (outcome === 'success') {
-        const shaparakRef = `SHP-${crypto.randomInt(10000000, 99999999)}`;
+        let verifiedRef = `SHP-${crypto.randomInt(10000000, 99999999)}`;
+
+        if (hasLiveGateway) {
+          const authority = typeof req.body?.authority === 'string' ? req.body.authority.trim() : '';
+          if (!authority) {
+            res.status(400).json({ error: 'شناسه پیگیری درگاه (authority) برای تایید پرداخت الزامی است.' });
+            return;
+          }
+          try {
+            if (verifyUrl) {
+              const gwRes = await fetch(verifyUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  orderCode: order.orderCode,
+                  amount: order.totalAmount,
+                  amountRial: order.totalAmount * 10,
+                  authority,
+                  status: req.body?.gatewayStatus || 'OK',
+                }),
+              });
+              const gwData = (await gwRes.json().catch(() => ({}))) as {
+                verified?: boolean;
+                refId?: string | number;
+              };
+              if (!gwRes.ok || gwData.verified !== true) {
+                res.status(402).json({ error: 'تراکنش توسط درگاه پرداخت تایید نشد.' });
+                return;
+              }
+              if (gwData.refId) {
+                verifiedRef = `SHP-${String(gwData.refId)}`;
+              }
+            } else if (zarinpalMerchantId) {
+              const zpRes = await fetch('https://payment.zarinpal.com/pg/v4/payment/verify.json', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                  merchant_id: zarinpalMerchantId,
+                  amount: order.totalAmount * 10,
+                  authority,
+                }),
+              });
+              const zpJson = (await zpRes.json().catch(() => ({}))) as {
+                data?: { code?: number; ref_id?: number };
+              };
+              const zpCode = zpJson?.data?.code;
+              if (!zpRes.ok || (zpCode !== 100 && zpCode !== 101)) {
+                res.status(402).json({ error: 'تایید تراکنش در درگاه بانکی با خطا مواجه شد.' });
+                return;
+              }
+              if (zpJson?.data?.ref_id) {
+                verifiedRef = `SHP-${zpJson.data.ref_id}`;
+              }
+            }
+          } catch {
+            res.status(502).json({ error: 'خطا در برقراری ارتباط امن با سرور درگاه پرداخت.' });
+            return;
+          }
+        }
+
+        if (verifiedPaymentNonce) {
+          recordConsumedPaymentNonce(verifiedPaymentNonce);
+        }
+
         const updated = await storage.updateOrderPayment(order.orderCode, {
           status: 'paid',
           paymentStatus: 'paid',
-          shaparakRef,
+          shaparakRef: verifiedRef,
         });
         if (!updated) {
           res.status(404).json({ error: 'سفارش یافت نشد.' });
           return;
         }
+        void storage
+          .createAuditLog({
+            adminUserId: auth?.user.id ?? updated.userId ?? 'guest',
+            adminEmail: auth?.user.email ?? 'guest',
+            action: 'payment.verified_success',
+            entityType: 'order',
+            entityId: updated.orderCode,
+            details: { amount: updated.totalAmount, shaparakRef: verifiedRef },
+          })
+          .catch(() => undefined);
         await notifier.notifyPaymentResult({
           order: updated,
           outcome: 'success',
         });
-        res.json({ order: updated, outcome: 'success', shaparakRef });
+        res.json({ order: updated, outcome: 'success', shaparakRef: verifiedRef });
         return;
       }
 
@@ -3460,6 +4036,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         res.status(404).json({ error: 'سفارش یافت نشد.' });
         return;
       }
+      void storage
+        .createAuditLog({
+          adminUserId: auth?.user.id ?? updated.userId ?? 'guest',
+          adminEmail: auth?.user.email ?? 'guest',
+          action: 'payment.failed',
+          entityType: 'order',
+          entityId: updated.orderCode,
+          details: { amount: updated.totalAmount, reason: reason || null },
+        })
+        .catch(() => undefined);
       await notifier.notifyPaymentResult({
         order: updated,
         outcome: 'failed',
@@ -3863,15 +4449,23 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     });
   }
 
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    console.error('[Server Error]', err);
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    console.error(`[Server Error] ${req.method} ${req.path}:`, rawMsg);
     if (err instanceof StoreOperationError || err instanceof StockMovementError) {
       res.status(err.statusCode).json({ error: err.message });
       return;
     }
     const hideDetails = isProd && !isAiStudioPreview;
+    const looksLikeSqlOrInternal =
+      /postgres|supabase|pgrst|relation\s+"|syntax error|column\s+"|constraint\s+"|econnrefused/i.test(
+        rawMsg
+      );
     res.status(500).json({
-      error: !hideDetails && err instanceof Error ? err.message : 'خطای داخلی سرور رخ داد.',
+      error:
+        !hideDetails && err instanceof Error && !looksLikeSqlOrInternal
+          ? err.message
+          : 'خطای داخلی سرور رخ داد. لطفاً دقایقی دیگر تلاش کنید.',
     });
   });
 

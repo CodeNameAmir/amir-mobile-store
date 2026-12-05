@@ -47,8 +47,14 @@ export function getHelmetOptions(enableStrictFrameguard: boolean): HelmetOptions
               'https://analytics.google.com',
               'https://www.googletagmanager.com',
             ],
-            upgradeInsecureRequests: null,
+            upgradeInsecureRequests: [],
           },
+        }
+      : false,
+    strictTransportSecurity: enableStrictFrameguard
+      ? {
+          maxAge: 31_536_000,
+          includeSubDomains: true,
         }
       : false,
     crossOriginEmbedderPolicy: false,
@@ -66,7 +72,7 @@ function normalizeDigitsForPolicy(input: string): string {
 }
 
 export function isValidPasswordPolicy(password: string): boolean {
-  if (typeof password !== 'string' || password.length < 8) {
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
     return false;
   }
   const normalizedDigits = normalizeDigitsForPolicy(password);
@@ -75,11 +81,100 @@ export function isValidPasswordPolicy(password: string): boolean {
   return hasLetter && hasNumber;
 }
 
-const ALLOWED_AVATAR_DATA_PREFIXES = [
-  'data:image/jpeg;base64,',
-  'data:image/png;base64,',
-  'data:image/webp;base64,',
+const ALLOWED_RASTER_DATA_PREFIXES = [
+  { prefix: 'data:image/jpeg;base64,', mime: 'jpeg' },
+  { prefix: 'data:image/png;base64,', mime: 'png' },
+  { prefix: 'data:image/webp;base64,', mime: 'webp' },
 ] as const;
+
+export const MAX_AVATAR_BINARY_BYTES = 350 * 1024;
+export const MAX_MEDIA_BINARY_BYTES = 900 * 1024;
+
+function matchesRasterMagicBytes(
+  bytes: Buffer,
+  mime: 'jpeg' | 'png' | 'webp'
+): boolean {
+  if (mime === 'jpeg') {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === 'png') {
+    return (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  if (mime === 'webp') {
+    return (
+      bytes.length >= 12 &&
+      bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      bytes.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
+export function validateRasterImageDataUri(
+  raw: unknown,
+  maxBinaryBytes = MAX_AVATAR_BINARY_BYTES
+): { ok: true; value: string } | { ok: false; error: string } {
+  const value = String(raw ?? '').trim();
+  const lower = value.toLowerCase();
+  const matched = ALLOWED_RASTER_DATA_PREFIXES.find((entry) => lower.startsWith(entry.prefix));
+  if (!matched) {
+    return {
+      ok: false,
+      error: 'فرمت تصویر مجاز نیست. تنها فرمت‌های JPEG، PNG و WebP پشتیبانی می‌شوند.',
+    };
+  }
+
+  const maxBase64Chars = Math.ceil((maxBinaryBytes * 4) / 3) + 64;
+  if (value.length > maxBase64Chars) {
+    return {
+      ok: false,
+      error: 'حجم تصویر بسیار زیاد است. لطفاً تصویر کوچک‌تری انتخاب کنید.',
+    };
+  }
+
+  const base64Body = value.slice(matched.prefix.length).replace(/\s+/g, '');
+  if (!base64Body || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64Body) || base64Body.length % 4 !== 0) {
+    return {
+      ok: false,
+      error: 'محتوای تصویر معتبر نیست.',
+    };
+  }
+
+  const decoded = Buffer.from(base64Body, 'base64');
+  if (decoded.length === 0 || decoded.length > maxBinaryBytes) {
+    return {
+      ok: false,
+      error: 'حجم واقعی فایل تصویر از سقف مجاز بیشتر است.',
+    };
+  }
+
+  if (!matchesRasterMagicBytes(decoded, matched.mime)) {
+    return {
+      ok: false,
+      error: 'امضای باینری فایل تصویر با فرمت اعلام‌شده مطابقت ندارد و رد شد.',
+    };
+  }
+
+  const headSnippet = decoded.subarray(0, 256).toString('utf8').toLowerCase();
+  if (/<svg|<script|<html|<!doctype/i.test(headSnippet)) {
+    return {
+      ok: false,
+      error: 'محتوای غیرمجاز در فایل تصویر شناسایی شد.',
+    };
+  }
+
+  return { ok: true, value: `${matched.prefix}${base64Body}` };
+}
 
 export function validateAvatarUrlServer(
   raw: unknown
@@ -91,30 +186,10 @@ export function validateAvatarUrlServer(
 
   const lower = value.toLowerCase();
   if (lower.startsWith('data:')) {
-    const matchedPrefix = ALLOWED_AVATAR_DATA_PREFIXES.find((prefix) => lower.startsWith(prefix));
-    if (!matchedPrefix) {
-      return {
-        ok: false,
-        error: 'فرمت تصویر پروفایل مجاز نیست. تنها فرمت‌های JPEG، PNG و WebP پشتیبانی می‌شوند.',
-      };
-    }
-    if (value.length > 480_000) {
-      return {
-        ok: false,
-        error: 'حجم تصویر پروفایل بسیار زیاد است. لطفاً تصویر کوچک‌تری انتخاب کنید.',
-      };
-    }
-    const base64Body = value.slice(matchedPrefix.length).trim();
-    if (!base64Body || !/^[A-Za-z0-9+/=]+$/.test(base64Body)) {
-      return {
-        ok: false,
-        error: 'محتوای تصویر پروفایل معتبر نیست.',
-      };
-    }
-    return { ok: true, value: `${matchedPrefix}${base64Body}` };
+    return validateRasterImageDataUri(value, MAX_AVATAR_BINARY_BYTES);
   }
 
-  if (value.length <= 1024) {
+  if (value.length <= 1024 && !lower.startsWith('javascript:') && !lower.startsWith('vbscript:')) {
     try {
       const parsed = new URL(value);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -126,6 +201,52 @@ export function validateAvatarUrlServer(
   }
 
   return { ok: false, error: 'فرمت تصویر پروفایل معتبر نیست.' };
+}
+
+export function validateSafeMediaUrlServer(
+  raw: unknown,
+  opts: { allowDataUri?: boolean; allowAssetToken?: boolean; maxBinaryBytes?: number } = {}
+): { ok: true; value: string } | { ok: false; error: string } {
+  const value = String(raw ?? '').trim();
+  if (!value) return { ok: true, value: '' };
+
+  const lower = value.toLowerCase();
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('vbscript:') ||
+    lower.startsWith('file:') ||
+    lower.startsWith('//')
+  ) {
+    return { ok: false, error: 'نشانی تصویر یا لینک مجاز نیست.' };
+  }
+
+  if (lower.startsWith('data:')) {
+    if (!opts.allowDataUri) {
+      return { ok: false, error: 'استفاده از داده درون‌خطی برای این فیلد مجاز نیست.' };
+    }
+    return validateRasterImageDataUri(value, opts.maxBinaryBytes ?? MAX_MEDIA_BINARY_BYTES);
+  }
+
+  if (opts.allowAssetToken && /^asset:[a-z0-9_-]{2,64}$/i.test(value)) {
+    return { ok: true, value };
+  }
+
+  if (value.startsWith('/') && !value.startsWith('//') && value.length <= 1024) {
+    return { ok: true, value };
+  }
+
+  if (value.length <= 1500) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return { ok: true, value };
+      }
+    } catch {
+      // Invalid URL
+    }
+  }
+
+  return { ok: false, error: 'نشانی تصویر یا پیوند معتبر نیست.' };
 }
 
 export function parseCorsOrigins(raw?: string): string[] {

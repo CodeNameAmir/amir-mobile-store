@@ -3830,8 +3830,17 @@ export const DEFAULT_DEV_BLOG_POSTS: BlogPostDTO[] = [
 export function sanitizeSlideHref(raw: unknown, fallback = '/catalog'): string {
   const value = String(raw ?? '').trim();
   if (!value) return fallback;
-  if (value.startsWith('/')) return value.slice(0, 300);
-  if (/^https?:\/\//i.test(value)) return value.slice(0, 500);
+  if (value.startsWith('/') && !value.startsWith('//')) return value.slice(0, 300);
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return value.slice(0, 500);
+      }
+    } catch {
+      return fallback;
+    }
+  }
   return fallback;
 }
 
@@ -3849,8 +3858,27 @@ export function normalizeLegacyStoreCopy(raw: string): string {
 export function sanitizeSlideImageUrl(raw: unknown): string {
   const value = String(raw ?? '').trim();
   if (!value) return '';
-  if (value.startsWith('/') || /^https?:\/\//i.test(value) || value.startsWith('data:image/')) {
+  if (value.startsWith('/') && !value.startsWith('//')) {
     return value.slice(0, 1000);
+  }
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return value.slice(0, 1000);
+      }
+    } catch {
+      return '';
+    }
+  }
+  const lower = value.toLowerCase();
+  if (
+    (lower.startsWith('data:image/jpeg;base64,') ||
+      lower.startsWith('data:image/png;base64,') ||
+      lower.startsWith('data:image/webp;base64,')) &&
+    value.length <= 1_200_000
+  ) {
+    return value;
   }
   return '';
 }

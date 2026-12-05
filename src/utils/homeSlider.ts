@@ -87,7 +87,7 @@ export const DEFAULT_HOME_SLIDES: HomeSlideItem[] = [
 export function sanitizeClientSlideUrl(raw: string | undefined | null, fallback = '/catalog'): string {
   const value = String(raw || '').trim();
   if (!value) return fallback;
-  if (value.startsWith('/')) return value;
+  if (value.startsWith('/') && !value.startsWith('//')) return value;
   if (/^https?:\/\//i.test(value)) return value;
   return fallback;
 }
@@ -95,7 +95,14 @@ export function sanitizeClientSlideUrl(raw: string | undefined | null, fallback 
 export function sanitizeClientSlideImage(raw: string | undefined | null): string {
   const value = String(raw || '').trim();
   if (!value) return '';
-  if (value.startsWith('/') || /^https?:\/\//i.test(value) || value.startsWith('data:image/')) {
+  const lower = value.toLowerCase();
+  if (
+    (value.startsWith('/') && !value.startsWith('//')) ||
+    /^https?:\/\//i.test(value) ||
+    lower.startsWith('data:image/jpeg;base64,') ||
+    lower.startsWith('data:image/png;base64,') ||
+    lower.startsWith('data:image/webp;base64,')
+  ) {
     return value;
   }
   return '';

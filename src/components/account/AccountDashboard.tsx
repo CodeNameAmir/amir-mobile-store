@@ -410,14 +410,27 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      showToast('لطفاً فقط فایل تصویر (JPG یا PNG) انتخاب کنید.', 'error');
+    const allowedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    if (!allowedMimeTypes.has(file.type.toLowerCase())) {
+      showToast('تنها فرمت‌های تصویر JPEG، PNG و WebP مجاز هستند.', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('حجم فایل انتخابی نباید بیشتر از ۵ مگابایت باشد.', 'error');
       return;
     }
     setAvatarBusy(true);
     try {
       const compressed = await resizeAvatarToDataUrl(file);
-      if (compressed.length > 140_000) {
+      const validDataPrefix =
+        compressed.startsWith('data:image/jpeg;base64,') ||
+        compressed.startsWith('data:image/png;base64,') ||
+        compressed.startsWith('data:image/webp;base64,');
+      if (!validDataPrefix) {
+        showToast('فرمت خروجی تصویر معتبر نیست.', 'error');
+        return;
+      }
+      if (compressed.length > 450_000) {
         showToast('حجم تصویر پس از فشرده‌سازی همچنان بالاست؛ لطفاً تصویر کوچک‌تری انتخاب کنید.', 'error');
         return;
       }
@@ -1040,7 +1053,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   <div className="space-y-1">
                     <p className="text-xs sm:text-sm font-semibold text-[#11161E]">تصویر پروفایل کاربری</p>
                     <p className="text-[11px] text-[#4A5464]">
-                      فرمت‌های JPG / PNG پشتیبانی می‌شوند و تصویر به‌صورت خودکار بهینه می‌گردد.
+                      فرمت‌های JPG، PNG و WebP (حداکثر ۵ مگابایت) پشتیبانی می‌شوند و تصویر به‌صورت خودکار بهینه می‌گردد.
                     </p>
                   </div>
                 </div>
@@ -1050,7 +1063,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     <span>{avatarBusy ? 'در حال بارگذاری...' : 'انتخاب / تغییر تصویر'}</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       disabled={avatarBusy}
                       onChange={handleAvatarUpload}
                       data-testid="avatar-upload-input"

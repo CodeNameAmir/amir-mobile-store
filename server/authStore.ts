@@ -199,6 +199,8 @@ export interface StoredUserRecord {
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   passwordHash?: string;
+  isBlocked?: boolean;
+  isActive?: boolean;
   addresses: StoredAddress[];
   wishlist: string[];
   activeSessionIds: string[];
@@ -220,10 +222,30 @@ export interface PublicUserDTO {
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   hasPassword: boolean;
+  isBlocked?: boolean;
+  isActive?: boolean;
   addresses: StoredAddress[];
   wishlist: string[];
   createdAt: string;
   lastLoginAt: string;
+}
+
+export interface BackupSnapshotDTO {
+  version: 1;
+  createdAt: string;
+  mode: 'supabase' | 'dev-memory';
+  data: {
+    products: ProductDTO[];
+    categories: CategoryDTO[];
+    brands: BrandDTO[];
+    coupons: CouponRuleDTO[];
+    warranties: WarrantyDTO[];
+    warehouses: WarehouseDTO[];
+    homeSlides: HomeHeroSlideDTO[];
+    seoSettings: SeoSettingsDTO;
+    orders: StoredOrderRecord[];
+    users: Array<Omit<StoredUserRecord, 'passwordHash' | 'activeSessionIds'>>;
+  };
 }
 
 export interface OtpChallengeRecord {
@@ -512,6 +534,10 @@ export interface AuthStorageAdapter {
     movementType?: string;
     limit?: number;
   }): Promise<StockMovementDTO[]>;
+  exportBackupSnapshot(): Promise<BackupSnapshotDTO>;
+  restoreBackupSnapshot(
+    snapshot: BackupSnapshotDTO
+  ): Promise<{ restoredCounts: Record<string, number> }>;
 }
 
 function filterAndPaginateBlogPosts(
@@ -602,6 +628,8 @@ export function toPublicUser(user: StoredUserRecord): PublicUserDTO {
     emailVerified: user.emailVerified,
     twoFactorEnabled: user.twoFactorEnabled,
     hasPassword: Boolean(user.passwordHash),
+    isBlocked: user.isBlocked === true,
+    isActive: user.isActive !== false,
     addresses: user.addresses,
     wishlist: user.wishlist,
     createdAt: user.createdAt,
@@ -741,6 +769,8 @@ function mapSupabaseUserRow(row: Record<string, unknown>): StoredUserRecord {
     emailVerified: row.email_verified !== false,
     twoFactorEnabled: row.two_factor_enabled === true,
     passwordHash: row.password_hash ? String(row.password_hash) : undefined,
+    isBlocked: row.is_blocked === true,
+    isActive: row.is_active !== false,
     addresses: Array.isArray(parsedAddresses) ? (parsedAddresses as StoredAddress[]) : [],
     wishlist: Array.isArray(parsedWishlist)
       ? Array.from(new Set(parsedWishlist.map((item) => String(item).trim()).filter(Boolean)))
@@ -792,8 +822,10 @@ export function normalizeSeoSettings(raw: unknown): SeoSettingsDTO {
           const toRaw = String(r?.toPath || '').trim();
           if (!fromRaw || !toRaw) return null;
           const fromPath = (fromRaw.startsWith('/') ? fromRaw : `/${fromRaw}`).replace(/\/+$/, '') || '/';
-          const toPath =
-            /^https?:\/\//i.test(toRaw) || toRaw.startsWith('/') ? toRaw : `/${toRaw}`;
+          if (toRaw.startsWith('//')) return null;
+          const isHttp = /^https?:\/\//i.test(toRaw);
+          if (!isHttp && /^[a-z][a-z0-9+.-]*:/i.test(toRaw)) return null;
+          const toPath = isHttp || toRaw.startsWith('/') ? toRaw : `/${toRaw}`;
           return {
             id: String(r?.id || crypto.randomUUID()),
             fromPath,
@@ -1508,7 +1540,12 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       };
 
       const withAvatar = { ...basePayload, avatar_url: next.avatarUrl ?? null };
-      const withAllExtras = { ...withAvatar, username: nextUsername ?? null };
+      const withAllExtras = {
+        ...withAvatar,
+        username: nextUsername ?? null,
+        is_blocked: next.isBlocked === true,
+        is_active: next.isActive !== false,
+      };
       let usedAvatarFallback = false;
       let usedUsernameFallback = false;
 
@@ -2579,9 +2616,11 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
 
     async deleteCategory(idOrSlug: string) {
       const clean = idOrSlug.trim().toLowerCase();
+      if (!clean) return false;
       try {
-        const { error } = await supabase.from('categories').delete().or(`id.eq.${clean},slug.eq.${clean}`);
-        if (!error) return true;
+        const byId = await supabase.from('categories').delete().eq('id', clean);
+        const bySlug = await supabase.from('categories').delete().eq('slug', clean);
+        if (!byId.error && !bySlug.error) return true;
       } catch {
         // Fallback to store_settings
       }
@@ -2746,9 +2785,12 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
 
     async deleteBrand(idOrName: string) {
       const clean = idOrName.trim().toLowerCase();
+      if (!clean) return false;
+      const escapedClean = clean.replace(/[\\%_]/g, (m) => `\\${m}`);
       try {
-        const { error } = await supabase.from('brands').delete().or(`id.eq.${clean},name.ilike.${clean}`);
-        if (!error) return true;
+        const byId = await supabase.from('brands').delete().eq('id', clean);
+        const byName = await supabase.from('brands').delete().ilike('name', escapedClean);
+        if (!byId.error && !byName.error) return true;
       } catch {
         // Fallback
       }
@@ -2838,11 +2880,12 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
             .limit(1);
           if (Array.isArray(data) && data.length > 0) return true;
         }
-        if (cleanPhone) {
+        const phoneDigits = cleanPhone.replace(/\D/g, '');
+        if (phoneDigits.length >= 10) {
           const { data } = await supabase
             .from('orders')
             .select('status, customer_phone')
-            .ilike('customer_phone', `%${cleanPhone.slice(-10)}`)
+            .ilike('customer_phone', `%${phoneDigits.slice(-10)}`)
             .not('status', 'in', '(cancelled,expired,returned)')
             .limit(10);
           if (
@@ -5751,6 +5794,131 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       }
       return null;
     },
+
+    async exportBackupSnapshot(): Promise<BackupSnapshotDTO> {
+      const [products, categories, brands, coupons, warranties, warehouses, homeSlides, seoSettings, ordersRes, usersRes] =
+        await Promise.all([
+          this.listProducts({}),
+          this.listCategories(true),
+          this.listBrands(),
+          supabase.from('coupons').select('*').then(({ data }) => data || []),
+          this.listWarranties(true),
+          this.listWarehouses(true),
+          this.listHomeSlides(),
+          this.getSeoSettings(),
+          this.listAllOrders({ limit: 500, offset: 0 }),
+          supabase.from('app_users').select('*').limit(500).then(({ data }) => data || []),
+        ]);
+
+      const safeUsers = (usersRes as Array<Record<string, unknown>>).map((row) => {
+        const mapped = mapSupabaseUserRow(row);
+        const { passwordHash: _ph, activeSessionIds: _as, ...rest } = mapped;
+        return rest;
+      });
+
+      const mappedCoupons: CouponRuleDTO[] = (coupons as Array<Record<string, unknown>>).map((row) => ({
+        code: String(row.code),
+        discountType: (row.discount_type === 'percent' ? 'percent' : 'fixed') as 'fixed' | 'percent',
+        discountValue: Number(row.discount_value || 0),
+        maxDiscount: row.max_discount ? Number(row.max_discount) : undefined,
+        minOrderAmount: row.min_order_amount ? Number(row.min_order_amount) : 0,
+        isActive: row.is_active !== false,
+        startsAt: row.starts_at ? String(row.starts_at) : null,
+        expiresAt: row.expires_at ? String(row.expires_at) : null,
+        usageLimit: row.usage_limit != null ? Number(row.usage_limit) : null,
+        perUserLimit: row.per_user_limit != null ? Number(row.per_user_limit) : null,
+        usedCount: row.used_count != null ? Number(row.used_count) : 0,
+        firstPurchaseOnly: Boolean(row.first_purchase_only),
+        allowedUserIds: Array.isArray(row.allowed_user_ids)
+          ? row.allowed_user_ids.map((id: unknown) => String(id).trim()).filter(Boolean)
+          : undefined,
+        descriptionFa: row.description_fa ? String(row.description_fa) : undefined,
+      }));
+
+      return {
+        version: 1,
+        createdAt: new Date().toISOString(),
+        mode: 'supabase',
+        data: {
+          products,
+          categories,
+          brands,
+          coupons: mappedCoupons,
+          warranties,
+          warehouses,
+          homeSlides,
+          seoSettings,
+          orders: ordersRes.orders,
+          users: safeUsers,
+        },
+      };
+    },
+
+    async restoreBackupSnapshot(snapshot: BackupSnapshotDTO) {
+      const counts: Record<string, number> = {
+        products: 0,
+        categories: 0,
+        brands: 0,
+        coupons: 0,
+        warranties: 0,
+        warehouses: 0,
+        homeSlides: 0,
+      };
+      const d = snapshot.data;
+
+      for (const cat of d.categories || []) {
+        await this.upsertCategory(cat);
+        counts.categories += 1;
+      }
+      for (const brand of d.brands || []) {
+        await this.upsertBrand(brand);
+        counts.brands += 1;
+      }
+      for (const warranty of d.warranties || []) {
+        await this.upsertWarranty(warranty);
+        counts.warranties += 1;
+      }
+      for (const warehouse of d.warehouses || []) {
+        await this.upsertWarehouse(warehouse);
+        counts.warehouses += 1;
+      }
+      for (const product of d.products || []) {
+        const existing = await this.findProductByIdOrSlug(product.id);
+        if (existing) {
+          await this.updateProduct(existing.id, product);
+        } else {
+          await this.createProduct(product);
+        }
+        counts.products += 1;
+      }
+      if (Array.isArray(d.coupons) && d.coupons.length > 0) {
+        for (const c of d.coupons) {
+          await supabase.from('coupons').upsert({
+            code: String(c.code || '').trim().toUpperCase(),
+            discount_type: c.discountType === 'percent' ? 'percent' : 'fixed',
+            discount_value: Math.max(0, Number(c.discountValue || 0)),
+            max_discount: c.maxDiscount ?? null,
+            min_order_amount: Math.max(0, Number(c.minOrderAmount || 0)),
+            is_active: c.isActive !== false,
+            starts_at: c.startsAt ?? null,
+            expires_at: c.expiresAt ?? null,
+            usage_limit: c.usageLimit ?? null,
+            per_user_limit: c.perUserLimit ?? null,
+            description_fa: c.descriptionFa ?? null,
+          });
+          counts.coupons += 1;
+        }
+      }
+      if (Array.isArray(d.homeSlides) && d.homeSlides.length > 0) {
+        const savedSlides = await this.saveHomeSlides(d.homeSlides);
+        counts.homeSlides = savedSlides.length;
+      }
+      if (d.seoSettings) {
+        await this.saveSeoSettings(d.seoSettings);
+      }
+
+      return { restoredCounts: counts };
+    },
   };
 }
 
@@ -5913,6 +6081,8 @@ export function createMemoryAuthStorage(options?: {
         emailVerified: true,
         twoFactorEnabled: false,
         passwordHash: params.passwordHash,
+        isBlocked: false,
+        isActive: true,
         addresses: [],
         wishlist: [],
         activeSessionIds: [],
@@ -7686,6 +7856,101 @@ export function createMemoryAuthStorage(options?: {
       const limit = Math.min(200, Math.max(1, Number(filters.limit || 50)));
       return list.slice(0, limit).map((m) => ({ ...m }));
     },
+
+    async exportBackupSnapshot(): Promise<BackupSnapshotDTO> {
+      const safeUsers = Array.from(users.values()).map((user) => {
+        const { passwordHash: _ph, activeSessionIds: _as, ...rest } = user;
+        return {
+          ...rest,
+          addresses: rest.addresses.map((a) => ({ ...a })),
+          wishlist: [...rest.wishlist],
+        };
+      });
+      return {
+        version: 1,
+        createdAt: new Date().toISOString(),
+        mode: 'dev-memory',
+        data: {
+          products: products.map((p) => ({
+            ...p,
+            colors: p.colors.map((c) => ({ ...c })),
+            storageOptions: p.storageOptions.map((s) => ({ ...s })),
+            specs: { ...p.specs },
+            images: p.images ? [...p.images] : undefined,
+          })),
+          categories: categories.map((c) => ({ ...c })),
+          brands: brands.map((b) => ({ ...b })),
+          coupons: coupons.map((c) => ({ ...c })),
+          warranties: warranties.map((w) => ({ ...w })),
+          warehouses: warehouses.map((w) => ({ ...w })),
+          homeSlides: homeSlidesStore.map((s) => ({ ...s })),
+          seoSettings: normalizeSeoSettings(seoSettingsStore),
+          orders: orders.map((entry) => ({
+            ...entry.order,
+            items: entry.order.items.map((item) => ({ ...item })),
+          })),
+          users: safeUsers,
+        },
+      };
+    },
+
+    async restoreBackupSnapshot(snapshot: BackupSnapshotDTO) {
+      const counts: Record<string, number> = {
+        products: 0,
+        categories: 0,
+        brands: 0,
+        coupons: 0,
+        warranties: 0,
+        warehouses: 0,
+        homeSlides: 0,
+      };
+      const d = snapshot.data;
+
+      if (Array.isArray(d.categories)) {
+        categories.splice(0, categories.length, ...d.categories.map((c) => ({ ...c })));
+        counts.categories = categories.length;
+      }
+      if (Array.isArray(d.brands)) {
+        brands.splice(0, brands.length, ...d.brands.map((b) => ({ ...b })));
+        counts.brands = brands.length;
+      }
+      if (Array.isArray(d.coupons)) {
+        coupons.splice(0, coupons.length, ...d.coupons.map((c) => ({ ...c })));
+        counts.coupons = coupons.length;
+      }
+      if (Array.isArray(d.warranties)) {
+        warranties.splice(0, warranties.length, ...d.warranties.map((w) => ({ ...w })));
+        counts.warranties = warranties.length;
+      }
+      if (Array.isArray(d.warehouses)) {
+        warehouses.splice(0, warehouses.length, ...d.warehouses.map((w) => ({ ...w })));
+        counts.warehouses = warehouses.length;
+      }
+      if (Array.isArray(d.products)) {
+        products.splice(
+          0,
+          products.length,
+          ...d.products.map((p) => ({
+            ...p,
+            colors: p.colors.map((c) => ({ ...c })),
+            storageOptions: p.storageOptions.map((s) => ({ ...s })),
+            specs: { ...p.specs },
+            images: p.images ? [...p.images] : undefined,
+          }))
+        );
+        counts.products = products.length;
+      }
+      if (Array.isArray(d.homeSlides)) {
+        homeSlidesStore = normalizeHomeSlidesList(d.homeSlides);
+        counts.homeSlides = homeSlidesStore.length;
+      }
+      if (d.seoSettings) {
+        seoSettingsStore = normalizeSeoSettings(d.seoSettings);
+        settings.seoSettings = seoSettingsStore;
+      }
+
+      return { restoredCounts: counts };
+    },
   };
 }
 
@@ -7714,6 +7979,8 @@ export function createDefaultAuthStorage(env: NodeJS.ProcessEnv = process.env): 
 export class AuthService {
   private readonly storage: AuthStorageAdapter;
   private readonly sessionSecret: string;
+  private readonly loginFailures = new Map<string, { failures: number; lockedUntil: number }>();
+  private readonly otpHourlyBuckets = new Map<string, { count: number; windowStart: number }>();
 
   constructor(storage: AuthStorageAdapter, sessionSecret?: string) {
     this.storage = storage;
@@ -7726,6 +7993,49 @@ export class AuthService {
 
   checkHealth() {
     return this.storage.checkHealth();
+  }
+
+  getLoginLockStatus(identifier: string): { locked: boolean; retryAfterSeconds: number; failures: number } {
+    const key = identifier.trim().toLowerCase();
+    const record = this.loginFailures.get(key);
+    if (!record) return { locked: false, retryAfterSeconds: 0, failures: 0 };
+    const now = Date.now();
+    if (record.lockedUntil > now) {
+      return {
+        locked: true,
+        retryAfterSeconds: Math.max(1, Math.ceil((record.lockedUntil - now) / 1000)),
+        failures: record.failures,
+      };
+    }
+    if (record.lockedUntil > 0 && record.lockedUntil <= now) {
+      this.loginFailures.delete(key);
+      return { locked: false, retryAfterSeconds: 0, failures: 0 };
+    }
+    return { locked: false, retryAfterSeconds: 0, failures: record.failures };
+  }
+
+  recordFailedPasswordLogin(identifier: string): {
+    failures: number;
+    locked: boolean;
+    retryAfterSeconds: number;
+  } {
+    const key = identifier.trim().toLowerCase();
+    const now = Date.now();
+    const prev = this.loginFailures.get(key);
+    const active = prev && (prev.lockedUntil === 0 || prev.lockedUntil > now) ? prev : { failures: 0, lockedUntil: 0 };
+    const failures = active.failures + 1;
+    const locked = failures >= 12;
+    const lockedUntil = locked ? now + 15 * 60 * 1000 : 0;
+    this.loginFailures.set(key, { failures, lockedUntil });
+    return {
+      failures,
+      locked,
+      retryAfterSeconds: locked ? 15 * 60 : 0,
+    };
+  }
+
+  clearFailedPasswordLogins(identifier: string): void {
+    this.loginFailures.delete(identifier.trim().toLowerCase());
   }
 
   findUserByEmail(email: string) {
@@ -7795,7 +8105,7 @@ export class AuthService {
     };
   }): Promise<
     | { ok: true; code: string; challengeId: string; cooldownSeconds: number }
-    | { ok: false; retryAfterSeconds: number }
+    | { ok: false; retryAfterSeconds: number; reason?: 'cooldown' | 'hourly_limit' }
   > {
     const key = otpKey(params.email, params.purpose);
     const existing = await this.storage.getOtpChallenge(key);
@@ -7805,7 +8115,24 @@ export class AuthService {
       return {
         ok: false,
         retryAfterSeconds: Math.max(1, Math.ceil((existing.resendAvailableAt - now) / 1000)),
+        reason: 'cooldown',
       };
+    }
+
+    const emailKey = params.email.trim().toLowerCase();
+    const hourWindowMs = 60 * 60 * 1000;
+    const bucket = this.otpHourlyBuckets.get(emailKey);
+    if (bucket && now - bucket.windowStart < hourWindowMs) {
+      if (bucket.count >= 6) {
+        return {
+          ok: false,
+          retryAfterSeconds: Math.max(60, Math.ceil((bucket.windowStart + hourWindowMs - now) / 1000)),
+          reason: 'hourly_limit',
+        };
+      }
+      this.otpHourlyBuckets.set(emailKey, { count: bucket.count + 1, windowStart: bucket.windowStart });
+    } else {
+      this.otpHourlyBuckets.set(emailKey, { count: 1, windowStart: now });
     }
 
     const code = String(crypto.randomInt(100000, 1000000));
@@ -7885,9 +8212,21 @@ export class AuthService {
     return { ok: true, challenge };
   }
 
-  async issueSessionToken(userId: string): Promise<{ token: string; sessionId: string } | null> {
+  private signSessionPayload(sessionId: string, userId: string, issuedAt: number): string {
+    const payload = `${sessionId}.${userId}.${issuedAt}`;
+    const signature = crypto
+      .createHmac('sha256', this.sessionSecret)
+      .update(payload)
+      .digest('hex');
+    return `${payload}.${signature}`;
+  }
+
+  async issueSessionToken(
+    userId: string
+  ): Promise<{ token: string; sessionId: string; expiresAt: number } | null> {
     const sessionId = crypto.randomUUID();
     const issuedAt = Date.now();
+    const expiresAt = issuedAt + 7 * 24 * 60 * 60 * 1000;
     const updated = await this.storage.updateUser(userId, (user) => ({
       ...user,
       lastLoginAt: new Date().toISOString(),
@@ -7895,21 +8234,46 @@ export class AuthService {
     }));
     if (!updated) return null;
 
-    const payload = `${sessionId}.${userId}.${issuedAt}`;
-    const signature = crypto
-      .createHmac('sha256', this.sessionSecret)
-      .update(payload)
-      .digest('hex');
+    return {
+      token: this.signSessionPayload(sessionId, userId, issuedAt),
+      sessionId,
+      expiresAt,
+    };
+  }
+
+  async rotateSessionToken(
+    userId: string,
+    oldSessionId: string
+  ): Promise<{ token: string; sessionId: string; expiresAt: number } | null> {
+    const existing = await this.storage.findUserById(userId);
+    if (!existing || existing.isBlocked || existing.isActive === false) {
+      return null;
+    }
+    if (!existing.activeSessionIds.includes(oldSessionId)) {
+      return null;
+    }
+    const nextSessionId = crypto.randomUUID();
+    const issuedAt = Date.now();
+    const expiresAt = issuedAt + 7 * 24 * 60 * 60 * 1000;
+    const updated = await this.storage.updateUser(userId, (user) => ({
+      ...user,
+      activeSessionIds: [
+        ...user.activeSessionIds.filter((id) => id !== oldSessionId).slice(-9),
+        nextSessionId,
+      ],
+    }));
+    if (!updated) return null;
 
     return {
-      token: `${payload}.${signature}`,
-      sessionId,
+      token: this.signSessionPayload(nextSessionId, userId, issuedAt),
+      sessionId: nextSessionId,
+      expiresAt,
     };
   }
 
   async verifySessionToken(
     token: string | undefined
-  ): Promise<{ user: StoredUserRecord; sessionId: string } | null> {
+  ): Promise<{ user: StoredUserRecord; sessionId: string; issuedAt: number; expiresAt: number } | null> {
     if (!token) return null;
     const parts = token.split('.');
     if (parts.length !== 4) return null;
@@ -7921,7 +8285,8 @@ export class AuthService {
     if (!Number.isFinite(issuedAt)) return null;
 
     const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
-    if (Date.now() - issuedAt > maxAgeMs) return null;
+    const expiresAt = issuedAt + maxAgeMs;
+    if (Date.now() > expiresAt) return null;
 
     const payload = `${sessionId}.${userId}.${issuedAtStr}`;
     const expectedSig = crypto
@@ -7936,10 +8301,15 @@ export class AuthService {
     }
 
     const user = await this.storage.findUserById(userId);
-    if (!user || !user.activeSessionIds.includes(sessionId)) {
+    if (
+      !user ||
+      user.isBlocked === true ||
+      user.isActive === false ||
+      !user.activeSessionIds.includes(sessionId)
+    ) {
       return null;
     }
-    return { user, sessionId };
+    return { user, sessionId, issuedAt, expiresAt };
   }
 
   async revokeSession(userId: string, sessionId: string, allDevices = false): Promise<void> {
@@ -7948,6 +8318,13 @@ export class AuthService {
       activeSessionIds: allDevices
         ? []
         : user.activeSessionIds.filter((id) => id !== sessionId),
+    }));
+  }
+
+  async revokeOtherSessions(userId: string, keepSessionId: string): Promise<void> {
+    await this.storage.updateUser(userId, (user) => ({
+      ...user,
+      activeSessionIds: user.activeSessionIds.filter((id) => id === keepSessionId),
     }));
   }
 

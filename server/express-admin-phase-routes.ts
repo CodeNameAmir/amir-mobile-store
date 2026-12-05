@@ -8,6 +8,7 @@
 import type { NextFunction, Request, Response, Router } from 'express';
 import express from 'express';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { validateSafeMediaUrlServer } from './config.ts';
 
 interface AuthenticatedRequest extends Request {
   authUser?: {
@@ -47,6 +48,31 @@ export function createAdminPhaseRouter(deps: {
 }): Router {
   const router = express.Router();
   const { supabase } = deps;
+
+  router.use((req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.authUser) {
+      res.status(401).json({ error: 'برای دسترسی به پنل مدیریت ابتدا وارد حساب خود شوید.' });
+      return;
+    }
+    if (String(req.authUser.role || '').toLowerCase() !== 'admin') {
+      res.status(403).json({ error: 'دسترسی غیرمجاز: این بخش مخصوص مدیر فروشگاه است.' });
+      return;
+    }
+    next();
+  });
+
+  const sanitizeUserRow = (row: Record<string, unknown> | null | undefined) => {
+    if (!row) return row;
+    const {
+      password_hash: _ph,
+      passwordHash: _ph2,
+      active_session_ids: _as,
+      activeSessionIds: _as2,
+      two_factor_secret: _tfs,
+      ...safe
+    } = row;
+    return safe;
+  };
 
   const escapeHtml = (raw: string): string =>
     raw
@@ -1183,12 +1209,20 @@ export function createAdminPhaseRouter(deps: {
     try {
       const b = req.body || {};
       const status = b.status === 'published' ? 'published' : 'draft';
+      const coverCheck = validateSafeMediaUrlServer(b.coverImage, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!coverCheck.ok) {
+        res.status(400).json({ error: coverCheck.error });
+        return;
+      }
       const payload = {
         slug: String(b.slug || '').trim().toLowerCase(),
         title_fa: String(b.titleFa || '').trim(),
         excerpt_fa: b.excerptFa || null,
         content_fa: String(b.contentFa || ''),
-        cover_image: b.coverImage || null,
+        cover_image: coverCheck.value || null,
         category_fa: String(b.categoryFa || 'بررسی تخصصی'),
         status,
         seo_title: b.seoTitle || null,
@@ -1209,12 +1243,20 @@ export function createAdminPhaseRouter(deps: {
       const id = String(req.params.id || '');
       const b = req.body || {};
       const status = b.status === 'published' ? 'published' : 'draft';
+      const coverCheck = validateSafeMediaUrlServer(b.coverImage, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!coverCheck.ok) {
+        res.status(400).json({ error: coverCheck.error });
+        return;
+      }
       const patch = {
         slug: String(b.slug || '').trim().toLowerCase(),
         title_fa: String(b.titleFa || '').trim(),
         excerpt_fa: b.excerptFa || null,
         content_fa: String(b.contentFa || ''),
-        cover_image: b.coverImage || null,
+        cover_image: coverCheck.value || null,
         category_fa: String(b.categoryFa || 'بررسی تخصصی'),
         status,
         seo_title: b.seoTitle || null,
@@ -1261,32 +1303,59 @@ export function createAdminPhaseRouter(deps: {
   router.post('/content/banners', async (req: AuthenticatedRequest, res, next) => {
     try {
       const b = req.body || {};
+      const imageCheck = validateSafeMediaUrlServer(b.imageUrl, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!imageCheck.ok) {
+        res.status(400).json({ error: imageCheck.error });
+        return;
+      }
+      const linkCheck = validateSafeMediaUrlServer(b.linkUrl, { allowDataUri: false });
+      if (!linkCheck.ok) {
+        res.status(400).json({ error: linkCheck.error });
+        return;
+      }
       const payload = {
         title_fa: String(b.titleFa || '').trim(),
         subtitle_fa: b.subtitleFa || null,
-        image_url: String(b.imageUrl || '').trim(),
-        link_url: b.linkUrl || null,
+        image_url: imageCheck.value,
+        link_url: linkCheck.value || null,
         placement: String(b.placement || 'home_hero'),
         sort_order: Number(b.sortOrder || 1),
         is_active: b.isActive !== false,
       };
       const { data, error } = await supabase.from('cms_banners').insert(payload).select('*').single();
       if (error) throw error;
+      await logAction(req, 'cms.banner_create', 'cms_banner', String(data.id), { placement: payload.placement });
       res.status(201).json({ banner: data });
     } catch (err) {
       next(err);
     }
   });
 
-  const updateBannerHandler = async (req: Request, res: Response, next: NextFunction) => {
+  const updateBannerHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
+      const imageCheck = validateSafeMediaUrlServer(b.imageUrl, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!imageCheck.ok) {
+        res.status(400).json({ error: imageCheck.error });
+        return;
+      }
+      const linkCheck = validateSafeMediaUrlServer(b.linkUrl, { allowDataUri: false });
+      if (!linkCheck.ok) {
+        res.status(400).json({ error: linkCheck.error });
+        return;
+      }
       const patch = {
         title_fa: String(b.titleFa || '').trim(),
         subtitle_fa: b.subtitleFa || null,
-        image_url: String(b.imageUrl || '').trim(),
-        link_url: b.linkUrl || null,
+        image_url: imageCheck.value,
+        link_url: linkCheck.value || null,
         placement: String(b.placement || 'home_hero'),
         sort_order: Number(b.sortOrder || 1),
         is_active: b.isActive !== false,
@@ -1294,6 +1363,7 @@ export function createAdminPhaseRouter(deps: {
       };
       const { data, error } = await supabase.from('cms_banners').update(patch).eq('id', id).select('*').single();
       if (error) throw error;
+      await logAction(req, 'cms.banner_update', 'cms_banner', id, { placement: patch.placement });
       res.json({ banner: data });
     } catch (err) {
       next(err);
@@ -1634,13 +1704,26 @@ export function createAdminPhaseRouter(deps: {
   router.post('/brands', async (req: AuthenticatedRequest, res, next) => {
     try {
       const b = req.body || {};
+      const logoCheck = validateSafeMediaUrlServer(b.logoUrl, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!logoCheck.ok) {
+        res.status(400).json({ error: logoCheck.error });
+        return;
+      }
+      const webCheck = validateSafeMediaUrlServer(b.websiteUrl, { allowDataUri: false });
+      if (!webCheck.ok) {
+        res.status(400).json({ error: webCheck.error });
+        return;
+      }
       const slug = String(b.slug || b.name || '').trim().toLowerCase().replace(/\s+/g, '-');
       const payload = {
         name: String(b.name || '').trim(),
         label_fa: String(b.labelFa || b.name || '').trim(),
         slug,
-        logo_url: String(b.logoUrl || ''),
-        website_url: String(b.websiteUrl || ''),
+        logo_url: logoCheck.value,
+        website_url: webCheck.value,
         sort_order: Number(b.sortOrder || 0),
         is_featured: Boolean(b.isFeatured),
         is_active: b.isActive !== false,
@@ -1658,12 +1741,25 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
+      const logoCheck = validateSafeMediaUrlServer(b.logoUrl, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!logoCheck.ok) {
+        res.status(400).json({ error: logoCheck.error });
+        return;
+      }
+      const webCheck = validateSafeMediaUrlServer(b.websiteUrl, { allowDataUri: false });
+      if (!webCheck.ok) {
+        res.status(400).json({ error: webCheck.error });
+        return;
+      }
       const patch = {
         name: String(b.name || '').trim(),
         label_fa: String(b.labelFa || b.name || '').trim(),
         slug: String(b.slug || '').trim().toLowerCase(),
-        logo_url: String(b.logoUrl || ''),
-        website_url: String(b.websiteUrl || ''),
+        logo_url: logoCheck.value,
+        website_url: webCheck.value,
         sort_order: Number(b.sortOrder || 0),
         is_featured: Boolean(b.isFeatured),
         is_active: b.isActive !== false,
@@ -1833,6 +1929,14 @@ export function createAdminPhaseRouter(deps: {
         );
       }
 
+      if (
+        req.authUser?.id === customerId &&
+        !resolvedRoles.some((r) => String(r.name || '').toLowerCase() === 'admin')
+      ) {
+        res.status(400).json({ error: 'امکان حذف نقش مدیر کل از حساب کاربری خودتان وجود ندارد.' });
+        return;
+      }
+
       const { error: delErr } = await supabase
         .from('auth_user_roles')
         .delete()
@@ -1855,7 +1959,7 @@ export function createAdminPhaseRouter(deps: {
       });
 
       res.json({
-        customer: { ...userRow, roles: resolvedRoles },
+        customer: { ...sanitizeUserRow(userRow), roles: resolvedRoles },
         roles: resolvedRoles,
       });
     } catch (err) {
@@ -1876,7 +1980,7 @@ export function createAdminPhaseRouter(deps: {
       const customerId = decodeURIComponent(String(req.params.id || '')).trim();
       const b = req.body || {};
 
-      if (req.authUser?.id && req.authUser.id === customerId && b.isBlocked === true) {
+      if (req.authUser?.id && req.authUser.id === customerId && (b.isBlocked === true || b.isActive === false)) {
         res.status(400).json({ error: 'امکان مسدودسازی حساب کاربری خودتان وجود ندارد.' });
         return;
       }
@@ -1887,6 +1991,9 @@ export function createAdminPhaseRouter(deps: {
         if (b.isActive === undefined) patch.is_active = !Boolean(b.isBlocked);
       }
       if (b.isActive !== undefined) patch.is_active = Boolean(b.isActive);
+      if (patch.is_blocked === true || patch.is_active === false) {
+        patch.active_session_ids = [];
+      }
 
       const { data: updated, error } = await supabase
         .from('app_users')
@@ -1902,7 +2009,7 @@ export function createAdminPhaseRouter(deps: {
 
       const roles = await loadCustomerAssignedRoles(customerId);
       await logAction(req, 'customer.status_update', 'user', customerId, patch);
-      res.json({ customer: { ...updated, roles } });
+      res.json({ customer: { ...sanitizeUserRow(updated), roles } });
     } catch (err) {
       next(err);
     }
@@ -1933,7 +2040,7 @@ export function createAdminPhaseRouter(deps: {
       }
 
       await logAction(req, 'customer.note_update', 'user', customerId, { internalNote });
-      res.json({ internalNote, customer: updated });
+      res.json({ internalNote, customer: sanitizeUserRow(updated) });
     } catch (err) {
       next(err);
     }
@@ -1955,6 +2062,7 @@ export function createAdminPhaseRouter(deps: {
 
       const rawPhone = String(userRow.phone || '').replace(/\D/g, '');
       const phoneTail = rawPhone.length >= 10 ? rawPhone.slice(-10) : '';
+      const safePhoneTail = /^\d{10}$/.test(phoneTail) ? phoneTail : '';
 
       const [{ data: ordersByUser }, ordersByPhoneRes, roles] = await Promise.all([
         supabase
@@ -1962,11 +2070,11 @@ export function createAdminPhaseRouter(deps: {
           .select('*')
           .eq('user_id', customerId)
           .order('created_at', { ascending: false }),
-        phoneTail
+        safePhoneTail
           ? supabase
               .from('orders')
               .select('*')
-              .ilike('customer_phone', `%${phoneTail}`)
+              .ilike('customer_phone', `%${safePhoneTail}`)
               .order('created_at', { ascending: false })
           : Promise.resolve({ data: [] as Record<string, unknown>[] }),
         loadCustomerAssignedRoles(customerId),
@@ -1984,7 +2092,7 @@ export function createAdminPhaseRouter(deps: {
 
       res.json({
         customer: {
-          ...userRow,
+          ...sanitizeUserRow(userRow),
           roles,
           orders_count: orders.length,
           total_spent: totalSpent,

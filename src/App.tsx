@@ -326,6 +326,8 @@ const StoreShell: React.FC = () => {
         return <FaqPage />;
       case 'terms':
         return <TermsPage />;
+      case 'privacy':
+        return <TermsPage initialSection="privacy" />;
       case 'account':
         return <AccountPage />;
       case 'public-profile':

@@ -34,6 +34,7 @@ export type SeoRouteShape =
   | { page: 'contact' }
   | { page: 'faq' }
   | { page: 'terms' }
+  | { page: 'privacy' }
   | { page: 'account' }
   | { page: 'public-profile'; username: string }
   | { page: 'status' }
@@ -303,6 +304,13 @@ export function buildRouteSeoMetadata(params: {
       title = `شرایط گارانتی، رویه بازگشت و حریم خصوصی | ${siteName}`;
       description =
         'قوانین خرید، شرایط گارانتی ۱۸ ماهه شرکتی (مدیا پردازش، داریا همراه، هماهنگ و صدرتل)، مهلت تست ۷ روزه و حریم خصوصی.';
+      break;
+    }
+    case 'privacy': {
+      canonicalPath = '/privacy';
+      title = `سیاست حفظ حریم خصوصی و حفاظت از داده‌ها | ${siteName}`;
+      description =
+        'سیاست حفظ حریم خصوصی فروشگاه موبایل امیر؛ نحوه جمع‌آوری، نگهداری امن، حقوق کاربران و عدم واگذاری اطلاعات مشتریان.';
       break;
     }
     case 'tracking': {
