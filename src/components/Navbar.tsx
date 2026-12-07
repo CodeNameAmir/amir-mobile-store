@@ -29,7 +29,10 @@ import {
   buildSearchSuggestions,
   formatDigits,
   formatPersianDate,
-  formatToman,
+  formatStorePrice,
+  isExternalHttpUrl,
+  sanitizeAssetUrl,
+  sanitizeLinkUrl,
 } from '../utils/storeLogic';
 import { SmartImage } from './SmartImage';
 
@@ -39,6 +42,7 @@ interface NavEntry {
   href: string;
   category?: CategoryId;
   accent?: boolean;
+  openInNewTab?: boolean;
   icon?: 'compare' | 'installments';
 }
 
@@ -177,7 +181,51 @@ export const Navbar: React.FC = () => {
     };
   }, [searchFocused, mobileSearchFocused, searchValue]);
 
+  const storeName = storeSettings.identity?.storeName || 'فروشگاه موبایل امیر';
+  const storeTagline = storeSettings.identity?.tagline || 'تخصصی موبایل و تجهیزات شارژ';
+  const storeLogoUrl = sanitizeAssetUrl(
+    storeSettings.identity?.logoUrl,
+    '/assets/logo-nobg-96.webp'
+  );
+  const supportPhoneDisplay = storeSettings.contact?.phone || storeSettings.supportPhone;
+  const announcementActive = storeSettings.messages?.announcementActive !== false;
+  const announcementText =
+    storeSettings.messages?.announcementText || storeSettings.announcementText;
+  const announcementLink = sanitizeLinkUrl(storeSettings.messages?.announcementLink);
+  const securityBadgeText =
+    storeSettings.messages?.topSecurityBadgeText || 'ضمانت اصالت ۱۰۰٪ و کد رجیستری همتا';
+
   const navLinks = useMemo<NavEntry[]>(() => {
+    const configured = storeSettings.menus?.headerLinks;
+    if (Array.isArray(configured) && configured.length > 0) {
+      return [...configured]
+        .filter((item) => item.isActive !== false && sanitizeLinkUrl(item.href))
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+        .map((item) => {
+          const safeHref = sanitizeLinkUrl(item.href) || '/';
+          const isOffer =
+            item.categoryId === 'offers' ||
+            safeHref.includes('cat=offers') ||
+            safeHref.includes('category=offers');
+          const icon: NavEntry['icon'] =
+            safeHref === '/compare'
+              ? 'compare'
+              : safeHref === '/installments'
+              ? 'installments'
+              : undefined;
+          return {
+            key: item.id,
+            label: item.label,
+            href: safeHref,
+            category: ((item.categoryId || (isOffer ? 'offers' : undefined)) as
+              | CategoryId
+              | undefined),
+            accent: Boolean(item.accent),
+            openInNewTab: Boolean(item.openInNewTab),
+            icon,
+          };
+        });
+    }
     return [
       { key: 'home', label: 'صفحه اصلی', href: '/' },
       {
@@ -200,7 +248,7 @@ export const Navbar: React.FC = () => {
       { key: 'tracking', label: 'پیگیری سفارش', href: '/tracking' },
       { key: 'faq', label: 'پرسش‌های متداول', href: '/faq' },
     ];
-  }, []);
+  }, [storeSettings.menus?.headerLinks]);
 
   const suggestions = useMemo(() => {
     const q = searchValue.trim();
@@ -242,6 +290,10 @@ export const Navbar: React.FC = () => {
   };
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, item: NavEntry) => {
+    if (isExternalHttpUrl(item.href) || item.openInNewTab) {
+      setMobileSearchFocused(false);
+      return;
+    }
     if (
       e.defaultPrevented ||
       e.button !== 0 ||
@@ -272,7 +324,10 @@ export const Navbar: React.FC = () => {
     if (item.href === '/blog' && (route.page === 'blog' || route.page === 'blog-detail')) return true;
     if (item.href === '/tracking' && route.page === 'tracking') return true;
     if (item.href === '/faq' && route.page === 'faq') return true;
-    if (item.key === 'shop' && (route.page === 'catalog' || route.page === 'category')) {
+    if (
+      (item.key === 'shop' || item.href === '/catalog') &&
+      (route.page === 'catalog' || route.page === 'category')
+    ) {
       return filters.category !== 'offers' && !filters.discountedOnly;
     }
     if (item.category === 'offers' && route.page === 'catalog') {
@@ -286,23 +341,42 @@ export const Navbar: React.FC = () => {
       {/* Top quiet utility strip */}
       <div className="bg-[#F1F3F6] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] text-xs py-2 hidden md:block no-print">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 whitespace-nowrap">
-            <span className="inline-flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
-              {storeSettings.announcementText}
-            </span>
+          <div className="flex items-center gap-6 whitespace-nowrap min-w-0">
+            {announcementActive && announcementText ? (
+              announcementLink ? (
+                <a
+                  href={isExternalHttpUrl(announcementLink) ? announcementLink : buildHref(announcementLink)}
+                  target={isExternalHttpUrl(announcementLink) ? '_blank' : undefined}
+                  rel={isExternalHttpUrl(announcementLink) ? 'noopener noreferrer' : undefined}
+                  onClick={
+                    isExternalHttpUrl(announcementLink)
+                      ? undefined
+                      : (e) => handleLinkClick(e, announcementLink)
+                  }
+                  className="inline-flex items-center gap-2 hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors truncate"
+                >
+                  <Truck className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">{announcementText}</span>
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-2 truncate">
+                  <Truck className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">{announcementText}</span>
+                </span>
+              )
+            ) : null}
           </div>
-          <div className="flex items-center gap-5 whitespace-nowrap">
+          <div className="flex items-center gap-5 whitespace-nowrap shrink-0">
             <span className="inline-flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
-              ضمانت اصالت ۱۰۰٪ و کد رجیستری همتا
+              {securityBadgeText}
             </span>
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
               className="py-1 inline-flex items-center hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors tabular-nums-fa"
             >
-              پشتیبانی: {formatDigits(storeSettings.supportPhone, numeralMode)}
+              پشتیبانی: {formatDigits(supportPhoneDisplay, numeralMode)}
             </a>
             <button
               type="button"
@@ -344,8 +418,8 @@ export const Navbar: React.FC = () => {
               className="flex items-center gap-2 sm:gap-2.5 min-w-0"
             >
               <img
-                src="/assets/logo-nobg-96.webp"
-                alt="لوگوی فروشگاه موبایل امیر"
+                src={storeLogoUrl}
+                alt={`لوگوی ${storeName}`}
                 width={44}
                 height={44}
                 decoding="async"
@@ -353,11 +427,11 @@ export const Navbar: React.FC = () => {
                 className="w-7 h-7 md:w-11 md:h-11 object-contain shrink-0"
               />
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-[13px] md:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] whitespace-nowrap">
-                  فروشگاه موبایل امیر
+                <span className="text-[13px] md:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] whitespace-nowrap truncate">
+                  {storeName}
                 </span>
-                <span className="text-[11px] font-normal text-[#576071] dark:text-[#8E99AA] hidden sm:block">
-                  تخصصی موبایل و تجهیزات شارژ
+                <span className="text-[11px] font-normal text-[#576071] dark:text-[#8E99AA] hidden sm:block truncate max-w-[210px]">
+                  {storeTagline}
                 </span>
               </div>
             </a>
@@ -573,7 +647,9 @@ export const Navbar: React.FC = () => {
                             </p>
                           </div>
                           <span className="text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums-fa shrink-0">
-                            {item.inStock ? `${formatToman(item.price, numeralMode)} تومان` : 'ناموجود'}
+                            {item.inStock
+                              ? formatStorePrice(item.price, storeSettings, numeralMode).formatted
+                              : 'ناموجود'}
                           </span>
                         </a>
                       ))}
@@ -890,10 +966,14 @@ export const Navbar: React.FC = () => {
             <ul className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
               {navLinks.map((item) => {
                 const active = isNavItemActive(item);
+                const isExternal = isExternalHttpUrl(item.href);
+                const hrefAttr = isExternal ? item.href : buildHref(item.href);
                 return (
                   <li key={item.key} className="shrink-0 relative">
                     <a
-                      href={buildHref(item.href)}
+                      href={hrefAttr}
+                      target={item.openInNewTab || isExternal ? '_blank' : undefined}
+                      rel={item.openInNewTab || isExternal ? 'noopener noreferrer' : undefined}
                       aria-current={active ? 'page' : undefined}
                       onClick={(e) => handleNavClick(e, item)}
                       className={`relative px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
@@ -984,7 +1064,7 @@ export const Navbar: React.FC = () => {
                 setSearchValue(e.target.value);
                 setMobileSearchFocused(true);
               }}
-                placeholder="جستجو در فروشگاه موبایل امیر..."
+                placeholder={`جستجو در ${storeName}...`}
                 aria-label="جستجوی محصولات در موبایل"
                 data-testid="mobile-navbar-search-input"
                 className="w-full h-10 pr-10 pl-10 rounded-full bg-[#F1F3F6] dark:bg-[#10151E] text-[13px] text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] border border-[#E4E8EE] dark:border-[#242E3E] focus:border-[#1453D6] dark:focus:border-[#4D88FF] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none transition-colors"
@@ -1175,7 +1255,9 @@ export const Navbar: React.FC = () => {
                                 </p>
                               </div>
                               <span className="text-[11px] font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums-fa shrink-0">
-                                {item.inStock ? `${formatToman(item.price, numeralMode)} تومان` : 'ناموجود'}
+                                {item.inStock
+                                  ? formatStorePrice(item.price, storeSettings, numeralMode).formatted
+                                  : 'ناموجود'}
                               </span>
                             </a>
                           ))}

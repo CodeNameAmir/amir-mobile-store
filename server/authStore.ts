@@ -15,6 +15,7 @@ import {
   DEFAULT_DEV_ROLES,
   DEFAULT_DEV_SEO_SETTINGS,
   DEFAULT_DEV_SETTINGS,
+  DEFAULT_GENERAL_STORE_SETTINGS,
   DEFAULT_DEV_VARIANTS,
   DEFAULT_DEV_WAREHOUSE_STOCK,
   DEFAULT_DEV_WAREHOUSES,
@@ -30,6 +31,7 @@ import {
   normalizePaymentStatus,
   normalizePhone,
   normalizeRole,
+  normalizeStoreSettingsServer,
   normalizeUsernameServer,
   sanitizeAuditDetails,
   type AdminAuditLogDTO,
@@ -164,6 +166,7 @@ export interface StoredOrderRecord {
   productDiscount: number;
   couponDiscount: number;
   shippingCost: number;
+  taxAmount?: number;
   totalAmount: number;
   status: OrderStatus;
   paymentStatus?: PaymentStatus;
@@ -351,6 +354,8 @@ export interface AuthStorageAdapter {
     customerPhone?: string;
   }): Promise<boolean>;
   getStoreSettings(): Promise<StoreSettingsDTO>;
+  saveStoreSettings(patch: Partial<StoreSettingsDTO>): Promise<StoreSettingsDTO>;
+  resetGeneralStoreSettings(): Promise<StoreSettingsDTO>;
   getSeoSettings(): Promise<SeoSettingsDTO>;
   saveSeoSettings(patch: Partial<SeoSettingsDTO>): Promise<SeoSettingsDTO>;
   recordWebVital(
@@ -734,6 +739,9 @@ function mapSupabaseOrderRow(row: Record<string, unknown>): StoredOrderRecord {
     productDiscount,
     couponDiscount,
     shippingCost,
+    ...(row.tax_amount != null && Number(row.tax_amount) > 0
+      ? { taxAmount: Number(row.tax_amount) }
+      : {}),
     totalAmount,
     status,
     paymentStatus,
@@ -1689,6 +1697,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         payment_status: order.paymentStatus ?? 'unpaid',
         payment_method: order.paymentMethod ?? 'online_demo',
         shipping_carrier: order.shippingCarrier ?? null,
+        tax_amount: Math.max(0, Math.round(order.taxAmount || 0)),
         idempotency_key: order.idempotencyKey ?? null,
         stock_restored: Boolean(order.stockRestored),
       };
@@ -1748,6 +1757,9 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         ...mapped,
         productDiscount: usedColumnFallback ? order.productDiscount : mapped.productDiscount,
         couponDiscount: usedColumnFallback ? order.couponDiscount : mapped.couponDiscount,
+        ...(mapped.taxAmount || order.taxAmount
+          ? { taxAmount: mapped.taxAmount ?? order.taxAmount }
+          : {}),
         customerEmail: mapped.customerEmail || order.customerEmail,
         paymentStatus: order.paymentStatus ?? mapped.paymentStatus,
         ...(mapped.paymentMethod || order.paymentMethod
@@ -1872,6 +1884,9 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       return {
         order: {
           ...mapped,
+          ...(mapped.taxAmount || order.taxAmount
+            ? { taxAmount: mapped.taxAmount ?? order.taxAmount }
+            : {}),
           ...(mapped.paymentMethod || order.paymentMethod
             ? { paymentMethod: mapped.paymentMethod ?? order.paymentMethod }
             : {}),
@@ -2910,22 +2925,96 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       const phone = map.get('support_phone');
       const rawSlides = map.get('home_hero_slides');
       const rawSeo = map.get('seo_settings');
+      const rawGeneral =
+        map.get('general_settings') && typeof map.get('general_settings') === 'object'
+          ? (map.get('general_settings') as Record<string, unknown>)
+          : {};
+      const rawAdminNotif =
+        map.get('admin_notification_settings') &&
+        typeof map.get('admin_notification_settings') === 'object'
+          ? (map.get('admin_notification_settings') as Record<string, unknown>)
+          : undefined;
       const homeSlides = Array.isArray(rawSlides)
         ? normalizeHomeSlidesList(rawSlides).filter((s) => s.isActive !== false)
         : DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
+      const mergedInput: Partial<StoreSettingsDTO> = {
+        ...(rawGeneral as Partial<StoreSettingsDTO>),
+        ...(rawAdminNotif
+          ? { notifications: rawAdminNotif as unknown as StoreSettingsDTO['notifications'] }
+          : {}),
+        ...(typeof ann === 'string' && !(rawGeneral as { announcementText?: unknown }).announcementText
+          ? { announcementText: normalizeLegacyStoreCopy(ann) }
+          : {}),
+        ...(typeof threshold === 'number' &&
+        threshold >= 0 &&
+        (rawGeneral as { freeShippingThreshold?: unknown }).freeShippingThreshold === undefined
+          ? { freeShippingThreshold: threshold }
+          : {}),
+        ...(typeof phone === 'string' && !(rawGeneral as { supportPhone?: unknown }).supportPhone
+          ? { supportPhone: phone }
+          : {}),
+      };
+      const normalized = normalizeStoreSettingsServer(mergedInput, DEFAULT_GENERAL_STORE_SETTINGS);
       return {
-        announcementText:
-          typeof ann === 'string'
-            ? normalizeLegacyStoreCopy(ann)
-            : DEFAULT_DEV_SETTINGS.announcementText,
-        freeShippingThreshold:
-          typeof threshold === 'number' && threshold > 0
-            ? threshold
-            : DEFAULT_DEV_SETTINGS.freeShippingThreshold,
-        supportPhone: typeof phone === 'string' ? phone : DEFAULT_DEV_SETTINGS.supportPhone,
+        ...normalized,
         homeSlides,
         seoSettings: normalizeSeoSettings(rawSeo),
       };
+    },
+
+    async saveStoreSettings(patch: Partial<StoreSettingsDTO>) {
+      const current = await this.getStoreSettings();
+      const normalized = normalizeStoreSettingsServer(patch, current);
+      if (patch.seoSettings) {
+        await this.saveSeoSettings(patch.seoSettings);
+      }
+      const nowIso = new Date().toISOString();
+      const {
+        homeSlides: _omitSlides,
+        seoSettings: _omitSeo,
+        notifications: notifPayload,
+        ...publicGeneralPayload
+      } = normalized;
+
+      const upserts = [
+        {
+          key: 'general_settings',
+          value: publicGeneralPayload,
+          updated_at: nowIso,
+        },
+        {
+          key: 'admin_notification_settings',
+          value: notifPayload || DEFAULT_GENERAL_STORE_SETTINGS.notifications,
+          updated_at: nowIso,
+        },
+        {
+          key: 'announcement_text',
+          value: normalized.announcementText,
+          updated_at: nowIso,
+        },
+        {
+          key: 'free_shipping_threshold',
+          value: normalized.freeShippingThreshold,
+          updated_at: nowIso,
+        },
+        {
+          key: 'support_phone',
+          value: normalized.supportPhone,
+          updated_at: nowIso,
+        },
+      ];
+      const { error } = await supabase.from('store_settings').upsert(upserts);
+      if (error) throw new Error(`Supabase save store settings failed: ${error.message}`);
+      return this.getStoreSettings();
+    },
+
+    async resetGeneralStoreSettings() {
+      const current = await this.getStoreSettings();
+      return this.saveStoreSettings({
+        ...DEFAULT_GENERAL_STORE_SETTINGS,
+        seoSettings: current.seoSettings,
+        updatedAt: new Date().toISOString(),
+      });
     },
 
     async getSeoSettings() {
@@ -5950,11 +6039,12 @@ export function createMemoryAuthStorage(options?: {
     customerPhone: string;
     status: 'applied' | 'cancelled';
   }> = [];
-  const settings: StoreSettingsDTO = {
-    ...DEFAULT_DEV_SETTINGS,
-    seoSettings: normalizeSeoSettings(DEFAULT_DEV_SEO_SETTINGS),
-  };
   let seoSettingsStore: SeoSettingsDTO = normalizeSeoSettings(DEFAULT_DEV_SEO_SETTINGS);
+  let settings: StoreSettingsDTO = normalizeStoreSettingsServer({
+    ...DEFAULT_GENERAL_STORE_SETTINGS,
+    ...DEFAULT_DEV_SETTINGS,
+    seoSettings: seoSettingsStore,
+  });
   const webVitalsSamples: CoreWebVitalsSampleDTO[] = [];
   let homeSlidesStore: HomeHeroSlideDTO[] = DEFAULT_DEV_HOME_SLIDES.map((s) => ({ ...s }));
   const reviewsByProduct = new Map<string, ProductReviewDTO[]>();
@@ -6743,7 +6833,7 @@ export function createMemoryAuthStorage(options?: {
 
     async getStoreSettings() {
       return {
-        ...settings,
+        ...normalizeStoreSettingsServer(settings, settings),
         homeSlides: homeSlidesStore
           .filter((s) => s.isActive !== false)
           .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -6755,6 +6845,31 @@ export function createMemoryAuthStorage(options?: {
           redirects: seoSettingsStore.redirects.map((r) => ({ ...r })),
         },
       };
+    },
+
+    async saveStoreSettings(patch: Partial<StoreSettingsDTO>) {
+      if (patch.seoSettings) {
+        await this.saveSeoSettings(patch.seoSettings);
+      }
+      settings = normalizeStoreSettingsServer(
+        {
+          ...patch,
+          seoSettings: seoSettingsStore,
+        },
+        settings
+      );
+      return this.getStoreSettings();
+    },
+
+    async resetGeneralStoreSettings() {
+      settings = normalizeStoreSettingsServer(
+        {
+          ...DEFAULT_GENERAL_STORE_SETTINGS,
+          seoSettings: seoSettingsStore,
+        },
+        DEFAULT_GENERAL_STORE_SETTINGS
+      );
+      return this.getStoreSettings();
     },
 
     async getSeoSettings() {

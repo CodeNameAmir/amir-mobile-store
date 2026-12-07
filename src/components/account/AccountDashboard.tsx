@@ -28,6 +28,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { AdminBroadcastPanel } from './AdminBroadcastPanel';
+import { AdminGeneralSettingsManager } from './AdminGeneralSettingsManager';
 import { AdminHomeSliderManager } from './AdminHomeSliderManager';
 import { AdminSeoManager } from './AdminSeoManager';
 import { NotificationCenterPanel } from './NotificationCenterPanel';
@@ -65,6 +66,7 @@ type DashboardTab =
   | 'notifications'
   | 'tickets'
   | 'security'
+  | 'general-settings'
   | 'home-slider'
   | 'broadcast'
   | 'seo';
@@ -167,6 +169,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
       'notifications',
       'tickets',
       'security',
+      'general-settings',
       'home-slider',
       'broadcast',
       'seo',
@@ -189,7 +192,9 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
       'notifications',
       'tickets',
       'security',
-      ...(user.role === 'admin' ? (['home-slider', 'broadcast', 'seo'] as DashboardTab[]) : []),
+      ...(user.role === 'admin'
+        ? (['general-settings', 'home-slider', 'broadcast', 'seo'] as DashboardTab[])
+        : []),
     ];
     if (allowed.includes(route.tab as DashboardTab)) {
       setActiveTab(route.tab as DashboardTab);
@@ -733,6 +738,11 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
     { id: 'security', label: 'امنیت و رمز عبور', icon: <Shield className="w-4 h-4" strokeWidth={1.5} /> },
     ...(user.role === 'admin'
       ? [
+          {
+            id: 'general-settings' as DashboardTab,
+            label: 'تنظیمات عمومی فروشگاه',
+            icon: <Settings2 className="w-4 h-4" strokeWidth={1.5} />,
+          },
           {
             id: 'broadcast' as DashboardTab,
             label: 'ارسال پیام و تخفیف گروهی',
@@ -2383,6 +2393,9 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
           </div>
         )}
 
+        {activeTab === 'general-settings' && user.role === 'admin' && (
+          <AdminGeneralSettingsManager onOpenTab={(tab) => handleTabChange(tab)} />
+        )}
         {activeTab === 'broadcast' && user.role === 'admin' && <AdminBroadcastPanel />}
         {activeTab === 'home-slider' && user.role === 'admin' && <AdminHomeSliderManager />}
         {activeTab === 'seo' && user.role === 'admin' && <AdminSeoManager />}

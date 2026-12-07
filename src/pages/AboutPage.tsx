@@ -21,14 +21,15 @@ import {
 import { formatDigits } from '../utils/storeLogic';
 
 export const AboutPage: React.FC = () => {
-  const { buildHref, handleLinkClick, numeralMode } = useStore();
+  const { buildHref, handleLinkClick, numeralMode, storeSettings } = useStore();
+  const storeName = storeSettings.identity?.storeName || 'فروشگاه موبایل امیر';
 
   useEffect(() => {
     upsertJsonLdScript(
       'about-breadcrumb-jsonld',
       buildBreadcrumbJsonLd(
         [
-          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: storeName, url: '/' },
           { name: 'درباره ما', url: '/about' },
         ],
         SITE_ORIGIN
@@ -37,27 +38,27 @@ export const AboutPage: React.FC = () => {
     return () => {
       removeJsonLdScript('about-breadcrumb-jsonld');
     };
-  }, []);
+  }, [storeName]);
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 sm:py-8 space-y-10 sm:space-y-12">
       <Breadcrumb
         items={[
-          { label: 'فروشگاه موبایل امیر', href: '/' },
-          { label: 'درباره فروشگاه موبایل امیر' },
+          { label: storeName, href: '/' },
+          { label: `درباره ${storeName}` },
         ]}
       />
       {/* Story Hero */}
       <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-6 p-7 sm:p-12 space-y-5 flex flex-col justify-center">
           <span className="inline-block w-fit px-3 py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
-            داستان فروشگاه موبایل امیر
+            داستان {storeName}
           </span>
           <h1 className="text-2xl sm:text-4xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
             تعریف دوباره خرید مطمئن موبایل و تکنولوژی در ایران
           </h1>
           <p className="text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
-            فروشگاه موبایل امیر با تمرکز بر اصالت صددرصدی، شفافیت کامل رجیستری همتا، تست فنی ۱۸ مرحله‌ای و خدمات پس از فروش واقعی شکل گرفته تا تجربه خرید آنلاین پرچمداران اپل، سامسونگ و شیائومی بدون هیچ نگرانی باشد.
+            {storeName} با تمرکز بر اصالت صددرصدی، شفافیت کامل رجیستری همتا، تست فنی ۱۸ مرحله‌ای و خدمات پس از فروش واقعی شکل گرفته تا تجربه خرید آنلاین پرچمداران اپل، سامسونگ و شیائومی بدون هیچ نگرانی باشد.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <a

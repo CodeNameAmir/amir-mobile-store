@@ -1,5 +1,17 @@
 import React, { Suspense } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Info, RotateCcw, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Info,
+  Mail,
+  PhoneCall,
+  RotateCcw,
+  Settings,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { BackToTopButton } from './components/BackToTopButton';
 import { CartDrawer } from './components/CartDrawer';
 import { CompareTray } from './components/CompareTray';
@@ -15,6 +27,12 @@ import {
   purgeBrowserCachesAndUpdateSW,
   triggerCacheBustingReload,
 } from './utils/lazyWithRetry';
+import {
+  formatDigits,
+  isExternalHttpUrl,
+  sanitizeAssetUrl,
+  sanitizeLinkUrl,
+} from './utils/storeLogic';
 import { HomePage } from './pages/HomePage';
 
 const AboutPage = lazyWithRetry(() =>
@@ -267,8 +285,19 @@ const ToastStack: React.FC = () => {
 };
 
 const StoreShell: React.FC = () => {
-  const { route, compareIds } = useStore();
+  const { route, compareIds, storeSettings, user, buildHref, handleLinkClick, numeralMode } =
+    useStore();
   const showCompareSpacer = compareIds.length > 0 && route.page !== 'compare';
+
+  const maintenance = storeSettings.maintenance;
+  const isAdminBypass = user?.role === 'admin' && maintenance?.allowAdminBypass !== false;
+  const showMaintenanceScreen =
+    Boolean(maintenance?.enabled) && !isAdminBypass && route.page !== 'account';
+
+  const storeName = storeSettings.identity?.storeName || 'فروشگاه موبایل امیر';
+  const storeLogo = sanitizeAssetUrl(storeSettings.identity?.logoUrl, '/assets/logo-nobg-96.webp');
+  const contactPhone = storeSettings.contact?.phone || storeSettings.supportPhone;
+  const contactEmail = storeSettings.contact?.supportEmail || storeSettings.contact?.email;
 
   const pageKey = (() => {
     switch (route.page) {
@@ -345,6 +374,121 @@ const StoreShell: React.FC = () => {
     }
   };
 
+  if (showMaintenanceScreen) {
+    const activeSocials = [
+      { key: 'instagram', label: 'اینستاگرام', url: storeSettings.contact?.socialLinks?.instagram },
+      { key: 'telegram', label: 'تلگرام', url: storeSettings.contact?.socialLinks?.telegram },
+      { key: 'whatsapp', label: 'واتساپ', url: storeSettings.contact?.socialLinks?.whatsapp },
+      { key: 'website', label: 'وب‌سایت', url: storeSettings.contact?.socialLinks?.website },
+    ].filter((s) => isExternalHttpUrl(s.url));
+
+    return (
+      <div
+        dir="rtl"
+        data-testid="store-maintenance-page"
+        className="min-h-screen bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] flex flex-col"
+      >
+        <RouteTransitionBar />
+        <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
+          <div className="max-w-lg w-full bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 text-center space-y-6">
+            <div className="flex flex-col items-center gap-3">
+              <img
+                src={storeLogo}
+                alt={`لوگوی ${storeName}`}
+                width={56}
+                height={56}
+                className="w-14 h-14 object-contain"
+              />
+              <span className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                {storeName}
+              </span>
+            </div>
+
+            <div className="w-12 h-12 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center mx-auto">
+              <Wrench className="w-6 h-6" strokeWidth={1.5} />
+            </div>
+
+            <div className="space-y-2.5">
+              <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                {maintenance?.title || 'فروشگاه موقتاً در حال بروزرسانی است'}
+              </h1>
+              <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+                {maintenance?.message ||
+                  'هم‌اکنون در حال ارتقای زیرساخت و بروزرسانی موجودی انبار هستیم. لطفاً دقایقی دیگر مجدداً سر بزنید.'}
+              </p>
+              {maintenance?.expectedReturnLabel && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5]">
+                  <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>{formatDigits(maintenance.expectedReturnLabel, numeralMode)}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-[#E4E8EE] dark:border-[#242E3E] space-y-2 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+              {contactPhone && (
+                <p className="inline-flex items-center justify-center gap-2 w-full tabular-nums-fa">
+                  <PhoneCall className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+                  <span>پشتیبانی تلفنی:</span>
+                  <a
+                    href={`tel:${contactPhone.replace(/[^0-9+]/g, '')}`}
+                    className="font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6]"
+                  >
+                    {formatDigits(contactPhone, numeralMode)}
+                  </a>
+                </p>
+              )}
+              {contactEmail && (
+                <p className="inline-flex items-center justify-center gap-2 w-full">
+                  <Mail className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+                  <span dir="ltr" className="font-mono text-[#11161E] dark:text-[#F0F4F8]">
+                    {contactEmail}
+                  </span>
+                </p>
+              )}
+              {storeSettings.schedule?.workingHoursFa && (
+                <p className="text-[11px] text-[#576071] dark:text-[#8E99AA]">
+                  ساعات پاسخگویی: {formatDigits(storeSettings.schedule.workingHoursFa, numeralMode)}
+                </p>
+              )}
+            </div>
+
+            {activeSocials.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {activeSocials.map((s) => {
+                  const safeUrl = sanitizeLinkUrl(s.url);
+                  if (!safeUrl) return null;
+                  return (
+                    <a
+                      key={s.key}
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] transition-colors"
+                    >
+                      {s.label}
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="pt-2">
+              <a
+                href={buildHref('/account')}
+                onClick={(e) => handleLinkClick(e, '/account')}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#576071] dark:text-[#8E99AA] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>ورود مدیر فروشگاه</span>
+              </a>
+            </div>
+          </div>
+        </main>
+        <ToastStack />
+      </div>
+    );
+  }
+
   return (
     <div
       className={`min-h-screen flex flex-col bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] ${
@@ -358,6 +502,27 @@ const StoreShell: React.FC = () => {
         {hasNavigated ? `مسیر صفحه تغییر کرد: ${typeof document !== 'undefined' ? document.title : ''}` : ''}
       </div>
       <RouteTransitionBar />
+      {Boolean(maintenance?.enabled) && isAdminBypass && (
+        <div
+          role="status"
+          data-testid="maintenance-admin-preview-banner"
+          className="bg-[#FDF1E8] dark:bg-[#2C1E10] border-b border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-xs py-2 px-4 no-print"
+        >
+          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 font-medium">
+              <Wrench className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+              <span>حالت تعمیر و نگهداری برای مشتریان فعال است (پیش‌نمایش مدیر)</span>
+            </span>
+            <a
+              href={buildHref('/account?tab=general-settings')}
+              onClick={(e) => handleLinkClick(e, '/account?tab=general-settings')}
+              className="font-semibold underline underline-offset-4 hover:opacity-80"
+            >
+              تنظیمات عمومی
+            </a>
+          </div>
+        </div>
+      )}
       <Navbar />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <div key={pageKey} className={hasNavigated ? 'ui-enter' : undefined}>

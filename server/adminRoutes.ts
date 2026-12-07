@@ -16,6 +16,7 @@ import {
   DEFAULT_DEV_HOME_SLIDES,
   normalizeHomeSlideInput,
   normalizeOrderStatus,
+  normalizeStoreBannerItemServer,
   sanitizeAuditDetails,
   VALID_STOCK_MOVEMENT_TYPES,
   type AttributeDataType,
@@ -30,6 +31,7 @@ import {
   type ProductDTO,
   type ProductVariantDTO,
   type StockMovementType,
+  type StoreBannerDTO,
   type WarehouseDTO,
   type WarrantyDTO,
 } from './storeData.ts';
@@ -2350,6 +2352,338 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
         details: sanitizeAuditDetails(result.restoredCounts),
       });
       res.json({ ok: true, restoredCounts: result.restoredCounts });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // ============================================================================
+  // General Store Settings (Section 26) & Promotional Banners
+  // ============================================================================
+  const isValidAdminEmail = (val: string) =>
+    !val || (val.length <= 140 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val));
+
+  router.get('/settings', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const settings = await storage.getStoreSettings();
+      res.json({
+        settings,
+        providerStatus: {
+          email: getResendProviderStatus(),
+          sms: getSmsProviderStatus(),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const saveGeneralSettingsHandler = async (
+    req: AdminAuthenticatedRequest,
+    res: Response,
+    next: express.NextFunction
+  ) => {
+    try {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+
+      if (body.identity && typeof body.identity === 'object') {
+        const idObj = body.identity as Record<string, unknown>;
+        if (idObj.logoUrl !== undefined) {
+          const check = validateSafeMediaUrlServer(idObj.logoUrl, {
+            allowDataUri: true,
+            allowAssetToken: true,
+          });
+          if (!check.ok) {
+            res.status(400).json({ error: `نشانی لوگوی فروشگاه معتبر نیست: ${check.error}` });
+            return;
+          }
+          idObj.logoUrl = check.value;
+        }
+        if (idObj.faviconUrl !== undefined) {
+          const check = validateSafeMediaUrlServer(idObj.faviconUrl, {
+            allowDataUri: true,
+            allowAssetToken: true,
+          });
+          if (!check.ok) {
+            res.status(400).json({ error: `نشانی فاوآیکون معتبر نیست: ${check.error}` });
+            return;
+          }
+          idObj.faviconUrl = check.value;
+        }
+      }
+
+      if (body.contact && typeof body.contact === 'object') {
+        const cObj = body.contact as Record<string, unknown>;
+        if (cObj.email !== undefined && !isValidAdminEmail(String(cObj.email || '').trim())) {
+          res.status(400).json({ error: 'فرمت ایمیل اصلی فروشگاه معتبر نیست.' });
+          return;
+        }
+        if (cObj.supportEmail !== undefined && !isValidAdminEmail(String(cObj.supportEmail || '').trim())) {
+          res.status(400).json({ error: 'فرمت ایمیل پشتیبانی معتبر نیست.' });
+          return;
+        }
+      }
+
+      if (body.notifications && typeof body.notifications === 'object') {
+        const nObj = body.notifications as Record<string, unknown>;
+        if (nObj.email && typeof nObj.email === 'object') {
+          const em = nObj.email as Record<string, unknown>;
+          if (em.fromEmail !== undefined && !isValidAdminEmail(String(em.fromEmail || '').trim())) {
+            res.status(400).json({ error: 'فرمت ایمیل فرستنده معتبر نیست.' });
+            return;
+          }
+          if (em.replyToEmail !== undefined && !isValidAdminEmail(String(em.replyToEmail || '').trim())) {
+            res.status(400).json({ error: 'فرمت ایمیل پاسخ (Reply-To) معتبر نیست.' });
+            return;
+          }
+        }
+      }
+
+      if (body.currencyAndTax && typeof body.currencyAndTax === 'object') {
+        const ct = body.currencyAndTax as Record<string, unknown>;
+        if (ct.tax && typeof ct.tax === 'object') {
+          const rate = Number((ct.tax as Record<string, unknown>).ratePercent);
+          if ((ct.tax as Record<string, unknown>).ratePercent !== undefined && (!Number.isFinite(rate) || rate < 0 || rate > 50)) {
+            res.status(400).json({ error: 'نرخ مالیات باید بین ۰ تا ۵۰ درصد باشد.' });
+            return;
+          }
+        }
+      }
+
+      if (body.checkout && typeof body.checkout === 'object') {
+        const ck = body.checkout as Record<string, unknown>;
+        if (ck.minOrderAmount !== undefined) {
+          const minOrder = Number(ck.minOrderAmount);
+          if (!Number.isFinite(minOrder) || minOrder < 0) {
+            res.status(400).json({ error: 'حداقل مبلغ سفارش نمی‌تواند منفی باشد.' });
+            return;
+          }
+        }
+        if (ck.freeShippingThreshold !== undefined) {
+          const threshold = Number(ck.freeShippingThreshold);
+          if (!Number.isFinite(threshold) || threshold < 0) {
+            res.status(400).json({ error: 'سقف ارسال رایگان نمی‌تواند منفی باشد.' });
+            return;
+          }
+        }
+      }
+
+      if (Array.isArray(body.banners)) {
+        for (const item of body.banners) {
+          if (!item || typeof item !== 'object') continue;
+          const b = item as Record<string, unknown>;
+          const imgVal = b.imageUrl ?? b.image_url;
+          if (imgVal !== undefined) {
+            const check = validateSafeMediaUrlServer(imgVal, {
+              allowDataUri: true,
+              allowAssetToken: true,
+            });
+            if (!check.ok) {
+              res.status(400).json({ error: `نشانی تصویر بنر معتبر نیست: ${check.error}` });
+              return;
+            }
+          }
+          const linkVal = b.linkUrl ?? b.link_url;
+          if (linkVal !== undefined) {
+            const check = validateSafeMediaUrlServer(linkVal, { allowDataUri: false });
+            if (!check.ok) {
+              res.status(400).json({ error: `لینک بنر معتبر نیست: ${check.error}` });
+              return;
+            }
+          }
+        }
+      }
+
+      const saved = await storage.saveStoreSettings(body);
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'settings.general_update',
+        entityType: 'store_settings',
+        entityId: 'general_settings',
+        details: sanitizeAuditDetails({
+          updatedSections: Object.keys(body).slice(0, 20),
+          maintenanceEnabled: saved.maintenance?.enabled ?? false,
+        }),
+      });
+
+      res.json({
+        settings: saved,
+        providerStatus: {
+          email: getResendProviderStatus(),
+          sms: getSmsProviderStatus(),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  router.put('/settings', saveGeneralSettingsHandler);
+  router.patch('/settings', saveGeneralSettingsHandler);
+
+  router.post('/settings/reset', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const saved = await storage.resetGeneralStoreSettings();
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'settings.general_reset',
+        entityType: 'store_settings',
+        entityId: 'general_settings',
+      });
+      res.json({
+        settings: saved,
+        providerStatus: {
+          email: getResendProviderStatus(),
+          sms: getSmsProviderStatus(),
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/banners', async (_req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const settings = await storage.getStoreSettings();
+      res.json({ banners: settings.banners || [] });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/banners', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const b = req.body || {};
+      const imgCheck = validateSafeMediaUrlServer(b.imageUrl ?? b.image_url, {
+        allowDataUri: true,
+        allowAssetToken: true,
+      });
+      if (!imgCheck.ok) {
+        res.status(400).json({ error: imgCheck.error });
+        return;
+      }
+      const linkCheck = validateSafeMediaUrlServer(b.linkUrl ?? b.link_url, { allowDataUri: false });
+      if (!linkCheck.ok) {
+        res.status(400).json({ error: linkCheck.error });
+        return;
+      }
+      const current = await storage.getStoreSettings();
+      const existing = current.banners || [];
+      const created = normalizeStoreBannerItemServer(
+        {
+          ...b,
+          imageUrl: imgCheck.value,
+          linkUrl: linkCheck.value || '/catalog',
+          id: b.id || `banner-${Date.now().toString(36)}`,
+        },
+        existing.length
+      );
+      if (!created) {
+        res.status(400).json({ error: 'عنوان بنر الزامی است و باید حداقل ۲ کاراکتر باشد.' });
+        return;
+      }
+      const nextBanners = [...existing.filter((x) => x.id !== created.id), created].sort(
+        (a, b) => a.sortOrder - b.sortOrder
+      );
+      const saved = await storage.saveStoreSettings({ banners: nextBanners });
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'settings.banner_create',
+        entityType: 'store_banner',
+        entityId: created.id,
+        details: sanitizeAuditDetails({ placement: created.placement, title: created.title }),
+      });
+      res.status(201).json({ banner: created, banners: saved.banners || [] });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const updateStoreBannerHandler = async (
+    req: AdminAuthenticatedRequest,
+    res: Response,
+    next: express.NextFunction
+  ) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const current = await storage.getStoreSettings();
+      const existing = current.banners || [];
+      const idx = existing.findIndex((x) => x.id === targetId);
+      if (idx === -1) {
+        res.status(404).json({ error: 'بنر مورد نظر یافت نشد.' });
+        return;
+      }
+      const b = req.body || {};
+      if (b.imageUrl !== undefined || b.image_url !== undefined) {
+        const imgCheck = validateSafeMediaUrlServer(b.imageUrl ?? b.image_url, {
+          allowDataUri: true,
+          allowAssetToken: true,
+        });
+        if (!imgCheck.ok) {
+          res.status(400).json({ error: imgCheck.error });
+          return;
+        }
+        b.imageUrl = imgCheck.value;
+      }
+      if (b.linkUrl !== undefined || b.link_url !== undefined) {
+        const linkCheck = validateSafeMediaUrlServer(b.linkUrl ?? b.link_url, { allowDataUri: false });
+        if (!linkCheck.ok) {
+          res.status(400).json({ error: linkCheck.error });
+          return;
+        }
+        b.linkUrl = linkCheck.value || '/catalog';
+      }
+      const prev = existing[idx];
+      const updated = normalizeStoreBannerItemServer({ ...prev, ...b, id: prev.id }, idx, prev.id);
+      if (!updated) {
+        res.status(400).json({ error: 'اطلاعات بنر نامعتبر است.' });
+        return;
+      }
+      const nextBanners = existing.map((x, i) => (i === idx ? updated : x)).sort((a, c) => a.sortOrder - c.sortOrder);
+      const saved = await storage.saveStoreSettings({ banners: nextBanners });
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'settings.banner_update',
+        entityType: 'store_banner',
+        entityId: updated.id,
+        details: sanitizeAuditDetails({ placement: updated.placement, isActive: updated.isActive }),
+      });
+      res.json({ banner: updated, banners: saved.banners || [] });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.patch('/banners/:id', updateStoreBannerHandler);
+  router.put('/banners/:id', updateStoreBannerHandler);
+
+  router.delete('/banners/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const current = await storage.getStoreSettings();
+      const existing = current.banners || [];
+      if (!existing.some((x) => x.id === targetId)) {
+        res.status(404).json({ error: 'بنر مورد نظر یافت نشد.' });
+        return;
+      }
+      const nextBanners = existing.filter((x) => x.id !== targetId);
+      const saved = await storage.saveStoreSettings({ banners: nextBanners });
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: 'settings.banner_delete',
+        entityType: 'store_banner',
+        entityId: targetId,
+      });
+      res.json({ ok: true, id: targetId, banners: saved.banners || [] });
     } catch (err) {
       next(err);
     }

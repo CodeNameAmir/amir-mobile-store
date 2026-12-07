@@ -36,7 +36,9 @@ import {
   buildCartItemKey,
   calculateCartSummary,
   DEFAULT_COUPON_RULES,
+  DEFAULT_STORE_SETTINGS_FALLBACK,
   evaluateCoupon,
+  formatStorePrice,
   FREE_SHIPPING_THRESHOLD,
   generateOrderCode,
   formatDigits,
@@ -44,11 +46,13 @@ import {
   toPersianDigits,
   type CartSummary,
 } from '../utils/storeLogic';
+import { applyDocumentFavicon } from '../utils/seo';
 import {
   applyThemeToDocument,
   getSystemPrefersDark,
   loadNumeralMode,
   loadThemePreference,
+  NUMERAL_STORAGE_KEY,
   resolveTheme,
   saveNumeralMode,
   saveThemePreference,
@@ -433,11 +437,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [brands, setBrands] = useState<BrandItem[]>(DEFAULT_BRANDS);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => loadStoredRecentSearches());
   const [couponRules, setCouponRules] = useState<CouponRule[]>(DEFAULT_COUPON_RULES);
-  const [storeSettings, setStoreSettings] = useState<StoreSettings>({
-    announcementText: 'ارسال رایگان برای خریدهای بالای ۱ میلیون تومان به سراسر ایران',
-    freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
-    supportPhone: '۰۲۱-۸۸۸۸۹۹۹۹',
-  });
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS_FALLBACK);
   const [homeSlides, setHomeSlides] = useState<HomeSlideItem[]>(DEFAULT_HOME_SLIDES);
   const [filters, setFilters] = useState<FilterState>(() => ({
     ...DEFAULT_FILTERS,
@@ -492,6 +492,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     applyThemeToDocument(resolvedTheme);
   }, [resolvedTheme]);
+
+  useEffect(() => {
+    applyDocumentFavicon(storeSettings.identity?.faviconUrl);
+  }, [storeSettings.identity?.faviconUrl]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -917,9 +921,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setCouponRules(fetchedConfig.coupons);
         }
         if (fetchedConfig.settings) {
-          setStoreSettings(fetchedConfig.settings);
+          setStoreSettings((prev) => ({
+            ...DEFAULT_STORE_SETTINGS_FALLBACK,
+            ...prev,
+            ...fetchedConfig.settings,
+          }));
           if (Array.isArray(fetchedConfig.settings.homeSlides)) {
             setHomeSlides(fetchedConfig.settings.homeSlides);
+          }
+          const serverNumeral = fetchedConfig.settings.currencyAndTax?.defaultNumeralMode;
+          if (
+            (serverNumeral === 'fa' || serverNumeral === 'en') &&
+            typeof window !== 'undefined' &&
+            !window.localStorage.getItem(NUMERAL_STORAGE_KEY)
+          ) {
+            setActiveNumeralMode(serverNumeral);
+            setNumeralModeState(serverNumeral);
           }
         }
       }
@@ -999,9 +1016,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setCouponRules(fetchedConfig.coupons);
         }
         if (fetchedConfig.settings) {
-          setStoreSettings(fetchedConfig.settings);
+          setStoreSettings((prev) => ({
+            ...DEFAULT_STORE_SETTINGS_FALLBACK,
+            ...prev,
+            ...fetchedConfig.settings,
+          }));
           if (Array.isArray(fetchedConfig.settings.homeSlides)) {
             setHomeSlides(fetchedConfig.settings.homeSlides);
+          }
+          const serverNumeral = fetchedConfig.settings.currencyAndTax?.defaultNumeralMode;
+          if (
+            (serverNumeral === 'fa' || serverNumeral === 'en') &&
+            typeof window !== 'undefined' &&
+            !window.localStorage.getItem(NUMERAL_STORAGE_KEY)
+          ) {
+            setActiveNumeralMode(serverNumeral);
+            setNumeralModeState(serverNumeral);
           }
         }
       }
@@ -1040,6 +1070,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           lastMetaRefreshAt = now;
           void refreshCatalogMetadata();
           void refreshHomeSlides();
+          void refreshStoreConfig();
         }
       }
     };
@@ -1511,9 +1542,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cart,
         appliedCoupon,
         couponRules,
-        storeSettings.freeShippingThreshold
+        storeSettings.checkout?.freeShippingThreshold ?? storeSettings.freeShippingThreshold,
+        {
+          shippingMethods: storeSettings.checkout?.shippingMethods,
+          taxConfig: storeSettings.currencyAndTax?.tax,
+          minOrderAmount: storeSettings.checkout?.minOrderAmount,
+        }
       ),
-    [cart, appliedCoupon, couponRules, storeSettings.freeShippingThreshold]
+    [
+      cart,
+      appliedCoupon,
+      couponRules,
+      storeSettings.checkout?.freeShippingThreshold,
+      storeSettings.checkout?.minOrderAmount,
+      storeSettings.checkout?.shippingMethods,
+      storeSettings.currencyAndTax?.tax,
+      storeSettings.freeShippingThreshold,
+    ]
   );
 
   const applyCoupon = useCallback(
@@ -1800,9 +1845,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cart,
         appliedCoupon,
         couponRules,
-        storeSettings.freeShippingThreshold,
-        { city: form.city, deliverySlot: form.deliverySlot }
+        storeSettings.checkout?.freeShippingThreshold ?? storeSettings.freeShippingThreshold,
+        {
+          city: form.city,
+          deliverySlot: form.deliverySlot,
+          shippingCarrier: form.shippingCarrier,
+          shippingMethods: storeSettings.checkout?.shippingMethods,
+          taxConfig: storeSettings.currencyAndTax?.tax,
+          minOrderAmount: storeSettings.checkout?.minOrderAmount,
+        }
       );
+      if (!summary.meetsMinOrder && summary.minOrderAmount > 0) {
+        const minFmt = formatStorePrice(summary.minOrderAmount, storeSettings, numeralMode).formatted;
+        throw new Error(`حداقل مبلغ مجاز برای ثبت سفارش ${minFmt} است.`);
+      }
       if (!checkoutIdempotencyKeyRef.current) {
         checkoutIdempotencyKeyRef.current =
           typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -1815,11 +1871,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const mm = String(now.getMinutes()).padStart(2, '0');
       const cleanEmail = form.email?.trim() || undefined;
       const resolvedCarrier =
-        summary.deliverySlot === 'express'
-          ? 'tehran_courier'
-          : form.shippingCarrier === 'tipax'
-          ? 'tipax'
-          : 'pishtaz';
+        form.shippingCarrier ||
+        (summary.deliverySlot === 'express' ? 'tehran_courier' : 'pishtaz');
       const draftOrder: OrderRecord = {
         orderCode: code,
         shaparakRef: '',
@@ -1837,6 +1890,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         productDiscount: summary.productDiscount,
         couponDiscount: summary.couponDiscount,
         shippingCost: summary.shippingCost,
+        ...(summary.taxAmount > 0 ? { taxAmount: summary.taxAmount } : {}),
         totalAmount: summary.totalPayable,
         status: 'pending_payment',
         paymentStatus: 'unpaid',
@@ -1872,7 +1926,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast(`سفارش ${saved.orderCode} با موفقیت ثبت شد.`, 'success');
       return saved;
     },
-    [appliedCoupon, cart, clearCart, couponRules, refreshNotifications, refreshProducts, showToast, storeSettings.freeShippingThreshold, user]
+    [
+      appliedCoupon,
+      cart,
+      clearCart,
+      couponRules,
+      numeralMode,
+      refreshNotifications,
+      refreshProducts,
+      showToast,
+      storeSettings,
+      user,
+    ]
   );
 
   const processOrderPayment = useCallback(

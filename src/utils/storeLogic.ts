@@ -15,6 +15,9 @@ import type {
   PaymentStatus,
   Product,
   ShippingCarrier,
+  ShippingMethodConfig,
+  StoreSettings,
+  StoreTaxConfig,
 } from '../types/store';
 import { getActiveNumeralMode, type NumeralMode } from './uiPreferences';
 
@@ -25,6 +28,214 @@ export const TEHRAN_EXPRESS_SHIPPING_FEE = 150_000;
 export const NATIONAL_POST_SHIPPING_FEE = 95_000;
 export const STANDARD_SHIPPING_FEE = TEHRAN_EXPRESS_SHIPPING_FEE;
 export const DEFAULT_MONTHLY_INSTALLMENT_RATE = 2.2; // 2.2% monthly fee
+
+export const DEFAULT_STORE_SETTINGS_FALLBACK: StoreSettings = {
+  announcementText: 'ارسال رایگان برای خریدهای بالای ۱ میلیون تومان به سراسر ایران',
+  freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+  supportPhone: '۰۲۱-۸۸۸۸۹۹۹۹',
+  identity: {
+    storeName: 'فروشگاه موبایل امیر',
+    storeNameEn: 'Amir Mobile',
+    tagline: 'تخصصی‌ترین مرجع موبایل و لوازم جانبی اورجینال',
+    logoUrl: '/assets/aistudio/logo_9d83163d.png',
+    faviconUrl: '/assets/aistudio/logo_9d83163d.png',
+  },
+  contact: {
+    phone: '۰۲۱-۸۸۸۸۹۹۹۹',
+    secondaryPhone: '۰۹۱۲۳۴۵۶۷۸۹',
+    email: 'support@codenameamir.ir',
+    supportEmail: 'support@codenameamir.ir',
+    addressFa: 'تهران، خیابان ولیعصر، تقاطع طالقانی، مجتمع تجاری نور، طبقه همکف، پلاک ۱۲',
+    postalCode: '1593643111',
+    mapUrl: 'https://maps.google.com/?q=35.7022,51.4095',
+    socialLinks: {
+      instagram: 'https://instagram.com/amirmobile.ir',
+      telegram: 'https://t.me/amirmobile_ir',
+      whatsapp: 'https://wa.me/989123456789',
+      aparat: '',
+      youtube: '',
+      linkedin: '',
+      twitter: '',
+      website: 'https://amir-mobile-store.codenameamir.ir',
+    },
+  },
+  currencyAndTax: {
+    currencyCode: 'IRT',
+    currencyLabel: 'تومان',
+    priceDisplayUnit: 'toman',
+    priceDisplaySuffix: 'تومان',
+    defaultNumeralMode: 'fa',
+    tax: {
+      enabled: false,
+      ratePercent: 10,
+      labelFa: 'مالیات بر ارزش افزوده',
+      includedInPrices: true,
+    },
+  },
+  schedule: {
+    workingDaysFa: 'شنبه تا پنج‌شنبه (به‌جز تعطیلات رسمی)',
+    workingHoursFa: '۹:۳۰ تا ۲۰:۳۰',
+    supportHoursFa: 'شنبه تا پنج‌شنبه ۹ تا ۲۱ · جمعه ۱۱ تا ۱۷',
+    holidayNotice: 'سفارش‌های ثبت‌شده در روزهای تعطیل در اولین روز کاری پردازش و ارسال می‌شوند.',
+    holidays: [],
+  },
+  checkout: {
+    minOrderAmount: 0,
+    freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+    allowGuestCheckout: true,
+    paymentMethods: [
+      {
+        id: 'online_demo',
+        label: 'پرداخت آنلاین اینترنتی (نمایشی)',
+        description: 'ثبت سفارش و انتقال به شبیه‌ساز درگاه شاپرک (بدون تراکنش بانکی واقعی)',
+        badgeText: 'پیشنهادی',
+        isActive: true,
+        minAmount: null,
+        maxAmount: null,
+      },
+      {
+        id: 'snappay_demo',
+        label: 'اسنپ‌پی — ۴ قسط ماهانه (نمایشی)',
+        description: 'محاسبه ۴ قسط مساوی بدون سود برای خریدهای اقساطی نمایشی',
+        badgeText: '۴ قسط بدون کارمزد',
+        isActive: true,
+        minAmount: null,
+        maxAmount: null,
+      },
+      {
+        id: 'cod_demo',
+        label: 'پرداخت در محل هنگام تحویل (نمایشی)',
+        description: 'ثبت سفارش بدون پرداخت آنلاین و تسویه هنگام تحویل بسته به مامور ارسال',
+        badgeText: 'پرداخت درب منزل',
+        isActive: true,
+        minAmount: null,
+        maxAmount: null,
+      },
+    ],
+    shippingMethods: [
+      {
+        id: 'tehran_courier',
+        code: 'tehran_courier',
+        label: 'پیک موتوری فوری شهر تهران',
+        description: 'تحویل در بازه زمانی منتخب همان روز در محدوده شهر تهران',
+        deliverySlot: 'express',
+        baseCostToman: TEHRAN_EXPRESS_SHIPPING_FEE,
+        freeAboveToman: FREE_SHIPPING_THRESHOLD,
+        estimatedDays: 'همان روز کاری',
+        tehranOnly: true,
+        isActive: true,
+        sortOrder: 1,
+      },
+      {
+        id: 'tipax',
+        code: 'tipax',
+        label: 'ارسال سریع تیپاکس (سراسر کشور)',
+        description: 'ارسال بیمه‌شده ۱ تا ۳ روز کاری به سراسر کشور با رهگیری آنلاین',
+        deliverySlot: 'standard',
+        baseCostToman: NATIONAL_POST_SHIPPING_FEE,
+        freeAboveToman: FREE_SHIPPING_THRESHOLD,
+        estimatedDays: '۱ تا ۳ روز کاری',
+        tehranOnly: false,
+        isActive: true,
+        sortOrder: 2,
+      },
+      {
+        id: 'pishtaz',
+        code: 'pishtaz',
+        label: 'پست پیشتاز شرکت ملی پست',
+        description: 'ارسال سراسری با تعرفه مصوب پست جمهوری اسلامی ایران (۲ تا ۴ روز کاری)',
+        deliverySlot: 'standard',
+        baseCostToman: NATIONAL_POST_SHIPPING_FEE,
+        freeAboveToman: FREE_SHIPPING_THRESHOLD,
+        estimatedDays: '۲ تا ۴ روز کاری',
+        tehranOnly: false,
+        isActive: true,
+        sortOrder: 3,
+      },
+    ],
+  },
+  homepage: {
+    showHeroSlider: true,
+    heroAutoplaySeconds: 5,
+    showCategoryStrip: true,
+    showFeaturedDeals: true,
+    featuredDealsTitle: 'پیشنهادات طلایی امروز',
+    featuredDealsSubtitle: 'منتخب گوشی‌ها و گجت‌های پرفروش با تخفیف ویژه و ارسال فوری',
+    showSpecialDiscountBanner: true,
+    specialDiscountBannerBadge: 'جشنواره ویژه فروشگاه موبایل امیر',
+    specialDiscountBannerTitle: 'تخفیف‌های شگفت‌انگیز پرچمداران و لوازم جانبی',
+    specialDiscountBannerBody: 'فرصت محدود برای خرید با تضمین بهترین قیمت، رجیستری قانونی همتا و گارانتی ۱۸ ماهه شرکتی.',
+    showPopularProducts: true,
+    popularProductsTitle: 'محبوب‌ترین کالاهای فروشگاه',
+    showBrandsSection: true,
+    brandsTitle: 'برندهای رسمی و پرفروش',
+    showAnkerBanner: true,
+    showInstallmentsBanner: true,
+    showWhyUsSection: true,
+    showRecentlyViewed: true,
+    showBlogSection: true,
+    blogTitle: 'مجله تخصصی موبایل امیر',
+    showTestimonials: true,
+  },
+  banners: [],
+  menus: {
+    headerLinks: [
+      { id: 'nav-home', label: 'خانه', href: '/', isActive: true, sortOrder: 1 },
+      { id: 'nav-catalog', label: 'فروشگاه', href: '/catalog', isActive: true, sortOrder: 2 },
+      { id: 'nav-offers', label: 'پیشنهادات طلایی', href: '/catalog?category=offers', categoryId: 'offers', accent: true, isActive: true, sortOrder: 3 },
+      { id: 'nav-installments', label: 'خرید اقساطی', href: '/installments', isActive: true, sortOrder: 4 },
+      { id: 'nav-blog', label: 'مجله موبایل', href: '/blog', isActive: true, sortOrder: 5 },
+      { id: 'nav-compare', label: 'مقایسه کالاها', href: '/compare', isActive: true, sortOrder: 6 },
+      { id: 'nav-faq', label: 'سوالات متداول', href: '/faq', isActive: true, sortOrder: 7 },
+    ],
+  },
+  footer: {
+    aboutTitle: 'فروشگاه موبایل امیر',
+    aboutText:
+      'مرجع تخصصی خرید گوشی‌های پرچمدار و لوازم جانبی اورجینال با تضمین اصالت فیزیکی، کد رجیستری قانونی همتا و گارانتی شرکتی معتبر ۱۸ ماهه.',
+    copyrightText: '© ۱۴۰۵ فروشگاه اینترنتی موبایل امیر. تمامی حقوق محفوظ است.',
+    rightTagline: 'ارسال بیمه‌شده با تیپاکس، پست پیشتاز و پیک تهران',
+    showTrustPillars: true,
+    showNewsletter: true,
+    newsletterTitle: 'خبرنامه تخفیف‌ها و موجودی جدید',
+    newsletterDescription: 'شماره موبایل یا ایمیل خود را وارد کنید تا کد تخفیف و جدیدترین موجودی‌ها را دریافت نمایید.',
+    quickLinks: [
+      { id: 'fq-1', label: 'خرید گوشی پرچمدار', href: '/category/flagship-phones', isActive: true },
+      { id: 'fq-2', label: 'برندهای رسمی فروشگاه', href: '/brands', isActive: true },
+      { id: 'fq-3', label: 'تخفیف‌ها و پیشنهادات ویژه', href: '/category/offers', isActive: true },
+      { id: 'fq-4', label: 'محاسبه‌گر خرید اقساطی', href: '/installments', isActive: true },
+      { id: 'fq-5', label: 'مجله تخصصی و راهنمای خرید', href: '/blog', isActive: true },
+      { id: 'fq-6', label: 'مقایسه فنی گوشی‌ها', href: '/compare', isActive: true },
+    ],
+    customerServiceLinks: [
+      { id: 'fc-1', label: 'درباره ما و تعهد اصالت', href: '/about', isActive: true },
+      { id: 'fc-2', label: 'پشتیبانی و تماس با ما', href: '/contact', isActive: true },
+      { id: 'fc-3', label: 'پیگیری لحظه‌ای سفارش', href: '/tracking', isActive: true },
+      { id: 'fc-4', label: 'پرسش‌های متداول (FAQ)', href: '/faq', isActive: true },
+      { id: 'fc-5', label: 'شرایط گارانتی و بازگشت کالا', href: '/terms', isActive: true },
+      { id: 'fc-6', label: 'سیاست حفظ حریم خصوصی', href: '/privacy', isActive: true },
+    ],
+  },
+  maintenance: {
+    enabled: false,
+    title: 'فروشگاه موقتاً در حال بروزرسانی است',
+    message: 'هم‌اکنون در حال ارتقای زیرساخت و بروزرسانی موجودی انبار هستیم. لطفاً دقایقی دیگر مجدداً سر بزنید.',
+    expectedReturnLabel: 'به‌زودی بازمی‌گردیم',
+    allowAdminBypass: true,
+  },
+  messages: {
+    announcementText: 'ارسال رایگان برای خریدهای بالای ۱ میلیون تومان به سراسر ایران',
+    announcementLink: '/catalog',
+    announcementActive: true,
+    topSecurityBadgeText: 'رجیستری قانونی همتا · گارانتی معتبر ۱۸ ماهه',
+    cartNotice: '',
+    checkoutNotice: 'تمامی گوشی‌ها با کد رجیستری قانونی همتا و فاکتور رسمی ارسال می‌شوند.',
+    emptyCartMessage: 'سبد خرید شما در حال حاضر خالی است. از بخش محصولات، کالای دلخواه خود را انتخاب کنید.',
+    orderSuccessMessage: 'سفارش شما با موفقیت ثبت شد و کد رهگیری برایتان صادر گردید.',
+    holidayBannerMessage: '',
+    outOfStockMessage: 'این کالا هم‌اکنون در انبار ناموجود است؛ می‌توانید از گزینه «موجود شد خبرم کن» استفاده کنید.',
+  },
+};
 
 export function isTehranCity(city?: string): boolean {
   const clean = toEnglishDigits(String(city ?? '')).trim().toLowerCase();
@@ -50,25 +261,42 @@ export function resolveShippingOption(
   freeShippingThreshold: number,
   city?: string,
   deliverySlot?: 'express' | 'standard',
-  hasItems = true
+  hasItems = true,
+  shippingMethods?: ShippingMethodConfig[],
+  shippingCarrier?: ShippingCarrier
 ): {
   deliverySlot: 'express' | 'standard';
   shippingCost: number;
   freeShippingEligible: boolean;
 } {
   const resolvedSlot = resolveDeliverySlot(city, deliverySlot);
-  const freeShippingEligible = !hasItems || afterDiscounts >= freeShippingThreshold;
+  const activeMethod =
+    shippingMethods && shippingMethods.length > 0
+      ? shippingMethods.find((m) => m.isActive !== false && shippingCarrier && m.id === shippingCarrier) ||
+        shippingMethods.find((m) => m.isActive !== false && m.deliverySlot === resolvedSlot) ||
+        shippingMethods.find((m) => m.isActive !== false)
+      : undefined;
+
+  const effectiveThreshold =
+    activeMethod?.freeAboveToman !== undefined && activeMethod.freeAboveToman !== null
+      ? activeMethod.freeAboveToman
+      : freeShippingThreshold;
+
+  const freeShippingEligible = !hasItems || afterDiscounts >= effectiveThreshold;
   if (!hasItems || freeShippingEligible) {
     return {
-      deliverySlot: resolvedSlot,
+      deliverySlot: activeMethod?.deliverySlot ?? resolvedSlot,
       shippingCost: 0,
       freeShippingEligible: true,
     };
   }
-  const shippingCost =
-    resolvedSlot === 'express' ? TEHRAN_EXPRESS_SHIPPING_FEE : NATIONAL_POST_SHIPPING_FEE;
+  const shippingCost = activeMethod
+    ? Math.max(0, Math.round(activeMethod.baseCostToman))
+    : resolvedSlot === 'express'
+    ? TEHRAN_EXPRESS_SHIPPING_FEE
+    : NATIONAL_POST_SHIPPING_FEE;
   return {
-    deliverySlot: resolvedSlot,
+    deliverySlot: activeMethod?.deliverySlot ?? resolvedSlot,
     shippingCost,
     freeShippingEligible: false,
   };
@@ -119,6 +347,75 @@ export function formatToman(
   const sep = mode === 'en' ? ',' : '٬';
   const withCommas = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, sep);
   return formatDigits(withCommas, mode);
+}
+
+export function getStoreCurrencyLabel(settings?: StoreSettings): string {
+  const cfg = settings?.currencyAndTax;
+  if (!cfg) return 'تومان';
+  if (cfg.priceDisplaySuffix?.trim()) return cfg.priceDisplaySuffix.trim();
+  if (cfg.priceDisplayUnit === 'rial' || cfg.currencyCode === 'IRR') return 'ریال';
+  if (cfg.priceDisplayUnit === 'thousand_toman') return 'هزار تومان';
+  if (cfg.priceDisplayUnit === 'million_toman') return 'میلیون تومان';
+  return cfg.currencyLabel?.trim() || 'تومان';
+}
+
+export function formatStorePrice(
+  amountToman: number,
+  settings?: StoreSettings,
+  mode: NumeralMode = getActiveNumeralMode()
+): { value: string; unit: string; formatted: string } {
+  const cfg = settings?.currencyAndTax;
+  const safeToman = Math.max(0, Number(amountToman || 0));
+  const unitType =
+    cfg?.priceDisplayUnit || (cfg?.currencyCode === 'IRR' ? 'rial' : 'toman');
+  const suffix = getStoreCurrencyLabel(settings);
+
+  if (unitType === 'rial') {
+    const valStr = formatToman(safeToman * 10, mode);
+    return { value: valStr, unit: suffix, formatted: `${valStr} ${suffix}` };
+  }
+  if (unitType === 'thousand_toman') {
+    const val = Math.round(safeToman / 1000);
+    const valStr = formatToman(val, mode);
+    return { value: valStr, unit: suffix, formatted: `${valStr} ${suffix}` };
+  }
+  if (unitType === 'million_toman') {
+    const val = Math.round((safeToman / 1_000_000) * 100) / 100;
+    const rawStr = Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/\.?0+$/, '');
+    const sepStr = rawStr.replace('.', mode === 'en' ? '.' : '٫');
+    const valStr = formatDigits(sepStr, mode);
+    return { value: valStr, unit: suffix, formatted: `${valStr} ${suffix}` };
+  }
+
+  const valStr = formatToman(safeToman, mode);
+  return { value: valStr, unit: suffix, formatted: `${valStr} ${suffix}` };
+}
+
+export function sanitizeLinkUrl(raw?: string | null): string | null {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return null;
+  if (/^[\u0000-\u0020]*(javascript|data|vbscript):/i.test(trimmed)) return null;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return null;
+}
+
+export function isExternalHttpUrl(raw?: string | null): boolean {
+  const safe = sanitizeLinkUrl(raw);
+  return Boolean(safe && /^https?:\/\//i.test(safe));
+}
+
+export function sanitizeAssetUrl(raw?: string | null, fallback = ''): string {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return fallback;
+  if (/^[\u0000-\u0020]*(javascript|vbscript):/i.test(trimmed)) return fallback;
+  if (/^data:image\/(png|jpeg|jpg|webp|x-icon|vnd\.microsoft\.icon);base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^data:/i.test(trimmed)) return fallback;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return fallback;
 }
 
 export function getVariantPrice(product: Product, storageLabel?: string): {
@@ -1047,11 +1344,16 @@ export interface CartSummary {
   netSubtotal: number;
   productDiscount: number;
   couponDiscount: number;
+  taxAmount: number;
+  taxRatePercent: number;
+  taxIncludedInPrices: boolean;
   deliverySlot: 'express' | 'standard';
   shippingCost: number;
   freeShippingEligible: boolean;
   totalPayable: number;
   totalSavings: number;
+  minOrderAmount: number;
+  meetsMinOrder: boolean;
 }
 
 export function calculateCartSummary(
@@ -1059,7 +1361,14 @@ export function calculateCartSummary(
   couponCode: string | null,
   customRules: CouponRule[] = DEFAULT_COUPON_RULES,
   freeShippingThreshold: number = FREE_SHIPPING_THRESHOLD,
-  shippingOptions?: { city?: string; deliverySlot?: 'express' | 'standard' }
+  shippingOptions?: {
+    city?: string;
+    deliverySlot?: 'express' | 'standard';
+    shippingCarrier?: ShippingCarrier;
+    shippingMethods?: ShippingMethodConfig[];
+    taxConfig?: StoreTaxConfig;
+    minOrderAmount?: number;
+  }
 ): CartSummary {
   let itemCount = 0;
   let originalSubtotal = 0;
@@ -1086,9 +1395,26 @@ export function calculateCartSummary(
     freeShippingThreshold,
     cityForShipping,
     slotForShipping,
-    items.length > 0
+    items.length > 0,
+    shippingOptions?.shippingMethods,
+    shippingOptions?.shippingCarrier
   );
-  const totalPayable = afterDiscounts + shippingCost;
+
+  const taxCfg = shippingOptions?.taxConfig;
+  const taxRatePercent =
+    taxCfg?.enabled && Number.isFinite(Number(taxCfg.ratePercent))
+      ? Math.min(50, Math.max(0, Number(taxCfg.ratePercent)))
+      : 0;
+  const taxIncludedInPrices = taxCfg ? taxCfg.includedInPrices !== false : true;
+  const taxAmount =
+    items.length > 0 && taxCfg?.enabled && !taxIncludedInPrices && taxRatePercent > 0
+      ? Math.round((afterDiscounts * taxRatePercent) / 100)
+      : 0;
+
+  const minOrderAmount = Math.max(0, Math.round(Number(shippingOptions?.minOrderAmount || 0)));
+  const meetsMinOrder = items.length === 0 || minOrderAmount === 0 || netSubtotal >= minOrderAmount;
+
+  const totalPayable = afterDiscounts + shippingCost + taxAmount;
   const totalSavings = productDiscount + couponDiscount;
 
   return {
@@ -1097,11 +1423,16 @@ export function calculateCartSummary(
     netSubtotal,
     productDiscount,
     couponDiscount,
+    taxAmount,
+    taxRatePercent,
+    taxIncludedInPrices,
     deliverySlot,
     shippingCost,
     freeShippingEligible,
     totalPayable,
     totalSavings,
+    minOrderAmount,
+    meetsMinOrder,
   };
 }
 

@@ -25,11 +25,12 @@ import type { OrderLookupResult, OrderRecord } from '../types/store';
 import {
   formatDigits,
   formatPersianDate,
-  formatToman,
+  formatStorePrice,
   getOrderFlowStage,
   getPaymentMethodLabel,
   getPaymentStatusLabel,
   getShippingCarrierLabel,
+  getStoreCurrencyLabel,
 } from '../utils/storeLogic';
 
 interface OrderConfirmationPageProps {
@@ -39,6 +40,7 @@ interface OrderConfirmationPageProps {
 export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ orderCode }) => {
   const {
     numeralMode,
+    storeSettings,
     lookupOrder,
     verifyGuestOrder,
     processOrderPayment,
@@ -294,6 +296,17 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           {flow.summaryText}
         </p>
 
+        {!flow.isCancelled &&
+          !flow.isExpired &&
+          Boolean(storeSettings.messages?.orderSuccessMessage?.trim()) && (
+            <div
+              data-testid="order-success-custom-message"
+              className="max-w-2xl mx-auto px-4 py-2.5 rounded-xl bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-xs font-medium text-[#067647] dark:text-[#6CE9A6]"
+            >
+              {storeSettings.messages?.orderSuccessMessage}
+            </div>
+          )}
+
         {/* Order Code + Payment Ref */}
         <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
           <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-2">
@@ -506,7 +519,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                   </p>
                 </div>
                 <p className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums shrink-0">
-                  {formatToman(item.unitPrice * item.qty, numeralMode)} تومان
+                  {formatStorePrice(item.unitPrice * item.qty, storeSettings, numeralMode).formatted}
                 </p>
               </div>
             ))}
@@ -520,14 +533,15 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                   : 'جمع قیمت کالاها:'}
               </span>
               <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
-                {formatToman(order.subtotal + (order.productDiscount || 0), numeralMode)} تومان
+                {formatStorePrice(order.subtotal + (order.productDiscount || 0), storeSettings, numeralMode).formatted}
               </span>
             </div>
             {(order.productDiscount ?? 0) > 0 && (
               <div className="flex justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                 <span>تخفیف شگفت‌انگیز کالاها:</span>
                 <span data-testid="invoice-product-discount" className="tabular-nums">
-                  {formatToman(order.productDiscount || 0, numeralMode)}- تومان
+                  {formatStorePrice(order.productDiscount || 0, storeSettings, numeralMode).value}-{' '}
+                  {getStoreCurrencyLabel(storeSettings)}
                 </span>
               </div>
             )}
@@ -535,20 +549,31 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               <div className="flex justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                 <span>تخفیف کد ({order.couponCode || 'تخفیف'}):</span>
                 <span data-testid="invoice-coupon-discount" className="tabular-nums">
-                  {formatToman(order.couponDiscount, numeralMode)}- تومان
+                  {formatStorePrice(order.couponDiscount, storeSettings, numeralMode).value}-{' '}
+                  {getStoreCurrencyLabel(storeSettings)}
+                </span>
+              </div>
+            )}
+            {(order.taxAmount ?? 0) > 0 && (
+              <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
+                <span>{storeSettings.currencyAndTax?.tax?.labelFa || 'مالیات بر ارزش افزوده'}:</span>
+                <span data-testid="invoice-tax-amount" className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                  {formatStorePrice(order.taxAmount ?? 0, storeSettings, numeralMode).formatted}
                 </span>
               </div>
             )}
             <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
               <span>روش ارسال ({getShippingCarrierLabel(order.shippingCarrier, order.deliverySlot)}):</span>
               <span className="font-medium text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
-                {order.shippingCost === 0 ? 'رایگان' : `${formatToman(order.shippingCost, numeralMode)} تومان`}
+                {order.shippingCost === 0
+                  ? 'رایگان'
+                  : formatStorePrice(order.shippingCost, storeSettings, numeralMode).formatted}
               </span>
             </div>
             <div className="flex justify-between items-center pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E] text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               <span>مبلغ نهایی سفارش:</span>
               <span className="text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
-                {formatToman(order.totalAmount, numeralMode)} تومان
+                {formatStorePrice(order.totalAmount, storeSettings, numeralMode).formatted}
               </span>
             </div>
           </div>

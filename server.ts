@@ -60,10 +60,12 @@ import {
   normalizeUsernameServer,
   stripPrivateVariantFields,
   syncUpdatedDigikalaFiveProducts,
+  toPublicStoreSettingsServer,
   toSummaryOrderDTO,
   validateUsernameServer,
   type ProductQueryParams,
   type ProductVariantDTO,
+  type ShippingCarrierDTO,
 } from './server/storeData.ts';
 import {
   CART_SESSION_COOKIE_NAME,
@@ -2553,7 +2555,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         storage.getStoreSettings(),
       ]);
       const publicCoupons = coupons.map(({ allowedUserIds: _omit, ...rest }) => rest);
-      res.json({ coupons: publicCoupons, settings });
+      res.json({ coupons: publicCoupons, settings: toPublicStoreSettingsServer(settings) });
     } catch (err) {
       next(err);
     }
@@ -3426,6 +3428,66 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
             : Promise.resolve(false),
         ]);
 
+        if (
+          storeSettings.maintenance?.enabled &&
+          !(auth?.user.role === 'admin' && storeSettings.maintenance.allowAdminBypass !== false)
+        ) {
+          return {
+            ok: false as const,
+            statusCode: 503,
+            error:
+              storeSettings.maintenance.message ||
+              'فروشگاه موقتاً در حال بروزرسانی و نگهداری است. لطفاً ساعاتی دیگر مراجعه فرمایید.',
+          };
+        }
+
+        if (storeSettings.checkout?.allowGuestCheckout === false && !auth?.user) {
+          return {
+            ok: false as const,
+            statusCode: 401,
+            error: 'برای ثبت سفارش در حال حاضر باید وارد حساب کاربری خود شوید.',
+          };
+        }
+
+        const rawPaymentMethod = String(body.paymentMethod || '').trim();
+        const paymentMethod =
+          rawPaymentMethod === 'snappay_demo' ||
+          rawPaymentMethod === 'cod_demo' ||
+          rawPaymentMethod === 'online_demo'
+            ? rawPaymentMethod
+            : undefined;
+
+        const configuredPaymentMethods = storeSettings.checkout?.paymentMethods;
+        if (paymentMethod && Array.isArray(configuredPaymentMethods)) {
+          const pmCfg = configuredPaymentMethods.find((m) => m.id === paymentMethod);
+          if (pmCfg && pmCfg.isActive === false) {
+            return {
+              ok: false as const,
+              statusCode: 400,
+              error: `روش پرداخت «${pmCfg.label}» در حال حاضر غیرفعال است.`,
+            };
+          }
+        }
+
+        const rawCarrier = String(body.shippingCarrier || '').trim();
+        const deliverySlot = body.deliverySlot === 'standard' ? 'standard' : 'express';
+        const requestedCarrier: ShippingCarrierDTO | undefined =
+          rawCarrier === 'tehran_courier' || rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
+            ? rawCarrier
+            : undefined;
+
+        const configuredShippings = storeSettings.checkout?.shippingMethods;
+        if (requestedCarrier && Array.isArray(configuredShippings)) {
+          const shCfg = configuredShippings.find((s) => s.id === requestedCarrier);
+          if (shCfg && shCfg.isActive === false) {
+            return {
+              ok: false as const,
+              statusCode: 400,
+              error: `روش ارسال «${shCfg.label}» در حال حاضر غیرفعال است.`,
+            };
+          }
+        }
+
         // Enrich referenced products with live published variants when variantId/sku is supplied
         const referencedIds = new Set<string>(
           items
@@ -3467,9 +3529,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
               }
             : undefined,
           strictCouponValidation: Boolean(rawCouponCode),
-          freeShippingThreshold: storeSettings.freeShippingThreshold,
+          freeShippingThreshold:
+            storeSettings.checkout?.freeShippingThreshold ?? storeSettings.freeShippingThreshold,
+          minOrderAmount: storeSettings.checkout?.minOrderAmount,
+          taxConfig: storeSettings.currencyAndTax?.tax,
+          shippingMethods: configuredShippings,
+          shippingCarrier: requestedCarrier,
           city,
-          deliverySlot: body.deliverySlot === 'standard' ? 'standard' : 'express',
+          deliverySlot,
         });
 
         if (!totals.ok) {
@@ -3478,6 +3545,26 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
             statusCode: totals.statusCode,
             error: totals.error,
           };
+        }
+
+        if (paymentMethod && Array.isArray(configuredPaymentMethods)) {
+          const pmCfg = configuredPaymentMethods.find((m) => m.id === paymentMethod);
+          if (pmCfg) {
+            if (pmCfg.minAmount != null && totals.totalAmount < pmCfg.minAmount) {
+              return {
+                ok: false as const,
+                statusCode: 400,
+                error: `حداقل مبلغ مجاز برای روش پرداخت «${pmCfg.label}» برابر ${new Intl.NumberFormat('fa-IR').format(pmCfg.minAmount)} تومان است.`,
+              };
+            }
+            if (pmCfg.maxAmount != null && pmCfg.maxAmount > 0 && totals.totalAmount > pmCfg.maxAmount) {
+              return {
+                ok: false as const,
+                statusCode: 400,
+                error: `حداکثر مبلغ مجاز برای روش پرداخت «${pmCfg.label}» برابر ${new Intl.NumberFormat('fa-IR').format(pmCfg.maxAmount)} تومان است.`,
+              };
+            }
+          }
         }
 
         let orderCode = String(body.orderCode || '')
@@ -3494,22 +3581,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
         const recipientEmail = auth?.user.email || guestEmail || undefined;
 
-        const rawPaymentMethod = String(body.paymentMethod || '').trim();
-        const paymentMethod =
-          rawPaymentMethod === 'snappay_demo' ||
-          rawPaymentMethod === 'cod_demo' ||
-          rawPaymentMethod === 'online_demo'
-            ? rawPaymentMethod
-            : undefined;
-        const rawCarrier = String(body.shippingCarrier || '').trim();
-        const shippingCarrier =
-          totals.deliverySlot === 'express'
+        const resolvedCarrier =
+          totals.shippingCarrier ??
+          (totals.deliverySlot === 'express'
             ? rawCarrier === 'tehran_courier'
               ? 'tehran_courier'
               : undefined
             : rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
             ? rawCarrier
-            : undefined;
+            : undefined);
 
         const orderPayload: StoredOrderRecord = {
           orderCode,
@@ -3522,13 +3602,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           shippingAddress,
           postalCode,
           deliverySlot: totals.deliverySlot,
-          ...(shippingCarrier ? { shippingCarrier } : {}),
+          ...(resolvedCarrier ? { shippingCarrier: resolvedCarrier } : {}),
           ...(paymentMethod ? { paymentMethod } : {}),
           couponCode: totals.couponCode,
           subtotal: totals.subtotal,
           productDiscount: totals.productDiscount,
           couponDiscount: totals.couponDiscount,
           shippingCost: totals.shippingCost,
+          ...(totals.taxAmount > 0 ? { taxAmount: totals.taxAmount } : {}),
           totalAmount: totals.totalAmount,
           status: 'pending_payment',
           paymentStatus: 'unpaid',

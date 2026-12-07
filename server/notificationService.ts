@@ -25,6 +25,20 @@ function formatToman(amount: number): string {
   return new Intl.NumberFormat('fa-IR').format(Math.max(0, Math.round(amount)));
 }
 
+function renderSmsTemplate(
+  template: string | undefined,
+  fallback: string,
+  vars: Record<string, string>
+): string {
+  const base = (template || '').trim();
+  if (!base) return fallback;
+  let rendered = base;
+  for (const [key, value] of Object.entries(vars)) {
+    rendered = rendered.split(`{${key}}`).join(value);
+  }
+  return rendered;
+}
+
 const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending_payment: 'در انتظار پرداخت',
   paid: 'پرداخت‌شده',
@@ -106,8 +120,14 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
       ? input.channels
       : ['in_site', 'email', 'sms', 'push'];
 
+    const storeSettings = await storage.getStoreSettings().catch(() => null);
+    const adminNotifs = storeSettings?.notifications;
+    const storeName = storeSettings?.identity?.storeName || 'فروشگاه موبایل امیر';
+
     const isChannelEnabled = (ch: NotificationChannel): boolean => {
       if (!requested.includes(ch)) return false;
+      if (ch === 'email' && adminNotifs?.email?.enabled === false) return false;
+      if (ch === 'sms' && adminNotifs?.sms?.enabled === false) return false;
       if (!userId) return true;
       if (ch === 'in_site') return prefs.channels.inSite !== false;
       if (ch === 'email') return prefs.channels.email !== false;
@@ -192,12 +212,19 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         input.emailContent ||
         buildGeneralNotificationEmailContent({
           recipientName,
-          subject: `${input.title} — فروشگاه موبایل امیر`,
+          subject: `${input.title} — ${storeName}`,
           heading: input.title,
           body: input.message,
           ctaLabel: input.link ? 'مشاهده جزئیات' : undefined,
           ctaUrl: buildFullLink(input.link),
         });
+      const footerSig = (adminNotifs?.email?.footerSignature || '').trim();
+      const htmlWithSignature = footerSig
+        ? `${emailPayload.html}<div style="margin-top:12px;text-align:center;color:#64748b;font-size:11px;">${footerSig
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')}</div>`
+        : emailPayload.html;
       const idemp =
         input.idempotencySeed ||
         `notif-${input.type}-${userId || email}-${crypto.randomUUID()}`;
@@ -205,9 +232,11 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
       const emailRes = await sendEmail({
         to: email,
         subject: emailPayload.subject,
-        html: emailPayload.html,
+        html: htmlWithSignature,
         idempotencyKey: idemp,
         tags: [{ name: 'category', value: input.emailTag || String(input.type) }],
+        ...(adminNotifs?.email?.replyToEmail ? { replyTo: adminNotifs.email.replyToEmail } : {}),
+        ...(adminNotifs?.email?.senderName ? { fromName: adminNotifs.email.senderName } : {}),
       }).catch((err) => ({
         sent: false,
         provider: 'resend' as const,
@@ -244,7 +273,7 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
     if (phone && isChannelEnabled('sms')) {
       const smsText =
         input.smsMessage ||
-        `فروشگاه موبایل امیر\n${input.title}\n${input.message}`;
+        `${storeName}\n${input.title}\n${input.message}`;
       const smsRes = await sendSms({
         to: phone,
         message: smsText,
@@ -284,6 +313,8 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
 
     // 1. Order Placed
     async notifyOrderPlaced(order: StoredOrderRecord, explicitEmail?: string) {
+      const storeSettings = await storage.getStoreSettings().catch(() => null);
+      const storeName = storeSettings?.identity?.storeName || 'فروشگاه موبایل امیر';
       const totalFormatted = formatToman(order.totalAmount);
       const email = explicitEmail || order.customerEmail || null;
       const emailContent = buildOrderReceiptEmailContent({
@@ -292,6 +323,20 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         totalFormatted,
         itemsCount: order.items.length,
       });
+      const channels: NotificationChannel[] = ['in_site', 'push'];
+      if (storeSettings?.notifications?.email?.sendOnOrderPlaced !== false) channels.push('email');
+      if (storeSettings?.notifications?.sms?.sendOnOrderPlaced !== false) channels.push('sms');
+
+      const smsText = renderSmsTemplate(
+        storeSettings?.notifications?.sms?.orderPlacedTemplate,
+        `${storeName}: سفارش ${order.orderCode} به مبلغ ${totalFormatted} تومان ثبت شد. کد تحویل: ${order.deliveryPin}`,
+        {
+          storeName,
+          orderCode: order.orderCode,
+          total: totalFormatted,
+          pin: order.deliveryPin,
+        }
+      );
 
       return notifyRecipient({
         userId: order.userId,
@@ -302,7 +347,8 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         category: 'ordersAndPayments',
         title: `ثبت سفارش ${order.orderCode}`,
         message: `سفارش شما شامل ${new Intl.NumberFormat('fa-IR').format(order.items.length)} کالا به مبلغ ${totalFormatted} تومان با موفقیت ثبت شد و آماده پرداخت است.`,
-        smsMessage: `فروشگاه موبایل امیر: سفارش ${order.orderCode} به مبلغ ${totalFormatted} تومان ثبت شد. کد تحویل: ${order.deliveryPin}`,
+        smsMessage: smsText,
+        channels,
         link: `/track?code=${encodeURIComponent(order.orderCode)}`,
         emailContent,
         emailTag: 'order_receipt',
@@ -327,9 +373,15 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         ? `پرداخت مبلغ ${totalFormatted} تومان با کد پیگیری ${order.shaparakRef || 'شاپرک'} تایید شد و سفارش در صف پردازش قرار گرفت.`
         : `تراکنش پرداخت سفارش ${order.orderCode} به مبلغ ${totalFormatted} تومان ناموفق بود${reason ? ` (${reason})` : ''}. می‌توانید مجدداً پرداخت را تکرار کنید.`;
 
+      const storeSettings = await storage.getStoreSettings().catch(() => null);
+      const storeName = storeSettings?.identity?.storeName || 'فروشگاه موبایل امیر';
+      const channels: NotificationChannel[] = ['in_site', 'push'];
+      if (storeSettings?.notifications?.email?.sendOnPaymentResult !== false) channels.push('email');
+      if (storeSettings?.notifications?.sms?.sendOnPaymentResult !== false) channels.push('sms');
+
       const emailContent = buildGeneralNotificationEmailContent({
         recipientName: order.customerName,
-        subject: `${title} — فروشگاه موبایل امیر`,
+        subject: `${title} — ${storeName}`,
         heading: isSuccess ? 'تراکنش پرداخت با موفقیت انجام شد' : 'تراکنش پرداخت ناموفق بود',
         body: message,
         highlightLabel: isSuccess ? 'کد رهگیری پرداخت' : 'مبلغ قابل پرداخت',
@@ -348,9 +400,10 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         category: 'ordersAndPayments',
         title,
         message,
+        channels,
         smsMessage: isSuccess
-          ? `موبایل امیر: پرداخت سفارش ${order.orderCode} (${totalFormatted} تومان) تایید شد. کد رهگیری: ${order.shaparakRef}`
-          : `موبایل امیر: پرداخت سفارش ${order.orderCode} ناموفق بود. برای پرداخت مجدد به پیگیری سفارش مراجعه کنید.`,
+          ? `${storeName}: پرداخت سفارش ${order.orderCode} (${totalFormatted} تومان) تایید شد. کد رهگیری: ${order.shaparakRef}`
+          : `${storeName}: پرداخت سفارش ${order.orderCode} ناموفق بود. برای پرداخت مجدد به پیگیری سفارش مراجعه کنید.`,
         link: `/track?code=${encodeURIComponent(order.orderCode)}`,
         emailContent,
         emailTag: isSuccess ? 'payment_success' : 'payment_failed',
@@ -401,17 +454,35 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         message = `${message} یادداشت: ${adminNote}`;
       }
 
+      const storeSettings = await storage.getStoreSettings().catch(() => null);
+      const storeName = storeSettings?.identity?.storeName || 'فروشگاه موبایل امیر';
+      const channels: NotificationChannel[] = ['in_site', 'push'];
+      if (storeSettings?.notifications?.email?.sendOnStatusChanged !== false) channels.push('email');
+      if (storeSettings?.notifications?.sms?.sendOnStatusChanged !== false) channels.push('sms');
+      const statusLabel = ORDER_STATUS_LABELS[nextStatus] || nextStatus;
+
       const emailContent = buildGeneralNotificationEmailContent({
         recipientName: order.customerName,
-        subject: `${title} — فروشگاه موبایل امیر`,
+        subject: `${title} — ${storeName}`,
         heading: title,
         body: message,
         highlightLabel: 'وضعیت فعلی سفارش',
-        highlightValue: ORDER_STATUS_LABELS[nextStatus] || nextStatus,
+        highlightValue: statusLabel,
         ctaLabel: 'مشاهده وضعیت سفارش',
         ctaUrl: buildFullLink(`/track?code=${encodeURIComponent(order.orderCode)}`),
         tone,
       });
+
+      const smsText = renderSmsTemplate(
+        storeSettings?.notifications?.sms?.statusChangedTemplate,
+        `${storeName}: ${title}. وضعیت جدید: ${statusLabel}`,
+        {
+          storeName,
+          orderCode: order.orderCode,
+          status: statusLabel,
+          pin: order.deliveryPin,
+        }
+      );
 
       return notifyRecipient({
         userId: order.userId,
@@ -422,7 +493,8 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         category: 'ordersAndPayments',
         title,
         message,
-        smsMessage: `موبایل امیر: ${title}. وضعیت جدید: ${ORDER_STATUS_LABELS[nextStatus] || nextStatus}`,
+        channels,
+        smsMessage: smsText,
         link: `/track?code=${encodeURIComponent(order.orderCode)}`,
         emailContent,
         emailTag: type,
@@ -459,6 +531,12 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         siteUrl,
       });
 
+      const storeSettings = await storage.getStoreSettings().catch(() => null);
+      const backInStockChannels: NotificationChannel[] =
+        storeSettings?.notifications?.sms?.sendOnBackInStock === false
+          ? ['in_site', 'email', 'push']
+          : ['in_site', 'email', 'sms', 'push'];
+
       for (const alert of pendingAlerts) {
         const dedupKey = alert.userId || alert.email.trim().toLowerCase();
         if (!dedupKey || seenRecipients.has(dedupKey)) continue;
@@ -472,6 +550,7 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
           title: `موجود شدن «${product.nameFa}»`,
           message: `کالای «${product.nameFa}» با قیمت روز ${priceFormatted} تومان در انبار شارژ شد و اکنون قابل سفارش است.`,
           smsMessage: `موبایل امیر: کالای «${product.nameFa}» دوباره موجود شد (${priceFormatted} تومان).`,
+          channels: backInStockChannels,
           link: `/product/${product.slug}`,
           emailContent,
           emailTag: 'back_in_stock',

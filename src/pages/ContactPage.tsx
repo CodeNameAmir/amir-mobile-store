@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
+  CalendarX2,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Headphones,
   Mail,
   MapPin,
@@ -18,16 +20,47 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
-import { formatDigits, validateContactForm } from '../utils/storeLogic';
+import { formatDigits, sanitizeLinkUrl, validateContactForm } from '../utils/storeLogic';
+
+const SOCIAL_LABELS: Record<string, string> = {
+  instagram: 'اینستاگرام',
+  telegram: 'تلگرام',
+  whatsapp: 'واتساپ',
+  aparat: 'آپارات',
+  youtube: 'یوتیوب',
+  linkedin: 'لینکدین',
+  twitter: 'ایکس / توییتر',
+  website: 'وب‌سایت',
+};
 
 export const ContactPage: React.FC = () => {
-  const { buildHref, handleLinkClick, showToast, numeralMode } = useStore();
+  const { buildHref, handleLinkClick, showToast, numeralMode, storeSettings } = useStore();
+  const storeName = storeSettings.identity?.storeName || 'فروشگاه موبایل امیر';
+  const contactPhone = storeSettings.contact?.phone || storeSettings.supportPhone || '۰۲۱-۸۸۸۸۹۹۹۹';
+  const secondaryPhone = storeSettings.contact?.secondaryPhone || '';
+  const contactEmail =
+    storeSettings.contact?.supportEmail || storeSettings.contact?.email || 'support@codenameamir.ir';
+  const addressFa =
+    storeSettings.contact?.addressFa ||
+    'تهران، خیابان ولیعصر، تقاطع طالقانی، مجتمع تجاری نور، طبقه همکف، پلاک ۱۲';
+  const postalCode = storeSettings.contact?.postalCode || '';
+  const safeMapUrl = sanitizeLinkUrl(storeSettings.contact?.mapUrl);
+  const activeSocials = Object.entries(storeSettings.contact?.socialLinks || {})
+    .map(([key, val]) => ({ key, label: SOCIAL_LABELS[key] || key, href: sanitizeLinkUrl(val) }))
+    .filter((entry): entry is { key: string; label: string; href: string } => Boolean(entry.href));
+
+  const workingDaysFa = storeSettings.schedule?.workingDaysFa || 'شنبه تا پنج‌شنبه (به‌جز تعطیلات رسمی)';
+  const workingHoursFa = storeSettings.schedule?.workingHoursFa || '۹:۳۰ تا ۲۰:۳۰';
+  const supportHoursFa = storeSettings.schedule?.supportHoursFa || 'شنبه تا پنج‌شنبه ۹ تا ۲۱';
+  const holidayNotice = storeSettings.schedule?.holidayNotice || '';
+  const activeHolidays = (storeSettings.schedule?.holidays || []).filter((h) => h.isActive !== false);
+
   useEffect(() => {
     upsertJsonLdScript(
       'contact-breadcrumb-jsonld',
       buildBreadcrumbJsonLd(
         [
-          { name: 'فروشگاه موبایل امیر', url: '/' },
+          { name: storeName, url: '/' },
           { name: 'تماس با ما', url: '/contact' },
         ],
         SITE_ORIGIN
@@ -36,7 +69,7 @@ export const ContactPage: React.FC = () => {
     return () => {
       removeJsonLdScript('contact-breadcrumb-jsonld');
     };
-  }, []);
+  }, [storeName]);
   const [form, setForm] = useState<ContactFormData>({
     fullName: '',
     phone: '',
@@ -83,7 +116,7 @@ export const ContactPage: React.FC = () => {
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6 sm:py-8 space-y-8">
       <Breadcrumb
         items={[
-          { label: 'فروشگاه موبایل امیر', href: '/' },
+          { label: storeName, href: '/' },
           { label: 'تماس و پشتیبانی' },
         ]}
       />
@@ -244,45 +277,140 @@ export const ContactPage: React.FC = () => {
             <div className="space-y-3 text-xs">
               <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center gap-3">
                 <PhoneCall className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
-                <div>
+                <div className="min-w-0">
                   <p className="text-[#4A5464] dark:text-[#B4BECC]">خط ویژه پشتیبانی و مشاوره</p>
-                  <p dir="ltr" className="font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums mt-0.5 text-right">
-                    {formatDigits('021-88889999', numeralMode)}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-3 mt-0.5">
+                    <a
+                      href={`tel:${contactPhone.replace(/[^0-9+]/g, '')}`}
+                      dir="ltr"
+                      className="font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] tabular-nums text-right"
+                    >
+                      {formatDigits(contactPhone, numeralMode)}
+                    </a>
+                    {secondaryPhone && (
+                      <a
+                        href={`tel:${secondaryPhone.replace(/[^0-9+]/g, '')}`}
+                        dir="ltr"
+                        className="font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] tabular-nums"
+                      >
+                        {formatDigits(secondaryPhone, numeralMode)}
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center gap-3">
                 <Mail className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
-                <div>
+                <div className="min-w-0">
                   <p className="text-[#4A5464] dark:text-[#B4BECC]">پست الکترونیک</p>
-                  <p dir="ltr" className="font-semibold font-mono text-[#11161E] dark:text-[#F0F4F8] mt-0.5">
-                    info@amirmobile.ir
-                  </p>
+                  <a
+                    href={`mailto:${contactEmail}`}
+                    dir="ltr"
+                    className="font-semibold font-mono text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] mt-0.5 inline-block break-all"
+                  >
+                    {contactEmail}
+                  </a>
                 </div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center gap-3">
-                <Clock className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
-                <div>
-                  <p className="text-[#4A5464] dark:text-[#B4BECC]">ساعات پاسخگویی</p>
-                  <p className="font-semibold text-[#11161E] dark:text-[#F0F4F8] mt-0.5 tabular-nums">
-                    {formatDigits('شنبه تا پنجشنبه · 9:00 الی 21:00', numeralMode)}
+              <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-start gap-3">
+                <Clock className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <div className="space-y-1">
+                  <p className="text-[#4A5464] dark:text-[#B4BECC]">روزها و ساعات کاری</p>
+                  <p className="font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                    {formatDigits(`${workingDaysFa} · ${workingHoursFa}`, numeralMode)}
                   </p>
+                  {supportHoursFa && (
+                    <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] tabular-nums">
+                      پاسخگویی پشتیبانی: {formatDigits(supportHoursFa, numeralMode)}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-start gap-3">
                 <MapPin className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5] shrink-0 mt-0.5" strokeWidth={1.5} />
-                <div>
+                <div className="space-y-1.5">
                   <p className="text-[#4A5464] dark:text-[#B4BECC]">دفتر مرکزی و مرکز تحویل حضوری</p>
-                  <p className="font-medium text-[#11161E] dark:text-[#F0F4F8] mt-0.5 leading-6">
-                    {formatDigits(
-                      'تهران، خیابان میرداماد، مجتمع کامپیوتر پایتخت، طبقه همکف، واحد 104',
-                      numeralMode
-                    )}
+                  <p className="font-medium text-[#11161E] dark:text-[#F0F4F8] leading-6">
+                    {formatDigits(addressFa, numeralMode)}
                   </p>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                    {postalCode && (
+                      <span className="text-[#576071] dark:text-[#8E99AA] tabular-nums">
+                        کد پستی: <span dir="ltr" className="font-mono">{formatDigits(postalCode, numeralMode)}</span>
+                      </span>
+                    )}
+                    {safeMapUrl && (
+                      <a
+                        href={safeMapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                      >
+                        <span>مشاهده روی نقشه</span>
+                        <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
+
+            {activeSocials.length > 0 && (
+              <div className="pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E] space-y-2.5">
+                <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                  شبکه‌های اجتماعی رسمی
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {activeSocials.map((soc) => (
+                    <a
+                      key={soc.key}
+                      href={soc.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <span>{soc.label}</span>
+                      <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
+
+          {(holidayNotice || activeHolidays.length > 0) && (
+            <div
+              data-testid="contact-holidays-card"
+              className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-3"
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                <CalendarX2 className="w-4 h-4 text-[#A84500] dark:text-[#FBBF24]" strokeWidth={1.5} />
+                <span>روزهای تعطیل و وضعیت ارسال</span>
+              </div>
+              {holidayNotice && (
+                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
+                  {holidayNotice}
+                </p>
+              )}
+              {activeHolidays.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {activeHolidays.map((holiday) => (
+                    <div
+                      key={holiday.id}
+                      className="px-3 py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="font-medium text-[#11161E] dark:text-[#F0F4F8]">
+                        {holiday.title}
+                      </span>
+                      <span dir="ltr" className="text-[11px] font-mono text-[#576071] dark:text-[#8E99AA] tabular-nums">
+                        {formatDigits(holiday.dateJalali, numeralMode)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="bg-[#F1F3F6] dark:bg-[#10151E] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">

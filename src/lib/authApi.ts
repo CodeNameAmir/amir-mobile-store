@@ -32,6 +32,7 @@ import type {
   SeoSettings,
   StockAlertItem,
   StockMovementItem,
+  StoreBanner,
   StoreSettings,
   SupportTicket,
   UserAddress,
@@ -1502,6 +1503,69 @@ export const adminApi = {
     return requestJson('/api/admin/seo/generate', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  async getGeneralSettings(): Promise<{
+    settings: StoreSettings;
+    providerStatus: {
+      email: ResendServiceStatus;
+      sms: { smsConfigured: boolean; provider: string; sender: string | null };
+    };
+  }> {
+    return requestJson('/api/admin/settings');
+  },
+
+  async saveGeneralSettings(patch: Partial<StoreSettings>): Promise<{
+    settings: StoreSettings;
+    providerStatus: {
+      email: ResendServiceStatus;
+      sms: { smsConfigured: boolean; provider: string; sender: string | null };
+    };
+  }> {
+    return requestJson('/api/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  async resetGeneralSettings(): Promise<{
+    settings: StoreSettings;
+    providerStatus: {
+      email: ResendServiceStatus;
+      sms: { smsConfigured: boolean; provider: string; sender: string | null };
+    };
+  }> {
+    return requestJson('/api/admin/settings/reset', {
+      method: 'POST',
+    });
+  },
+
+  async getBanners(): Promise<StoreBanner[]> {
+    const res = await requestJson<{ banners: StoreBanner[] }>('/api/admin/banners');
+    return Array.isArray(res.banners) ? res.banners : [];
+  },
+
+  async createBanner(payload: Partial<StoreBanner>): Promise<{ banner: StoreBanner; banners: StoreBanner[] }> {
+    return requestJson('/api/admin/banners', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateBanner(
+    id: string,
+    payload: Partial<StoreBanner>
+  ): Promise<{ banner: StoreBanner; banners: StoreBanner[] }> {
+    return requestJson(`/api/admin/banners/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deleteBanner(id: string): Promise<{ ok: boolean; id: string; banners: StoreBanner[] }> {
+    return requestJson(`/api/admin/banners/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     });
   },
 };

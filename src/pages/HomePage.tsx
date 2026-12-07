@@ -3,8 +3,10 @@ import {
   ArrowLeft,
   Award,
   BatteryCharging,
+  CalendarX2,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Gamepad2,
   Headphones,
   Percent,
@@ -32,7 +34,7 @@ import {
   TECH_ARTICLES,
 } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
-import type { BlogPostItem, BrandId, CategoryId } from '../types/store';
+import type { BlogPostItem, BrandId, CategoryId, StoreBannerItem } from '../types/store';
 import { resolveHomeSlidesForStorefront } from '../utils/homeSlider';
 import { optimizeImageUrl } from '../utils/imageOptimize';
 import { getBrandSlug } from '../utils/seo';
@@ -41,6 +43,9 @@ import {
   filterAndSortProducts,
   formatDigits,
   formatPersianDate,
+  isExternalHttpUrl,
+  sanitizeAssetUrl,
+  sanitizeLinkUrl,
 } from '../utils/storeLogic';
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
@@ -53,6 +58,84 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   gaming: <Gamepad2 className="w-5 h-5" strokeWidth={1.5} />,
 };
 
+interface HomeBannerStripProps {
+  banners: StoreBannerItem[];
+  placement: StoreBannerItem['placement'];
+  buildHref: (to: string) => string;
+  handleLinkClick: (e: React.MouseEvent<HTMLAnchorElement>, to: string) => void;
+}
+
+const HomeBannerStrip: React.FC<HomeBannerStripProps> = ({
+  banners,
+  placement,
+  buildHref,
+  handleLinkClick,
+}) => {
+  if (banners.length === 0) return null;
+  return (
+    <section
+      data-testid={`home-banners-${placement}`}
+      className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8"
+    >
+      <div className={`grid gap-3 sm:gap-4 ${banners.length > 1 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'}`}>
+        {banners.map((banner) => {
+          const safeImg = sanitizeAssetUrl(banner.imageUrl);
+          const safeLink = sanitizeLinkUrl(banner.linkUrl);
+          const isExt = safeLink ? isExternalHttpUrl(safeLink) : false;
+          return (
+            <div
+              key={banner.id}
+              className="rounded-2xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-5 flex items-center justify-between gap-4 overflow-hidden"
+            >
+              <div className="space-y-1.5 min-w-0 flex-1">
+                {banner.badgeText && (
+                  <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium">
+                    {banner.badgeText}
+                  </span>
+                )}
+                <h2 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] line-clamp-1">
+                  {banner.title}
+                </h2>
+                {banner.subtitle && (
+                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] line-clamp-2 leading-6">
+                    {banner.subtitle}
+                  </p>
+                )}
+                {safeLink && (
+                  <a
+                    href={isExt ? safeLink : buildHref(safeLink)}
+                    target={isExt ? '_blank' : undefined}
+                    rel={isExt ? 'noopener noreferrer' : undefined}
+                    onClick={isExt ? undefined : (e) => handleLinkClick(e, safeLink)}
+                    className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                  >
+                    <span>{banner.ctaLabel || 'مشاهده'}</span>
+                    {isExt ? (
+                      <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    ) : (
+                      <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    )}
+                  </a>
+                )}
+              </div>
+              {safeImg && (
+                <div className="w-24 h-20 sm:w-32 sm:h-24 rounded-xl overflow-hidden bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
+                  <SmartImage
+                    src={safeImg}
+                    alt={banner.title}
+                    optimizeWidth={320}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
 export const HomePage: React.FC = () => {
   const {
     products,
@@ -60,6 +143,7 @@ export const HomePage: React.FC = () => {
     categories,
     brands,
     homeSlides,
+    storeSettings,
     buildHref,
     handleLinkClick,
     navigateToCatalog,
@@ -71,6 +155,20 @@ export const HomePage: React.FC = () => {
   const [sliderPaused, setSliderPaused] = useState(false);
   const [blogPosts, setBlogPosts] = useState<BlogPostItem[]>([]);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const hp = storeSettings.homepage;
+  const heroAutoplayMs = Math.max(2, Number(hp?.heroAutoplaySeconds ?? 6)) * 1000;
+  const holidayBannerMessage = storeSettings.messages?.holidayBannerMessage?.trim() || '';
+
+  const { topBarBanners, homeMiddleBanners, homeBottomBanners } = useMemo(() => {
+    const active = (storeSettings.banners || [])
+      .filter((b) => b.isActive !== false)
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    return {
+      topBarBanners: active.filter((b) => b.placement === 'top_bar'),
+      homeMiddleBanners: active.filter((b) => b.placement === 'home_middle'),
+      homeBottomBanners: active.filter((b) => b.placement === 'home_bottom'),
+    };
+  }, [storeSettings.banners]);
 
   useEffect(() => {
     let active = true;
@@ -113,9 +211,9 @@ export const HomePage: React.FC = () => {
     const timer = window.setInterval(() => {
       setHasInteractedWithSlider(true);
       setActiveSlide((prev) => (prev + 1) % promoSlides.length);
-    }, 6000);
+    }, heroAutoplayMs);
     return () => window.clearInterval(timer);
-  }, [promoSlides.length, sliderPaused]);
+  }, [promoSlides.length, sliderPaused, heroAutoplayMs]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || promoSlides.length <= 1) return;
@@ -237,8 +335,31 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="space-y-5 sm:space-y-10 md:space-y-14 pb-4">
+      {holidayBannerMessage && (
+        <div
+          data-testid="home-holiday-notice"
+          className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-3"
+        >
+          <div className="rounded-xl bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] px-4 py-2.5 text-xs font-medium text-[#A84500] dark:text-[#FBBF24] flex items-center gap-2">
+            <CalendarX2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            <span>{holidayBannerMessage}</span>
+          </div>
+        </div>
+      )}
+
+      {topBarBanners.length > 0 && (
+        <div className="pt-2.5 sm:pt-4">
+          <HomeBannerStrip
+            banners={topBarBanners}
+            placement="top_bar"
+            buildHref={buildHref}
+            handleLinkClick={handleLinkClick}
+          />
+        </div>
+      )}
+
       {/* Promotional Banner Slider (Compact Single-Row on Mobile, Full Hero on Desktop) */}
-      {currentSlide && (
+      {hp?.showHeroSlider !== false && currentSlide && (
         <section
           aria-roledescription="carousel"
           aria-label="پیشنهادهای ویژه فروشگاه"
@@ -440,6 +561,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* Digikala-Style Quick Category & Shortcut Icon Strip (Mobile Only) */}
+      {hp?.showCategoryStrip !== false && (
       <section aria-label="دسترسی سریع دسته‌بندی‌ها" className="md:hidden px-3">
         <div className="flex items-start gap-3 overflow-x-auto no-scrollbar py-1">
           <a
@@ -508,8 +630,10 @@ export const HomePage: React.FC = () => {
           </a>
         </div>
       </section>
+      )}
 
       {/* Amazing Deals Shelf */}
+      {hp?.showFeaturedDeals !== false && (
       <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div
           data-testid="home-amazing-deals-shelf"
@@ -522,10 +646,10 @@ export const HomePage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <h2 className="text-[15px] sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">
-                  پیشنهاد شگفت‌انگیز
+                  {hp?.featuredDealsTitle || 'پیشنهاد شگفت‌انگیز'}
                 </h2>
                 <p className="hidden md:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-0.5">
-                  تخفیف‌های محدود روی گوشی‌های پرچمدار و تجهیزات جانبی اورجینال
+                  {hp?.featuredDealsSubtitle || 'تخفیف‌های محدود روی گوشی‌های پرچمدار و تجهیزات جانبی اورجینال'}
                 </p>
               </div>
             </div>
@@ -568,8 +692,10 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* Dedicated Special Discounts Strip (Compact on Mobile) */}
+      {hp?.showSpecialDiscountBanner !== false && (
       <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div
           data-testid="special-discounts-banner"
@@ -578,13 +704,15 @@ export const HomePage: React.FC = () => {
           <div className="space-y-1.5 md:space-y-2 max-w-2xl min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 md:px-2.5 md:py-1 rounded-md bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-[11px] md:text-xs font-medium">
               <Tag className="w-3 h-3 md:w-3.5 md:h-3.5" strokeWidth={1.5} />
-              <span>تخفیف‌های فصلی فروشگاه امیر</span>
+              <span>{hp?.specialDiscountBannerBadge || 'تخفیف‌های فصلی فروشگاه امیر'}</span>
             </div>
             <h2 className="text-sm sm:text-lg md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
-              تا {formatDigits('۱۵', numeralMode)}٪ تخفیف نقدی روی پرچمداران و تجهیزات جانبی منتخب
+              {hp?.specialDiscountBannerTitle ||
+                `تا ${formatDigits('۱۵', numeralMode)}٪ تخفیف نقدی روی پرچمداران و تجهیزات جانبی منتخب`}
             </h2>
             <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6">
-              تمامی محصولات دارای برچسب پیشنهاد شگفت‌انگیز با ارسال رایگان بالای سقف سفارش، گارانتی ۱۸ ماهه و تضمین اصالت عرضه می‌شوند.
+              {hp?.specialDiscountBannerBody ||
+                'تمامی محصولات دارای برچسب پیشنهاد شگفت‌انگیز با ارسال رایگان بالای سقف سفارش، گارانتی ۱۸ ماهه و تضمین اصالت عرضه می‌شوند.'}
             </p>
           </div>
           <div className="flex items-center shrink-0 self-center">
@@ -605,8 +733,17 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
+
+      <HomeBannerStrip
+        banners={homeMiddleBanners}
+        placement="home_middle"
+        buildHref={buildHref}
+        handleLinkClick={handleLinkClick}
+      />
 
       {/* Dynamic Category Grid (Desktop & Tablet — mobile uses compact icon strip above) */}
+      {hp?.showCategoryStrip !== false && (
       <section className="hidden md:block max-w-[1440px] mx-auto px-4 lg:px-8 space-y-6">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -664,9 +801,10 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
 
       {/* Popular Brands Strip (Horizontal Scroll on Mobile) */}
-      {popularBrandsList.length > 0 && (
+      {hp?.showBrandsSection !== false && popularBrandsList.length > 0 && (
         <section
           data-testid="home-popular-brands"
           className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-5"
@@ -674,7 +812,7 @@ export const HomePage: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                برندهای محبوب
+                {hp?.brandsTitle || 'برندهای محبوب'}
               </h2>
               <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
                 مرور سریع گوشی‌ها و لوازم جانبی بر اساس برندهای معتبر جهانی با گارانتی رسمی
@@ -770,11 +908,12 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* Popular Smartphones with dynamic Brand Filter */}
+      {hp?.showPopularProducts !== false && (
       <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           <div>
             <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-              پرطرفدارترین گوشی‌های هوشمند
+              {hp?.popularProductsTitle || 'پرطرفدارترین گوشی‌های هوشمند'}
             </h2>
             <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
               پرفروش‌ترین مدل‌های اپل، سامسونگ، شیائومی و هواوی با رجیستری قطعی
@@ -844,8 +983,10 @@ export const HomePage: React.FC = () => {
               ))}
         </div>
       </section>
+      )}
 
       {/* Anker GaN Accessories Promo Banner */}
+      {hp?.showAnkerBanner !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div className="rounded-2xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-6 p-4 sm:p-8 lg:p-10 space-y-2.5 sm:space-y-4 flex flex-col justify-center">
@@ -889,8 +1030,10 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* Installments, Trade-In & Comparison Services Banner */}
+      {hp?.showInstallmentsBanner !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div className="rounded-2xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
           <div className="space-y-1.5 sm:space-y-2 max-w-2xl">
@@ -924,8 +1067,10 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* Why Amir Mobile (Horizontal Scroll on Mobile) */}
+      {hp?.showWhyUsSection !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
           <div className="w-[258px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 space-y-2 sm:space-y-2.5">
@@ -959,15 +1104,19 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* Recently Viewed Products Shelf */}
-      <RecentlyViewedHomeStrip />
+      {hp?.showRecentlyViewed !== false && <RecentlyViewedHomeStrip />}
 
       {/* Tech Magazine Articles (Horizontal Scroll on Mobile) */}
+      {hp?.showBlogSection !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">مجله تخصصی موبایل امیر</h2>
+            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              {hp?.blogTitle || 'مجله تخصصی موبایل امیر'}
+            </h2>
             <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
               نقد و بررسی پرچمداران و راهنمای خرید دقیق
             </p>
@@ -1050,8 +1199,17 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
+
+      <HomeBannerStrip
+        banners={homeBottomBanners}
+        placement="home_bottom"
+        buildHref={buildHref}
+        handleLinkClick={handleLinkClick}
+      />
 
       {/* Customer Testimonials (Horizontal Scroll on Mobile) */}
+      {hp?.showTestimonials !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
         <div>
           <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">تجربه خرید مشتریان ما</h2>
@@ -1081,6 +1239,7 @@ export const HomePage: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 };

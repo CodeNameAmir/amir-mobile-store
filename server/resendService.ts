@@ -7,6 +7,7 @@ export interface SendEmailInput {
   idempotencyKey: string;
   tags?: Array<{ name: string; value: string }>;
   replyTo?: string;
+  fromName?: string;
 }
 
 export interface SendEmailResult {
@@ -67,10 +68,21 @@ export async function sendEmailWithResend(input: SendEmailInput): Promise<SendEm
   const resend = new Resend(cfg.apiKey);
   const maxAttempts = 3;
 
+  const cleanFromName = input.fromName
+    ? input.fromName.replace(/["<>]/g, '').trim().slice(0, 80)
+    : '';
+  const emailOnlyMatch = cfg.fromAddress.match(/<([^>]+)>/);
+  const resolvedFromAddress =
+    cleanFromName && emailOnlyMatch?.[1]
+      ? `${cleanFromName} <${emailOnlyMatch[1].trim()}>`
+      : cleanFromName && !cfg.fromAddress.includes('<')
+      ? `${cleanFromName} <${cfg.fromAddress}>`
+      : cfg.fromAddress;
+
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const { data, error } = await resend.emails.send(
       {
-        from: cfg.fromAddress,
+        from: resolvedFromAddress,
         to: [input.to],
         subject: input.subject,
         html: input.html,

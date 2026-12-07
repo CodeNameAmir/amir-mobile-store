@@ -696,3 +696,19 @@ export function removeJsonLdScript(id: string): void {
     existing.parentNode.removeChild(existing);
   }
 }
+
+export function applyDocumentFavicon(faviconUrl?: string): void {
+  if (typeof document === 'undefined') return;
+  const clean = String(faviconUrl || '').trim();
+  if (!clean || clean.startsWith('asset:')) return;
+  if (
+    !clean.startsWith('/') &&
+    !clean.startsWith('data:image/') &&
+    !/^https?:\/\//i.test(clean)
+  ) {
+    return;
+  }
+  upsertLinkTag('icon', clean);
+  upsertLinkTag('shortcut icon', clean);
+  upsertLinkTag('apple-touch-icon', clean);
+}

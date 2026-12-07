@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ChevronDown,
   Clock,
+  ExternalLink,
   Filter,
   RotateCcw,
   Search,
@@ -12,6 +14,7 @@ import { Breadcrumb } from '../components/Breadcrumb';
 import { DualPriceRangeSlider } from '../components/DualPriceRangeSlider';
 import { ProductCard } from '../components/ProductCard';
 import { ProductCardSkeleton, SkeletonBox } from '../components/Skeleton';
+import { SmartImage } from '../components/SmartImage';
 import { EmptyState, ErrorState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
 import {
@@ -43,7 +46,10 @@ import {
   computeDynamicSliderMaxPrice,
   filterAndSortProducts,
   formatDigits,
-  formatToman,
+  formatStorePrice,
+  isExternalHttpUrl,
+  sanitizeAssetUrl,
+  sanitizeLinkUrl,
   toEnglishDigits,
 } from '../utils/storeLogic';
 
@@ -73,9 +79,18 @@ export const CatalogPage: React.FC = () => {
     removeRecentSearch,
     clearRecentSearches,
     numeralMode,
+    storeSettings,
     buildHref,
     handleLinkClick,
   } = useStore();
+  const storeName = storeSettings.identity?.storeName || 'فروشگاه موبایل امیر';
+  const catalogTopBanners = useMemo(
+    () =>
+      (storeSettings.banners || [])
+        .filter((b) => b.isActive !== false && b.placement === 'catalog_top')
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+    [storeSettings.banners]
+  );
   const [brandSearch, setBrandSearch] = useState('');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showAllColors, setShowAllColors] = useState(false);
@@ -1168,12 +1183,12 @@ export const CatalogPage: React.FC = () => {
             items={
               filters.category !== 'all'
                 ? [
-                    { label: 'فروشگاه موبایل امیر', href: '/' },
+                    { label: storeName, href: '/' },
                     { label: 'کاتالوگ محصولات', href: '/catalog' },
                     { label: categoryTitle },
                   ]
                 : [
-                    { label: 'فروشگاه موبایل امیر', href: '/' },
+                    { label: storeName, href: '/' },
                     { label: categoryTitle },
                   ]
             }
@@ -1204,6 +1219,64 @@ export const CatalogPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {catalogTopBanners.length > 0 && (
+        <div data-testid="catalog-top-banners" className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          {catalogTopBanners.map((banner) => {
+            const safeImg = sanitizeAssetUrl(banner.imageUrl);
+            const safeLink = sanitizeLinkUrl(banner.linkUrl);
+            const isExt = safeLink ? isExternalHttpUrl(safeLink) : false;
+            return (
+              <div
+                key={banner.id}
+                className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-4 flex items-center justify-between gap-4 overflow-hidden"
+              >
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  {banner.badgeText && (
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium">
+                      {banner.badgeText}
+                    </span>
+                  )}
+                  <h2 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] line-clamp-1">
+                    {banner.title}
+                  </h2>
+                  {banner.subtitle && (
+                    <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] line-clamp-2">
+                      {banner.subtitle}
+                    </p>
+                  )}
+                  {safeLink && (
+                    <a
+                      href={isExt ? safeLink : buildHref(safeLink)}
+                      target={isExt ? '_blank' : undefined}
+                      rel={isExt ? 'noopener noreferrer' : undefined}
+                      onClick={isExt ? undefined : (e) => handleLinkClick(e, safeLink)}
+                      className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                    >
+                      <span>{banner.ctaLabel || 'مشاهده'}</span>
+                      {isExt ? (
+                        <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      ) : (
+                        <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      )}
+                    </a>
+                  )}
+                </div>
+                {safeImg && (
+                  <div className="w-24 h-20 rounded-lg overflow-hidden bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
+                    <SmartImage
+                      src={safeImg}
+                      alt={banner.title}
+                      optimizeWidth={240}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Main 2-column layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1408,7 +1481,8 @@ export const CatalogPage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium tabular-nums transition-colors"
                 >
                   <span>
-                    قیمت: {formatToman(sliderMinPrice, numeralMode)} تا {formatToman(sliderMaxPrice, numeralMode)} تومان
+                    قیمت: {formatStorePrice(sliderMinPrice, storeSettings, numeralMode).value} تا{' '}
+                    {formatStorePrice(sliderMaxPrice, storeSettings, numeralMode).formatted}
                   </span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>

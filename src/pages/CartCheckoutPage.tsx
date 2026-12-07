@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Banknote,
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   CreditCard,
   Info,
+  Lock,
   MapPin,
   Minus,
   Plus,
@@ -24,14 +26,14 @@ import type { CheckoutFormData, PaymentMethod, Product, ShippingCarrier } from '
 import {
   calculateCartSummary,
   calculateSnappPayPreview,
+  DEFAULT_STORE_SETTINGS_FALLBACK,
   formatDigits,
-  formatToman,
+  formatStorePrice,
   getPaymentMethodLabel,
   getShippingCarrierLabel,
+  getStoreCurrencyLabel,
   isTehranCity,
-  NATIONAL_POST_SHIPPING_FEE,
   resolveDeliverySlot,
-  TEHRAN_EXPRESS_SHIPPING_FEE,
   validateCheckoutForm,
 } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
@@ -42,7 +44,7 @@ interface CrossSellCardProps {
 }
 
 const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
-  const { numeralMode } = useStore();
+  const { numeralMode, storeSettings } = useStore();
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
 
   return (
@@ -61,7 +63,7 @@ const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
       <div className="flex-1 min-w-0">
         <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] line-clamp-1">{product.nameFa}</p>
         <p className="text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums mt-0.5">
-          {formatToman(product.price, numeralMode)} تومان
+          {formatStorePrice(product.price, storeSettings, numeralMode).formatted}
         </p>
       </div>
       <button
@@ -191,26 +193,97 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
     }
   }, [user, selectedAddressId]);
 
+  const configuredShippingMethods =
+    storeSettings.checkout?.shippingMethods && storeSettings.checkout.shippingMethods.length > 0
+      ? storeSettings.checkout.shippingMethods
+      : DEFAULT_STORE_SETTINGS_FALLBACK.checkout!.shippingMethods;
+  const activeShippingMethods = [...configuredShippingMethods]
+    .filter((m) => m.isActive !== false)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+  const configuredPaymentMethods =
+    storeSettings.checkout?.paymentMethods && storeSettings.checkout.paymentMethods.length > 0
+      ? storeSettings.checkout.paymentMethods
+      : DEFAULT_STORE_SETTINGS_FALLBACK.checkout!.paymentMethods;
+  const activePaymentMethods = configuredPaymentMethods.filter((m) => m.isActive !== false);
+
   const tehranAllowed = isTehranCity(form.city);
-  const resolvedSlot = resolveDeliverySlot(form.city, form.deliverySlot);
+  const eligibleShippingMethods = activeShippingMethods.filter(
+    (m) => !m.tehranOnly || tehranAllowed
+  );
+  const matchedShippingMethod =
+    eligibleShippingMethods.find((m) => m.code === form.shippingCarrier) ||
+    eligibleShippingMethods[0] ||
+    activeShippingMethods[0];
   const resolvedCarrier: ShippingCarrier =
-    resolvedSlot === 'express'
-      ? 'tehran_courier'
-      : form.shippingCarrier === 'tipax'
-      ? 'tipax'
-      : 'pishtaz';
-  const selectedPaymentMethod: PaymentMethod = form.paymentMethod || 'online_demo';
+    (matchedShippingMethod?.code as ShippingCarrier) ||
+    (resolveDeliverySlot(form.city, form.deliverySlot) === 'express' ? 'tehran_courier' : 'pishtaz');
+  const resolvedSlot: 'express' | 'standard' =
+    matchedShippingMethod?.deliverySlot ||
+    (resolvedCarrier === 'tehran_courier' && tehranAllowed ? 'express' : 'standard');
+
+  const freeShippingThreshold =
+    storeSettings.checkout?.freeShippingThreshold ?? storeSettings.freeShippingThreshold;
+  const minOrderAmount = storeSettings.checkout?.minOrderAmount ?? 0;
   const displaySummary =
     mode === 'checkout'
       ? calculateCartSummary(
           cart,
           appliedCoupon,
           couponRules,
-          storeSettings.freeShippingThreshold,
-          { city: form.city, deliverySlot: resolvedSlot }
+          freeShippingThreshold,
+          {
+            city: form.city,
+            deliverySlot: resolvedSlot,
+            shippingCarrier: resolvedCarrier,
+            shippingMethods: configuredShippingMethods,
+            taxConfig: storeSettings.currencyAndTax?.tax,
+            minOrderAmount,
+          }
         )
       : cartSummary;
+
+  const isPaymentMethodEligible = (method: (typeof activePaymentMethods)[number]) => {
+    const amount = displaySummary.totalPayable;
+    if (typeof method.minAmount === 'number' && method.minAmount > 0 && amount < method.minAmount) {
+      return false;
+    }
+    if (typeof method.maxAmount === 'number' && method.maxAmount > 0 && amount > method.maxAmount) {
+      return false;
+    }
+    return true;
+  };
+  const eligiblePaymentMethods = activePaymentMethods.filter(isPaymentMethodEligible);
+  const selectedPaymentObj =
+    eligiblePaymentMethods.find((m) => m.id === form.paymentMethod) ||
+    eligiblePaymentMethods[0] ||
+    activePaymentMethods[0];
+  const selectedPaymentMethod: PaymentMethod = selectedPaymentObj?.id || form.paymentMethod || 'online_demo';
   const snappPreview = calculateSnappPayPreview(displaySummary.totalPayable);
+
+  useEffect(() => {
+    if (matchedShippingMethod && form.shippingCarrier !== matchedShippingMethod.id) {
+      setForm((prev) => ({
+        ...prev,
+        shippingCarrier: matchedShippingMethod.id,
+        deliverySlot: matchedShippingMethod.deliverySlot,
+      }));
+    }
+  }, [matchedShippingMethod, form.shippingCarrier]);
+
+  useEffect(() => {
+    if (selectedPaymentObj && form.paymentMethod !== selectedPaymentObj.id) {
+      setForm((prev) => ({
+        ...prev,
+        paymentMethod: selectedPaymentObj.id,
+      }));
+    }
+  }, [selectedPaymentObj, form.paymentMethod]);
+
+  const guestCheckoutBlocked =
+    mode === 'checkout' && !user && storeSettings.checkout?.allowGuestCheckout === false;
+  const minOrderBlocked =
+    displaySummary.minOrderAmount > 0 && !displaySummary.meetsMinOrder;
 
   const crossSellProducts = products
     .filter(
@@ -234,18 +307,26 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const nextSlot = resolveDeliverySlot(form.city, form.deliverySlot);
-    const nextCarrier: ShippingCarrier =
-      nextSlot === 'express'
-        ? 'tehran_courier'
-        : form.shippingCarrier === 'tipax'
-        ? 'tipax'
-        : 'pishtaz';
+    if (guestCheckoutBlocked) {
+      showToast('برای ثبت سفارش در این فروشگاه لازم است ابتدا وارد حساب کاربری شوید.', 'error');
+      return;
+    }
+    if (minOrderBlocked) {
+      showToast(
+        `حداقل مبلغ مجاز سفارش ${formatStorePrice(displaySummary.minOrderAmount, storeSettings, numeralMode).formatted} است.`,
+        'error'
+      );
+      return;
+    }
+    if (eligiblePaymentMethods.length === 0) {
+      showToast('در حال حاضر روش پرداخت فعالی برای مبلغ سفارش شما وجود ندارد.', 'error');
+      return;
+    }
     const normalizedForm: CheckoutFormData = {
       ...form,
-      deliverySlot: nextSlot,
-      shippingCarrier: nextCarrier,
-      paymentMethod: form.paymentMethod || 'online_demo',
+      deliverySlot: resolvedSlot,
+      shippingCarrier: resolvedCarrier,
+      paymentMethod: selectedPaymentMethod,
     };
     const validationErrors = validateCheckoutForm(normalizedForm);
     setErrors(validationErrors);
@@ -274,7 +355,10 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
             testId="empty-cart-state"
             icon={<ShoppingBag className="w-7 h-7" strokeWidth={1.5} />}
             title="سبد خرید شما در حال حاضر خالی است"
-            description="می‌توانید جدیدترین گوشی‌های پرچمدار و لوازم جانبی اورجینال را در فروشگاه مشاهده کنید و به سبد خرید خود بیفزایید."
+            description={
+              storeSettings.messages?.emptyCartMessage ||
+              'می‌توانید جدیدترین گوشی‌های پرچمدار و لوازم جانبی اورجینال را در فروشگاه مشاهده کنید و به سبد خرید خود بیفزایید.'
+            }
             actionLabel="مشاهده فروشگاه و محصولات"
             actionHref="/catalog"
             secondaryLabel="صفحه اصلی"
@@ -332,6 +416,26 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
           </a>
         </div>
       </nav>
+
+      {mode === 'cart' && Boolean(storeSettings.messages?.cartNotice?.trim()) && (
+        <div
+          data-testid="cart-custom-notice"
+          className="rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] px-4 py-3 text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] flex items-center gap-2"
+        >
+          <Info className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          <span>{storeSettings.messages?.cartNotice}</span>
+        </div>
+      )}
+
+      {mode === 'checkout' && Boolean(storeSettings.messages?.checkoutNotice?.trim()) && (
+        <div
+          data-testid="checkout-custom-notice"
+          className="rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] px-4 py-3 text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] flex items-center gap-2"
+        >
+          <Info className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          <span>{storeSettings.messages?.checkoutNotice}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left / Main Column */}
@@ -422,8 +526,10 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
 
                       <div className="text-left">
                         <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
-                          {formatToman(item.unitPrice * item.qty, numeralMode)}{' '}
-                          <span className="text-[11px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+                          {formatStorePrice(item.unitPrice * item.qty, storeSettings, numeralMode).value}{' '}
+                          <span className="text-[11px] font-normal text-[#4A5464] dark:text-[#B4BECC]">
+                            {getStoreCurrencyLabel(storeSettings)}
+                          </span>
                         </p>
                         <button
                           type="button"
@@ -477,6 +583,30 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   ثبت امن سفارش
                 </span>
               </div>
+
+              {guestCheckoutBlocked && (
+                <div
+                  data-testid="guest-checkout-blocked-notice"
+                  className="p-4 rounded-xl bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#B42318] dark:text-[#FDA29B]"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <Lock className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                    <div className="space-y-1">
+                      <p className="font-semibold">ثبت سفارش مهمان در تنظیمات فروشگاه غیرفعال است</p>
+                      <p className="text-[11px] leading-5">
+                        برای نهایی‌سازی خرید و صدور فاکتور، لطفاً ابتدا وارد حساب کاربری خود شوید.
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={buildHref('/account')}
+                    onClick={(e) => handleLinkClick(e, '/account')}
+                    className="min-h-[38px] px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    ورود به حساب کاربری
+                  </a>
+                </div>
+              )}
 
               {savedAddresses.length > 0 && (
                 <div className="space-y-2.5">
@@ -697,111 +827,76 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               <div className="space-y-2.5 pt-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">انتخاب شیوه و شرکت ارسال</p>
-                  {!tehranAllowed && (
+                  {!tehranAllowed && activeShippingMethods.some((m) => m.tehranOnly) && (
                     <span className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
-                      ارسال پیک فوری ۳ ساعته فقط برای شهر تهران فعال است
+                      ارسال پیک فوری فقط برای شهر تهران فعال است
                     </span>
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <label
-                    data-testid="shipping-express-option"
-                    className={`min-h-[44px] p-4 rounded-xl border flex items-start gap-3 transition-colors ${
-                      !tehranAllowed
-                        ? 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F1F3F6] dark:bg-[#1C2432] opacity-60 cursor-not-allowed'
-                        : resolvedCarrier === 'tehran_courier'
-                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A] cursor-pointer'
-                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="shippingCarrier"
-                      disabled={!tehranAllowed}
-                      checked={resolvedCarrier === 'tehran_courier'}
-                      onChange={() => {
-                        if (!tehranAllowed) return;
-                        setForm((p) => ({
-                          ...p,
-                          deliverySlot: 'express',
-                          shippingCarrier: 'tehran_courier',
-                        }));
-                      }}
-                      className="mt-1 accent-[#1453D6]"
-                    />
-                    <div>
-                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                        پیک موتوری فوری شهر تهران
-                      </p>
-                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums leading-5">
-                        {tehranAllowed
-                          ? `تحویل امروز (حداکثر ${formatDigits(3, numeralMode)} ساعت در تهران) · ${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE, numeralMode)} تومان (رایگان بالای سقف)`
-                          : 'فقط ویژه آدرس‌های شهر تهران — برای سایر شهرها تیپاکس یا پست پیشتاز فعال است'}
-                      </p>
-                    </div>
-                  </label>
+                  {activeShippingMethods.map((method) => {
+                    const eligible = !method.tehranOnly || tehranAllowed;
+                    const selected = resolvedCarrier === method.code;
+                    const testId =
+                      method.code === 'tehran_courier'
+                        ? 'shipping-express-option'
+                        : method.code === 'tipax'
+                        ? 'shipping-tipax-option'
+                        : 'shipping-standard-option';
+                    const methodFreeAbove =
+                      method.freeAboveToman !== null && method.freeAboveToman !== undefined
+                        ? method.freeAboveToman
+                        : freeShippingThreshold;
+                    const methodCostFormatted = formatStorePrice(
+                      method.baseCostToman,
+                      storeSettings,
+                      numeralMode
+                    ).formatted;
 
-                  <label
-                    data-testid="shipping-tipax-option"
-                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
-                      resolvedCarrier === 'tipax'
-                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
-                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="shippingCarrier"
-                      checked={resolvedCarrier === 'tipax'}
-                      onChange={() =>
-                        setForm((p) => ({
-                          ...p,
-                          deliverySlot: 'standard',
-                          shippingCarrier: 'tipax',
-                        }))
-                      }
-                      className="mt-1 accent-[#1453D6]"
-                    />
-                    <div>
-                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                        تیپاکس (ارسال سریع بین‌شهری)
-                      </p>
-                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums leading-5">
-                        تحویل {formatDigits('1', numeralMode)} تا {formatDigits('2', numeralMode)} روز کاری به سراسر کشور با رهگیری آنلاین · {formatToman(NATIONAL_POST_SHIPPING_FEE, numeralMode)} تومان (رایگان بالای سقف)
-                      </p>
-                    </div>
-                  </label>
-
-                  <label
-                    data-testid="shipping-standard-option"
-                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
-                      resolvedCarrier === 'pishtaz'
-                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
-                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="shippingCarrier"
-                      checked={resolvedCarrier === 'pishtaz'}
-                      onChange={() =>
-                        setForm((p) => ({
-                          ...p,
-                          deliverySlot: 'standard',
-                          shippingCarrier: 'pishtaz',
-                        }))
-                      }
-                      className="mt-1 accent-[#1453D6]"
-                    />
-                    <div>
-                      <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                        پست پیشتاز شرکت ملی پست
-                      </p>
-                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums leading-5">
-                        بیمه‌شده به تمام شهرها و نقاط ایران · {formatToman(NATIONAL_POST_SHIPPING_FEE, numeralMode)} تومان (رایگان بالای سقف)
-                      </p>
-                    </div>
-                  </label>
+                    return (
+                      <label
+                        key={method.id}
+                        data-testid={testId}
+                        className={`min-h-[44px] p-4 rounded-xl border flex items-start gap-3 transition-colors ${
+                          !eligible
+                            ? 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F1F3F6] dark:bg-[#1C2432] opacity-60 cursor-not-allowed'
+                            : selected
+                            ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A] cursor-pointer'
+                            : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="shippingCarrier"
+                          disabled={!eligible}
+                          checked={selected}
+                          onChange={() => {
+                            if (!eligible) return;
+                            setForm((p) => ({
+                              ...p,
+                              deliverySlot: method.deliverySlot,
+                              shippingCarrier: method.id,
+                            }));
+                          }}
+                          className="mt-1 accent-[#1453D6]"
+                        />
+                        <div>
+                          <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                            {method.label}
+                          </p>
+                          <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] mt-0.5 tabular-nums leading-5">
+                            {!eligible
+                              ? 'فقط ویژه آدرس‌های شهر تهران — برای سایر شهرها روش‌های سراسری فعال است'
+                              : `${method.description}${method.estimatedDays ? ` · ${method.estimatedDays}` : ''} · ${
+                                  method.baseCostToman === 0
+                                    ? 'رایگان'
+                                    : `${methodCostFormatted}${methodFreeAbove > 0 ? ' (رایگان بالای سقف)' : ''}`
+                                }`}
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -822,83 +917,64 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <label
-                    data-testid="payment-method-online_demo"
-                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
-                      selectedPaymentMethod === 'online_demo'
-                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
-                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      checked={selectedPaymentMethod === 'online_demo'}
-                      onChange={() => setForm((p) => ({ ...p, paymentMethod: 'online_demo' }))}
-                      className="mt-1 accent-[#1453D6]"
-                    />
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                        <CreditCard className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
-                        <span>پرداخت آنلاین اینترنتی</span>
-                      </div>
-                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5">
-                        شبیه‌سازی درگاه بانکی عضو شتاب (نمایشی و بدون تراکنش واقعی)
-                      </p>
-                    </div>
-                  </label>
+                  {activePaymentMethods.map((pm) => {
+                    const eligible = isPaymentMethodEligible(pm);
+                    const selected = selectedPaymentMethod === pm.id && eligible;
+                    const IconComp =
+                      pm.id === 'snappay_demo'
+                        ? Wallet
+                        : pm.id === 'cod_demo'
+                        ? Banknote
+                        : CreditCard;
 
-                  <label
-                    data-testid="payment-method-snappay_demo"
-                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
-                      selectedPaymentMethod === 'snappay_demo'
-                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
-                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      checked={selectedPaymentMethod === 'snappay_demo'}
-                      onChange={() => setForm((p) => ({ ...p, paymentMethod: 'snappay_demo' }))}
-                      className="mt-1 accent-[#1453D6]"
-                    />
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                        <Wallet className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
-                        <span>اسنپ‌پی ({formatDigits(4, numeralMode)} قسط ماهانه)</span>
-                      </div>
-                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5 tabular-nums">
-                        {formatDigits(4, numeralMode)} قسط {formatToman(snappPreview.perInstallment, numeralMode)} تومان بدون سود · فقط پیش‌نمایش
-                      </p>
-                    </div>
-                  </label>
-
-                  <label
-                    data-testid="payment-method-cod_demo"
-                    className={`min-h-[44px] p-4 rounded-xl border cursor-pointer flex items-start gap-3 transition-colors ${
-                      selectedPaymentMethod === 'cod_demo'
-                        ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A]'
-                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="paymentMethod"
-                      checked={selectedPaymentMethod === 'cod_demo'}
-                      onChange={() => setForm((p) => ({ ...p, paymentMethod: 'cod_demo' }))}
-                      className="mt-1 accent-[#1453D6]"
-                    />
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                        <Banknote className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
-                        <span>پرداخت در محل هنگام تحویل</span>
-                      </div>
-                      <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5">
-                        شبیه‌سازی تسویه با کارت‌خوان سیار هنگام تحویل مرسوله (فقط نمایشی)
-                      </p>
-                    </div>
-                  </label>
+                    return (
+                      <label
+                        key={pm.id}
+                        data-testid={`payment-method-${pm.id}`}
+                        className={`min-h-[44px] p-4 rounded-xl border flex items-start gap-3 transition-colors ${
+                          !eligible
+                            ? 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F1F3F6] dark:bg-[#1C2432] opacity-60 cursor-not-allowed'
+                            : selected
+                            ? 'border-[#1453D6] dark:border-[#93B4F5] bg-[#EEF3FC] dark:bg-[#1B2B4A] cursor-pointer'
+                            : 'border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          disabled={!eligible}
+                          checked={selected}
+                          onChange={() => {
+                            if (!eligible) return;
+                            setForm((p) => ({ ...p, paymentMethod: pm.id }));
+                          }}
+                          className="mt-1 accent-[#1453D6]"
+                        />
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                            <IconComp className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
+                            <span>{pm.label}</span>
+                            {pm.badgeText && (
+                              <span className="px-1.5 py-0.5 rounded bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[10px] font-medium">
+                                {pm.badgeText}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5 tabular-nums">
+                            {pm.id === 'snappay_demo' && eligible
+                              ? `${formatDigits(4, numeralMode)} قسط ${formatStorePrice(snappPreview.perInstallment, storeSettings, numeralMode).formatted} بدون سود · ${pm.description}`
+                              : pm.description}
+                          </p>
+                          {!eligible && (
+                            <p className="text-[10px] font-medium text-[#B42318] dark:text-[#FDA29B] tabular-nums">
+                              خارج از بازه مجاز مبلغ ({pm.minAmount ? `حداقل ${formatStorePrice(pm.minAmount, storeSettings, numeralMode).formatted}` : ''}{' '}
+                              {pm.maxAmount ? `حداکثر ${formatStorePrice(pm.maxAmount, storeSettings, numeralMode).formatted}` : ''})
+                            </p>
+                          )}
+                        </div>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             </form>
@@ -968,7 +1044,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC]">
                 <span>قیمت کالاها ({formatDigits(displaySummary.itemCount, numeralMode)} عدد)</span>
                 <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
-                  {formatToman(displaySummary.originalSubtotal, numeralMode)} تومان
+                  {formatStorePrice(displaySummary.originalSubtotal, storeSettings, numeralMode).formatted}
                 </span>
               </div>
 
@@ -976,7 +1052,8 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 <div className="flex items-center justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                   <span>تخفیف شگفت‌انگیز کالاها</span>
                   <span className="tabular-nums">
-                    {formatToman(displaySummary.productDiscount, numeralMode)}- تومان
+                    {formatStorePrice(displaySummary.productDiscount, storeSettings, numeralMode).value}-{' '}
+                    {getStoreCurrencyLabel(storeSettings)}
                   </span>
                 </div>
               )}
@@ -985,7 +1062,22 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 <div className="flex items-center justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                   <span>تخفیف کد ({appliedCoupon})</span>
                   <span data-testid="coupon-discount-amount" className="tabular-nums">
-                    {formatToman(displaySummary.couponDiscount, numeralMode)}- تومان
+                    {formatStorePrice(displaySummary.couponDiscount, storeSettings, numeralMode).value}-{' '}
+                    {getStoreCurrencyLabel(storeSettings)}
+                  </span>
+                </div>
+              )}
+
+              {storeSettings.currencyAndTax?.tax?.enabled && (
+                <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC]">
+                  <span>
+                    {storeSettings.currencyAndTax.tax.labelFa || 'مالیات بر ارزش افزوده'} (
+                    {formatDigits(storeSettings.currencyAndTax.tax.ratePercent ?? 0, numeralMode)}٪)
+                  </span>
+                  <span data-testid="checkout-tax-amount" className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                    {displaySummary.taxIncludedInPrices
+                      ? 'مشمول در قیمت'
+                      : formatStorePrice(displaySummary.taxAmount, storeSettings, numeralMode).formatted}
                   </span>
                 </div>
               )}
@@ -1001,7 +1093,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 >
                   {displaySummary.shippingCost === 0
                     ? 'رایگان'
-                    : `${formatToman(displaySummary.shippingCost, numeralMode)} تومان`}
+                    : formatStorePrice(displaySummary.shippingCost, storeSettings, numeralMode).formatted}
                 </span>
               </div>
               {mode === 'checkout' && (
@@ -1009,7 +1101,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC] gap-2">
                     <span className="shrink-0">شیوه ارسال</span>
                     <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] text-left">
-                      {getShippingCarrierLabel(resolvedCarrier, resolvedSlot)}
+                      {matchedShippingMethod?.label || getShippingCarrierLabel(resolvedCarrier, resolvedSlot)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[#4A5464] dark:text-[#B4BECC] gap-2">
@@ -1018,7 +1110,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       data-testid="summary-payment-method-label"
                       className="font-medium text-[#11161E] dark:text-[#F0F4F8] text-left"
                     >
-                      {getPaymentMethodLabel(selectedPaymentMethod)}
+                      {selectedPaymentObj?.label || getPaymentMethodLabel(selectedPaymentMethod)}
                     </span>
                   </div>
                 </>
@@ -1033,10 +1125,30 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   data-testid="cart-total-payable"
                   className="text-xl font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums"
                 >
-                  {formatToman(displaySummary.totalPayable, numeralMode)}{' '}
-                  <span className="text-xs font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+                  {formatStorePrice(displaySummary.totalPayable, storeSettings, numeralMode).value}{' '}
+                  <span className="text-xs font-normal text-[#4A5464] dark:text-[#B4BECC]">
+                    {getStoreCurrencyLabel(storeSettings)}
+                  </span>
                 </span>
               </div>
+
+              {minOrderBlocked && (
+                <div
+                  data-testid="min-order-warning"
+                  role="alert"
+                  className="p-3 rounded-xl bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-xs text-[#A84500] dark:text-[#FBBF24] flex items-start gap-2 tabular-nums"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
+                  <p className="leading-5">
+                    حداقل مبلغ ثبت سفارش{' '}
+                    <span className="font-semibold">
+                      {formatStorePrice(displaySummary.minOrderAmount, storeSettings, numeralMode).formatted}
+                    </span>{' '}
+                    است. مبلغ فعلی کالاهای سبد:{' '}
+                    {formatStorePrice(displaySummary.netSubtotal, storeSettings, numeralMode).formatted}
+                  </p>
+                </div>
+              )}
 
               {mode === 'checkout' && selectedPaymentMethod === 'snappay_demo' && (
                 <div
@@ -1047,7 +1159,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
                     {formatDigits(snappPreview.installmentCount, numeralMode)} قسط ماهانه، هر قسط{' '}
                     <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                      {formatToman(snappPreview.perInstallment, numeralMode)} تومان
+                      {formatStorePrice(snappPreview.perInstallment, storeSettings, numeralMode).formatted}
                     </span>{' '}
                     (غیرواقعی)
                   </p>
@@ -1060,27 +1172,46 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                     مجموع سود شما از این خرید
                   </span>
-                  <span className="tabular-nums">{formatToman(displaySummary.totalSavings, numeralMode)} تومان</span>
+                  <span className="tabular-nums">
+                    {formatStorePrice(displaySummary.totalSavings, storeSettings, numeralMode).formatted}
+                  </span>
                 </div>
               )}
 
               {mode === 'cart' ? (
-                <a
-                  href={buildHref('/checkout')}
-                  onClick={(e) => handleLinkClick(e, '/checkout')}
-                  data-testid="proceed-to-checkout-btn"
-                  className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <span>ادامه و ثبت مشخصات ارسال</span>
-                  <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
-                </a>
+                minOrderBlocked ? (
+                  <button
+                    type="button"
+                    disabled
+                    data-testid="proceed-to-checkout-btn"
+                    className="w-full h-11 rounded-lg bg-[#1453D6] opacity-50 cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                  >
+                    <span>تکمیل سبد تا حداقل مبلغ سفارش</span>
+                    <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                  </button>
+                ) : (
+                  <a
+                    href={buildHref('/checkout')}
+                    onClick={(e) => handleLinkClick(e, '/checkout')}
+                    data-testid="proceed-to-checkout-btn"
+                    className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>ادامه و ثبت مشخصات ارسال</span>
+                    <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                  </a>
+                )
               ) : (
                 <button
                   type="submit"
                   form="checkout-form"
-                  disabled={submitting}
+                  disabled={
+                    submitting ||
+                    minOrderBlocked ||
+                    guestCheckoutBlocked ||
+                    eligiblePaymentMethods.length === 0
+                  }
                   data-testid="submit-demo-order-btn"
-                  className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                  className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <span>{submitting ? 'در حال ثبت سفارش...' : 'ثبت سفارش نمایشی و صدور کد رهگیری'}</span>
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />

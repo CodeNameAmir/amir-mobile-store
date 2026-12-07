@@ -49,7 +49,8 @@ import {
   findMatchingCartItem,
   formatDigits,
   formatPersianDate,
-  formatToman,
+  formatStorePrice,
+  getStoreCurrencyLabel,
   getVariantPrice,
   NATIONAL_POST_SHIPPING_FEE,
   selectComplementaryProducts,
@@ -440,7 +441,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       try {
         await navigator.share({
           title: product.nameFa,
-          text: `${product.nameFa} با قیمت ${formatToman(effectiveUnitPrice, numeralMode)} تومان در فروشگاه موبایل امیر`,
+          text: `${product.nameFa} با قیمت ${formatStorePrice(effectiveUnitPrice, storeSettings, numeralMode).formatted} در ${storeSettings.identity?.storeName || 'فروشگاه موبایل امیر'}`,
           url: shareUrl,
         });
         return;
@@ -956,7 +957,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                         <span dir="ltr" className="font-mono">
                           {variant.partNumber || variant.sku}
                         </span>
-                        <span className="tabular-nums-fa">{formatToman(variant.priceToman, numeralMode)} تومان</span>
+                        <span className="tabular-nums-fa">{formatStorePrice(variant.priceToman, storeSettings, numeralMode).formatted}</span>
                       </div>
                       {metaParts.length > 0 && (
                         <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1">{metaParts.join(' · ')}</p>
@@ -1057,7 +1058,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
             <div className="space-y-2 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-[#4A5464] dark:text-[#B4BECC]">فروشنده</span>
-                <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">فروشگاه موبایل امیر</span>
+                <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                  {storeSettings.identity?.storeName || 'فروشگاه موبایل امیر'}
+                </span>
               </div>
               <div className="flex items-start gap-2 text-xs text-[#11161E] dark:text-[#F0F4F8] bg-white dark:bg-[#141A24] p-2.5 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E]">
                 <ShieldCheck className="w-4 h-4 text-[#4A5464] dark:text-[#8E99AA] shrink-0 mt-0.5" strokeWidth={1.5} />
@@ -1082,10 +1085,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa">
                         <span className="sr-only">قیمت قبل: </span>
-                        {formatToman(effectiveOriginalPrice, numeralMode)} تومان
+                        {formatStorePrice(effectiveOriginalPrice, storeSettings, numeralMode).formatted}
                       </span>
                       <span className="px-2 py-0.5 rounded-md bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] font-medium text-[11px] tabular-nums-fa">
-                        سود شما: {formatToman(effectiveOriginalPrice - effectiveUnitPrice, numeralMode)}
+                        سود شما: {formatStorePrice(effectiveOriginalPrice - effectiveUnitPrice, storeSettings, numeralMode).value}
                       </span>
                     </div>
                   )}
@@ -1094,8 +1097,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     className="text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa pt-1"
                   >
                     <span className="sr-only">قیمت فروش: </span>
-                    {formatToman(effectiveUnitPrice, numeralMode)}{' '}
-                    <span className="text-xs font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+                    {formatStorePrice(effectiveUnitPrice, storeSettings, numeralMode).value}{' '}
+                    <span className="text-xs font-normal text-[#4A5464] dark:text-[#B4BECC]">
+                      {getStoreCurrencyLabel(storeSettings)}
+                    </span>
                   </p>
                   {effectiveStockCount > 0 ? (
                     <p className="text-[11px] font-medium text-[#067647] dark:text-[#6CE9A6]">
@@ -1291,7 +1296,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8] shrink-0 tabular-nums-fa">
                         {freeShippingQualifies
                           ? 'رایگان'
-                          : `${formatToman(TEHRAN_EXPRESS_SHIPPING_FEE, numeralMode)} تومان`}
+                          : formatStorePrice(
+                              storeSettings.checkout?.shippingMethods?.find((m) => m.code === 'tehran_courier')
+                                ?.baseCostToman ?? TEHRAN_EXPRESS_SHIPPING_FEE,
+                              storeSettings,
+                              numeralMode
+                            ).formatted}
                       </span>
                     </div>
                     <div className="flex items-start justify-between gap-2">
@@ -1302,14 +1312,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8] shrink-0 tabular-nums-fa">
                         {freeShippingQualifies
                           ? 'رایگان'
-                          : `${formatToman(NATIONAL_POST_SHIPPING_FEE, numeralMode)} تومان`}
+                          : formatStorePrice(
+                              storeSettings.checkout?.shippingMethods?.find((m) => m.code === 'tipax')
+                                ?.baseCostToman ?? NATIONAL_POST_SHIPPING_FEE,
+                              storeSettings,
+                              numeralMode
+                            ).formatted}
                       </span>
                     </div>
                   </div>
                   <p className="text-[10px] text-[#576071] dark:text-[#8E99AA] border-t border-[#E4E8EE] dark:border-[#242E3E] pt-2 leading-4 tabular-nums-fa">
                     {freeShippingQualifies
-                      ? `این کالا شامل ارسال رایگان به سراسر کشور (سفارش‌های بالای ${formatToman(storeSettings.freeShippingThreshold, numeralMode)} تومان) است.`
-                      : `ارسال رایگان برای مجموع سبد بالای ${formatToman(storeSettings.freeShippingThreshold, numeralMode)} تومان.`}
+                      ? `این کالا شامل ارسال رایگان به سراسر کشور (سفارش‌های بالای ${formatStorePrice(storeSettings.checkout?.freeShippingThreshold ?? storeSettings.freeShippingThreshold, storeSettings, numeralMode).formatted}) است.`
+                      : `ارسال رایگان برای مجموع سبد بالای ${formatStorePrice(storeSettings.checkout?.freeShippingThreshold ?? storeSettings.freeShippingThreshold, storeSettings, numeralMode).formatted}.`}
                   </p>
                 </div>
 
@@ -1325,7 +1340,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       امکان خرید اقساطی ۱۲ ماهه
                     </p>
                     <p className="text-[11px] text-[#11161E] dark:text-[#F0F4F8] font-medium tabular-nums-fa">
-                      ماهانه حدود {formatToman(installmentPreview.monthlyPayment, numeralMode)} تومان
+                      ماهانه حدود {formatStorePrice(installmentPreview.monthlyPayment, storeSettings, numeralMode).formatted}
                     </p>
                   </div>
                   <ArrowLeft className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] shrink-0" strokeWidth={1.5} />
@@ -1335,7 +1350,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               <div className="space-y-4">
                 <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">این کالا فعلاً ناموجود است</p>
                 <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
-                  به محض شارژ مجدد انبار، از طریق ایمیل و اعلان حساب کاربری به شما اطلاع‌رسانی می‌کنیم.
+                  {storeSettings.messages?.outOfStockMessage ||
+                    'به محض شارژ مجدد انبار، از طریق ایمیل و اعلان حساب کاربری به شما اطلاع‌رسانی می‌کنیم.'}
                 </p>
                 {!user && !isAlerted && (
                   <div className="space-y-1.5">
@@ -1919,7 +1935,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   <span>مشاهده سبد</span>
                 </span>
                 <span className="tabular-nums-fa text-[11px] font-medium">
-                  {formatToman(effectiveUnitPrice * matchingCartItem.qty, numeralMode)} تومان
+                  {formatStorePrice(effectiveUnitPrice * matchingCartItem.qty, storeSettings, numeralMode).formatted}
                 </span>
               </button>
             </>
@@ -1952,12 +1968,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 {effectiveOriginalPrice > effectiveUnitPrice && (
                   <p className="text-[10px] text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa leading-tight">
                     <span className="sr-only">قیمت قبل: </span>
-                    {formatToman(effectiveOriginalPrice, numeralMode)}
+                    {formatStorePrice(effectiveOriginalPrice, storeSettings, numeralMode).value}
                   </p>
                 )}
                 <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa leading-tight">
-                  {formatToman(effectiveUnitPrice, numeralMode)}{' '}
-                  <span className="text-[10px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+                  {formatStorePrice(effectiveUnitPrice, storeSettings, numeralMode).value}{' '}
+                  <span className="text-[10px] font-normal text-[#4A5464] dark:text-[#B4BECC]">
+                    {getStoreCurrencyLabel(storeSettings)}
+                  </span>
                 </p>
               </div>
             </>
@@ -2127,6 +2145,7 @@ const ComplementaryAccessoryCard: React.FC<{
   onIncrement,
   onDecrement,
 }) => {
+  const { storeSettings } = useStore();
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
   const maxAccStock = cartQty + Math.max(0, acc.stockCount || 0);
 
@@ -2171,11 +2190,14 @@ const ComplementaryAccessoryCard: React.FC<{
           {acc.originalPrice && acc.originalPrice > acc.price && (
             <p className="text-[10px] text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa">
               <span className="sr-only">قیمت قبل: </span>
-              {formatToman(acc.originalPrice, numeralMode)}
+              {formatStorePrice(acc.originalPrice, storeSettings, numeralMode).value}
             </p>
           )}
           <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
-            {formatToman(acc.price, numeralMode)} <span className="text-[10px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+            {formatStorePrice(acc.price, storeSettings, numeralMode).value}{' '}
+            <span className="text-[10px] font-normal text-[#4A5464] dark:text-[#B4BECC]">
+              {getStoreCurrencyLabel(storeSettings)}
+            </span>
           </p>
         </div>
 

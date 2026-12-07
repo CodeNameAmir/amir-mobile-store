@@ -2,7 +2,7 @@ import React from 'react';
 import { Bell, Check, Heart, Plus, Scale, ShoppingBag, Star } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { Product } from '../types/store';
-import { formatDigits, formatToman } from '../utils/storeLogic';
+import { formatDigits, formatStorePrice } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
 import { SmartImage } from './SmartImage';
 
@@ -31,6 +31,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     stockAlerts,
     toggleStockAlert,
     numeralMode,
+    storeSettings,
   } = useStore();
 
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1900);
@@ -224,14 +225,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {product.originalPrice && product.originalPrice > product.price && product.inStock && (
               <p className="text-[10px] sm:text-[11px] text-[#576071] dark:text-[#8E99AA] line-through tabular-nums-fa">
                 <span className="sr-only">قیمت قبل: </span>
-                {formatToman(product.originalPrice, numeralMode)} <span className="hidden sm:inline">تومان</span>
+                {formatStorePrice(product.originalPrice, storeSettings, numeralMode).value}{' '}
+                <span className="hidden sm:inline">
+                  {formatStorePrice(product.originalPrice, storeSettings, numeralMode).unit}
+                </span>
               </p>
             )}
             <p className="text-[13px] sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa whitespace-nowrap">
               {product.inStock || inCartQty > 0 ? (
                 <>
-                  {formatToman(product.price, numeralMode)}{' '}
-                  <span className="text-[10px] sm:text-[11px] font-normal text-[#4A5464] dark:text-[#B4BECC]">تومان</span>
+                  {formatStorePrice(product.price, storeSettings, numeralMode).value}{' '}
+                  <span className="text-[10px] sm:text-[11px] font-normal text-[#4A5464] dark:text-[#B4BECC]">
+                    {formatStorePrice(product.price, storeSettings, numeralMode).unit}
+                  </span>
                 </>
               ) : (
                 <span className="text-[11px] sm:text-xs font-medium text-[#576071] dark:text-[#8E99AA]">اتمام موجودی</span>

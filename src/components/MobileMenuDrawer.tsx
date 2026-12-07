@@ -3,6 +3,7 @@ import {
   BookOpen,
   Calculator,
   ChevronLeft,
+  ExternalLink,
   HelpCircle,
   Home,
   Info,
@@ -22,9 +23,31 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatDigits } from '../utils/storeLogic';
+import {
+  formatDigits,
+  isExternalHttpUrl,
+  sanitizeAssetUrl,
+  sanitizeLinkUrl,
+} from '../utils/storeLogic';
 import { useDialogA11y } from '../utils/useDialogA11y';
 import type { CategoryId } from '../types/store';
+
+function resolveDrawerIcon(href: string, categoryId?: string) {
+  if (href === '/') return Home;
+  if (categoryId === 'offers' || href.includes('offers')) return Percent;
+  if (href === '/catalog' || href.startsWith('/catalog')) return Store;
+  if (href === '/brands') return Tag;
+  if (href === '/installments') return Calculator;
+  if (href === '/compare') return Scale;
+  if (href === '/tracking') return PackageSearch;
+  if (href === '/blog') return BookOpen;
+  if (href === '/faq') return HelpCircle;
+  if (href === '/terms' || href === '/privacy') return ShieldCheck;
+  if (href === '/about') return Info;
+  if (href === '/contact') return Phone;
+  if (/^https?:\/\//i.test(href)) return ExternalLink;
+  return Store;
+}
 
 export const MobileMenuDrawer: React.FC = () => {
   const {
@@ -50,11 +73,59 @@ export const MobileMenuDrawer: React.FC = () => {
 
   if (!mobileMenuOpen) return null;
 
+  const storeName = storeSettings.identity?.storeName || 'فروشگاه موبایل امیر';
+  const logoSrc = sanitizeAssetUrl(storeSettings.identity?.logoUrl, '/assets/logo-nobg-96.webp');
+  const supportPhone = storeSettings.contact?.phone || storeSettings.supportPhone;
+
   const rootCategories = categories
     .filter((c) => c.isActive !== false && !c.parentId)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
-  const primaryLinks = [
+  const configuredHeaderLinks = storeSettings.menus?.headerLinks;
+  const dynamicPrimaryLinks =
+    Array.isArray(configuredHeaderLinks) && configuredHeaderLinks.length > 0
+      ? [...configuredHeaderLinks]
+          .filter((item) => item.isActive !== false && sanitizeLinkUrl(item.href))
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+          .map((item) => {
+            const safeHref = sanitizeLinkUrl(item.href) || '/';
+            const isOffer = item.categoryId === 'offers' || safeHref.includes('cat=offers') || safeHref.includes('category=offers');
+            const Icon = resolveDrawerIcon(safeHref, item.categoryId);
+            const active =
+              (safeHref === '/' && route.page === 'home') ||
+              (safeHref === '/catalog' && (route.page === 'catalog' || route.page === 'category')) ||
+              (safeHref === '/brands' && (route.page === 'brands' || route.page === 'brand')) ||
+              (safeHref === '/installments' && route.page === 'installments') ||
+              (safeHref === '/compare' && route.page === 'compare') ||
+              (safeHref === '/tracking' && route.page === 'tracking') ||
+              (safeHref === '/blog' && (route.page === 'blog' || route.page === 'blog-detail')) ||
+              (safeHref === '/faq' && route.page === 'faq');
+            return {
+              key: item.id,
+              label: item.label,
+              href: safeHref,
+              icon: Icon,
+              active,
+              openInNewTab: Boolean(item.openInNewTab),
+              badge:
+                safeHref === '/compare' && compareIds.length > 0
+                  ? formatDigits(compareIds.length, numeralMode)
+                  : undefined,
+              onClick:
+                item.categoryId || isOffer
+                  ? () => {
+                      setMobileMenuOpen(false);
+                      navigateToCatalog({
+                        category: (item.categoryId || (isOffer ? 'offers' : 'all')) as CategoryId,
+                        discountedOnly: isOffer,
+                      });
+                    }
+                  : undefined,
+            };
+          })
+      : [];
+
+  const staticFallbackLinks = [
     { key: 'home', label: 'صفحه اصلی', href: '/', icon: Home, active: route.page === 'home' },
     {
       key: 'catalog',
@@ -117,6 +188,9 @@ export const MobileMenuDrawer: React.FC = () => {
       icon: HelpCircle,
       active: route.page === 'faq',
     },
+  ];
+
+  const utilityLinks = [
     {
       key: 'terms',
       label: 'شرایط گارانتی و قوانین',
@@ -126,7 +200,7 @@ export const MobileMenuDrawer: React.FC = () => {
     },
     {
       key: 'about',
-      label: 'درباره فروشگاه امیر',
+      label: `درباره ${storeName}`,
       href: '/about',
       icon: Info,
       active: route.page === 'about',
@@ -138,6 +212,22 @@ export const MobileMenuDrawer: React.FC = () => {
       icon: Phone,
       active: route.page === 'contact',
     },
+  ];
+
+  const baseLinks = dynamicPrimaryLinks.length > 0 ? dynamicPrimaryLinks : staticFallbackLinks;
+  const existingHrefs = new Set(baseLinks.map((l) => l.href));
+  const primaryLinks: Array<{
+    key: string;
+    label: string;
+    href: string;
+    icon: typeof Home;
+    active: boolean;
+    badge?: string;
+    openInNewTab?: boolean;
+    onClick?: () => void;
+  }> = [
+    ...baseLinks,
+    ...utilityLinks.filter((u) => !existingHrefs.has(u.href)),
   ];
 
   return (
@@ -165,15 +255,15 @@ export const MobileMenuDrawer: React.FC = () => {
         <div className="px-4 py-3.5 border-b border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/assets/logo-nobg-96.webp"
-              alt="لوگوی فروشگاه موبایل امیر"
+              src={logoSrc}
+              alt={`لوگوی ${storeName}`}
               width={36}
               height={36}
               className="w-9 h-9 object-contain shrink-0"
             />
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">
-                فروشگاه موبایل امیر
+                {storeName}
               </p>
               <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] truncate">
                 منوی دسترسی سریع
@@ -326,17 +416,29 @@ export const MobileMenuDrawer: React.FC = () => {
             </h3>
             {primaryLinks.map((item) => {
               const Icon = item.icon;
+              const external = isExternalHttpUrl(item.href);
+              const openNewTab = Boolean(item.openInNewTab || external);
               return (
                 <a
                   key={item.key}
-                  href={buildHref(item.href)}
+                  href={external ? item.href : buildHref(item.href)}
+                  target={openNewTab ? '_blank' : undefined}
+                  rel={openNewTab ? 'noopener noreferrer' : undefined}
                   aria-current={item.active ? 'page' : undefined}
                   onClick={(e) => {
+                    if (external) {
+                      setMobileMenuOpen(false);
+                      return;
+                    }
                     if (item.onClick) {
                       if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
                         e.preventDefault();
                         item.onClick();
                       }
+                      return;
+                    }
+                    if (openNewTab) {
+                      setMobileMenuOpen(false);
                       return;
                     }
                     handleLinkClick(e, item.href, () => setMobileMenuOpen(false));
@@ -369,10 +471,10 @@ export const MobileMenuDrawer: React.FC = () => {
         <div className="px-4 py-3 border-t border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] text-xs text-[#4A5464] dark:text-[#B4BECC] flex items-center justify-between shrink-0 tabular-nums-fa">
           <span>پشتیبانی تلفنی:</span>
           <a
-            href={`tel:${storeSettings.supportPhone.replace(/[^0-9+]/g, '')}`}
+            href={`tel:${supportPhone.replace(/[^0-9+]/g, '')}`}
             className="font-semibold text-[#1453D6] dark:text-[#93B4F5]"
           >
-            {formatDigits(storeSettings.supportPhone, numeralMode)}
+            {formatDigits(supportPhone, numeralMode)}
           </a>
         </div>
       </div>

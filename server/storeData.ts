@@ -356,12 +356,244 @@ export interface CoreWebVitalsSampleDTO {
   recordedAt: string;
 }
 
+export interface StoreIdentityDTO {
+  storeName: string;
+  storeNameEn: string;
+  tagline: string;
+  logoUrl: string;
+  faviconUrl: string;
+}
+
+export interface StoreSocialLinksDTO {
+  instagram: string;
+  telegram: string;
+  whatsapp: string;
+  aparat: string;
+  youtube: string;
+  linkedin: string;
+  twitter: string;
+  website: string;
+}
+
+export interface StoreContactDTO {
+  phone: string;
+  secondaryPhone: string;
+  email: string;
+  supportEmail: string;
+  addressFa: string;
+  postalCode: string;
+  mapUrl: string;
+  socialLinks: StoreSocialLinksDTO;
+}
+
+export type PriceDisplayUnit = 'toman' | 'thousand_toman' | 'million_toman' | 'rial';
+
+export interface StoreTaxConfigDTO {
+  enabled: boolean;
+  ratePercent: number;
+  labelFa: string;
+  includedInPrices: boolean;
+}
+
+export interface CurrencyAndTaxSettingsDTO {
+  currencyCode: 'IRT' | 'IRR';
+  currencyLabel: string;
+  priceDisplayUnit: PriceDisplayUnit;
+  priceDisplaySuffix: string;
+  defaultNumeralMode: 'fa' | 'en';
+  tax: StoreTaxConfigDTO;
+}
+
+export interface StoreHolidayItemDTO {
+  id: string;
+  dateJalali: string;
+  title: string;
+  isActive: boolean;
+}
+
+export interface StoreScheduleSettingsDTO {
+  workingDaysFa: string;
+  workingHoursFa: string;
+  supportHoursFa: string;
+  holidayNotice: string;
+  holidays: StoreHolidayItemDTO[];
+}
+
+export interface PaymentMethodConfigDTO {
+  id: PaymentMethodDTO;
+  label: string;
+  description: string;
+  badgeText?: string;
+  isActive: boolean;
+  minAmount?: number | null;
+  maxAmount?: number | null;
+}
+
+export interface ShippingMethodConfigDTO {
+  id: ShippingCarrierDTO;
+  code: string;
+  label: string;
+  description: string;
+  deliverySlot: 'express' | 'standard';
+  baseCostToman: number;
+  freeAboveToman?: number | null;
+  estimatedDays: string;
+  tehranOnly: boolean;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface StoreCheckoutSettingsDTO {
+  minOrderAmount: number;
+  freeShippingThreshold: number;
+  allowGuestCheckout: boolean;
+  paymentMethods: PaymentMethodConfigDTO[];
+  shippingMethods: ShippingMethodConfigDTO[];
+}
+
+export interface SmsNotificationSettingsDTO {
+  enabled: boolean;
+  provider: 'kavenegar' | 'smsir' | 'webhook' | 'disabled';
+  senderNumber: string;
+  sendOnOrderPlaced: boolean;
+  sendOnPaymentResult: boolean;
+  sendOnStatusChanged: boolean;
+  sendOnBackInStock: boolean;
+  orderPlacedTemplate: string;
+  statusChangedTemplate: string;
+}
+
+export interface EmailNotificationSettingsDTO {
+  enabled: boolean;
+  senderName: string;
+  fromEmail: string;
+  replyToEmail: string;
+  sendOnOrderPlaced: boolean;
+  sendOnPaymentResult: boolean;
+  sendOnStatusChanged: boolean;
+  sendOnWelcome: boolean;
+  footerSignature: string;
+}
+
+export interface StoreNotificationSettingsDTO {
+  sms: SmsNotificationSettingsDTO;
+  email: EmailNotificationSettingsDTO;
+}
+
+export interface HomePageSettingsDTO {
+  showHeroSlider: boolean;
+  heroAutoplaySeconds: number;
+  showCategoryStrip: boolean;
+  showFeaturedDeals: boolean;
+  featuredDealsTitle: string;
+  featuredDealsSubtitle: string;
+  showSpecialDiscountBanner: boolean;
+  specialDiscountBannerBadge: string;
+  specialDiscountBannerTitle: string;
+  specialDiscountBannerBody: string;
+  showPopularProducts: boolean;
+  popularProductsTitle: string;
+  showBrandsSection: boolean;
+  brandsTitle: string;
+  showAnkerBanner: boolean;
+  showInstallmentsBanner: boolean;
+  showWhyUsSection: boolean;
+  showRecentlyViewed: boolean;
+  showBlogSection: boolean;
+  blogTitle: string;
+  showTestimonials: boolean;
+}
+
+export type StoreBannerPlacement = 'top_bar' | 'home_middle' | 'home_bottom' | 'catalog_top';
+
+export interface StoreBannerDTO {
+  id: string;
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  linkUrl: string;
+  ctaLabel: string;
+  placement: StoreBannerPlacement;
+  sortOrder: number;
+  isActive: boolean;
+  badgeText?: string;
+}
+
+export interface MenuLinkItemDTO {
+  id: string;
+  label: string;
+  href: string;
+  categoryId?: string;
+  accent?: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  openInNewTab?: boolean;
+}
+
+export interface StoreMenusSettingsDTO {
+  headerLinks: MenuLinkItemDTO[];
+}
+
+export interface FooterLinkItemDTO {
+  id: string;
+  label: string;
+  href: string;
+  isActive: boolean;
+}
+
+export interface StoreFooterSettingsDTO {
+  aboutTitle: string;
+  aboutText: string;
+  copyrightText: string;
+  rightTagline: string;
+  showTrustPillars: boolean;
+  showNewsletter: boolean;
+  newsletterTitle: string;
+  newsletterDescription: string;
+  quickLinks: FooterLinkItemDTO[];
+  customerServiceLinks: FooterLinkItemDTO[];
+}
+
+export interface MaintenanceSettingsDTO {
+  enabled: boolean;
+  title: string;
+  message: string;
+  expectedReturnLabel: string;
+  allowAdminBypass: boolean;
+}
+
+export interface StoreMessagesSettingsDTO {
+  announcementText: string;
+  announcementLink: string;
+  announcementActive: boolean;
+  topSecurityBadgeText: string;
+  cartNotice: string;
+  checkoutNotice: string;
+  emptyCartMessage: string;
+  orderSuccessMessage: string;
+  holidayBannerMessage: string;
+  outOfStockMessage: string;
+}
+
 export interface StoreSettingsDTO {
   announcementText: string;
   freeShippingThreshold: number;
   supportPhone: string;
   homeSlides?: HomeHeroSlideDTO[];
   seoSettings?: SeoSettingsDTO;
+  identity?: StoreIdentityDTO;
+  contact?: StoreContactDTO;
+  currencyAndTax?: CurrencyAndTaxSettingsDTO;
+  schedule?: StoreScheduleSettingsDTO;
+  checkout?: StoreCheckoutSettingsDTO;
+  notifications?: StoreNotificationSettingsDTO;
+  homepage?: HomePageSettingsDTO;
+  banners?: StoreBannerDTO[];
+  menus?: StoreMenusSettingsDTO;
+  footer?: StoreFooterSettingsDTO;
+  maintenance?: MaintenanceSettingsDTO;
+  messages?: StoreMessagesSettingsDTO;
+  updatedAt?: string;
 }
 
 export interface ProductReviewDTO {
@@ -675,10 +907,72 @@ export function resolveShippingServer(
   afterDiscounts: number,
   freeShippingThreshold: number,
   city?: string,
-  deliverySlot?: 'express' | 'standard'
-): { deliverySlot: 'express' | 'standard'; shippingCost: number } {
+  deliverySlot?: 'express' | 'standard',
+  shippingMethods?: ShippingMethodConfigDTO[],
+  requestedCarrier?: ShippingCarrierDTO
+): {
+  deliverySlot: 'express' | 'standard';
+  shippingCost: number;
+  shippingCarrier?: ShippingCarrierDTO;
+  error?: string;
+} {
+  const isTehran = isTehranCityServer(city);
+  const activeMethods = Array.isArray(shippingMethods)
+    ? shippingMethods.filter((m) => m.isActive !== false)
+    : [];
+
+  if (activeMethods.length > 0) {
+    let selected: ShippingMethodConfigDTO | undefined;
+    if (requestedCarrier) {
+      const explicit = activeMethods.find((m) => m.id === requestedCarrier);
+      if (!explicit) {
+        return {
+          deliverySlot: 'standard',
+          shippingCost: 0,
+          error: 'روش ارسال انتخاب‌شده در حال حاضر غیرفعال است.',
+        };
+      }
+      if (explicit.tehranOnly && !isTehran) {
+        selected = activeMethods.find((m) => !m.tehranOnly) || explicit;
+      } else {
+        selected = explicit;
+      }
+    }
+
+    if (!selected) {
+      const wantSlot: 'express' | 'standard' =
+        isTehran && deliverySlot !== 'standard' ? 'express' : 'standard';
+      selected =
+        activeMethods.find(
+          (m) => m.deliverySlot === wantSlot && (!m.tehranOnly || isTehran)
+        ) ||
+        activeMethods.find((m) => !m.tehranOnly || isTehran) ||
+        activeMethods[0];
+    }
+
+    if (selected.tehranOnly && !isTehran) {
+      return {
+        deliverySlot: 'standard',
+        shippingCost: 0,
+        error: 'این روش ارسال فقط برای شهر تهران فعال است.',
+      };
+    }
+
+    const effectiveThreshold =
+      typeof selected.freeAboveToman === 'number' && selected.freeAboveToman >= 0
+        ? selected.freeAboveToman
+        : freeShippingThreshold;
+    const isFree = effectiveThreshold > 0 ? afterDiscounts >= effectiveThreshold : effectiveThreshold === 0;
+    const resolvedSlot = selected.deliverySlot;
+    return {
+      deliverySlot: resolvedSlot,
+      shippingCarrier: selected.id,
+      shippingCost: isFree ? 0 : Math.max(0, Math.round(selected.baseCostToman)),
+    };
+  }
+
   const resolvedSlot: 'express' | 'standard' =
-    isTehranCityServer(city) && deliverySlot !== 'standard' ? 'express' : 'standard';
+    isTehran && deliverySlot !== 'standard' ? 'express' : 'standard';
   if (afterDiscounts >= freeShippingThreshold) {
     return { deliverySlot: resolvedSlot, shippingCost: 0 };
   }
@@ -930,10 +1224,268 @@ export const DEFAULT_DEV_SEO_SETTINGS: SeoSettingsDTO = {
   redirects: [],
 };
 
-export const DEFAULT_DEV_SETTINGS: StoreSettingsDTO = {
+export const DEFAULT_PAYMENT_METHODS_CONFIG: PaymentMethodConfigDTO[] = [
+  {
+    id: 'online_demo',
+    label: 'پرداخت آنلاین اینترنتی',
+    description: 'شبیه‌سازی درگاه بانکی عضو شتاب (نمایشی و بدون تراکنش واقعی)',
+    badgeText: 'پیشنهادی',
+    isActive: true,
+    minAmount: null,
+    maxAmount: null,
+  },
+  {
+    id: 'snappay_demo',
+    label: 'اسنپ‌پی (۴ قسط ماهانه)',
+    description: 'پرداخت در ۴ قسط مساوی بدون سود · فقط پیش‌نمایش',
+    badgeText: 'اقساطی',
+    isActive: true,
+    minAmount: null,
+    maxAmount: null,
+  },
+  {
+    id: 'cod_demo',
+    label: 'پرداخت در محل هنگام تحویل',
+    description: 'شبیه‌سازی تسویه با کارت‌خوان سیار هنگام تحویل مرسوله (فقط نمایشی)',
+    badgeText: '',
+    isActive: true,
+    minAmount: null,
+    maxAmount: null,
+  },
+];
+
+export const DEFAULT_SHIPPING_METHODS_CONFIG: ShippingMethodConfigDTO[] = [
+  {
+    id: 'tehran_courier',
+    code: 'tehran_courier',
+    label: 'پیک موتوری فوری شهر تهران',
+    description: 'تحویل امروز (حداکثر ۳ ساعت در تهران)',
+    deliverySlot: 'express',
+    baseCostToman: TEHRAN_EXPRESS_SHIPPING_FEE_DEFAULT,
+    freeAboveToman: null,
+    estimatedDays: '۳ ساعت (تهران)',
+    tehranOnly: true,
+    isActive: true,
+    sortOrder: 1,
+  },
+  {
+    id: 'tipax',
+    code: 'tipax',
+    label: 'تیپاکس (ارسال سریع بین‌شهری)',
+    description: 'تحویل ۱ تا ۲ روز کاری به سراسر کشور با رهگیری آنلاین',
+    deliverySlot: 'standard',
+    baseCostToman: NATIONAL_POST_SHIPPING_FEE_DEFAULT,
+    freeAboveToman: null,
+    estimatedDays: '۱ تا ۲ روز کاری',
+    tehranOnly: false,
+    isActive: true,
+    sortOrder: 2,
+  },
+  {
+    id: 'pishtaz',
+    code: 'pishtaz',
+    label: 'پست پیشتاز شرکت ملی پست',
+    description: 'بیمه‌شده به تمام شهرها و نقاط ایران',
+    deliverySlot: 'standard',
+    baseCostToman: NATIONAL_POST_SHIPPING_FEE_DEFAULT,
+    freeAboveToman: null,
+    estimatedDays: '۲ تا ۴ روز کاری',
+    tehranOnly: false,
+    isActive: true,
+    sortOrder: 3,
+  },
+];
+
+export const DEFAULT_HEADER_MENU_LINKS: MenuLinkItemDTO[] = [
+  { id: 'home', label: 'صفحه اصلی', href: '/', isActive: true, sortOrder: 1 },
+  { id: 'shop', label: 'فروشگاه', href: '/catalog', categoryId: 'all', isActive: true, sortOrder: 2 },
+  { id: 'brands', label: 'برندها', href: '/brands', isActive: true, sortOrder: 3 },
+  {
+    id: 'offers',
+    label: 'پیشنهادات طلایی',
+    href: '/catalog?cat=offers',
+    categoryId: 'offers',
+    accent: true,
+    isActive: true,
+    sortOrder: 4,
+  },
+  { id: 'installments', label: 'خرید اقساطی', href: '/installments', isActive: true, sortOrder: 5 },
+  { id: 'compare', label: 'مقایسه', href: '/compare', isActive: true, sortOrder: 6 },
+  { id: 'blog', label: 'مجله تخصصی', href: '/blog', isActive: true, sortOrder: 7 },
+  { id: 'tracking', label: 'پیگیری سفارش', href: '/tracking', isActive: true, sortOrder: 8 },
+  { id: 'faq', label: 'پرسش‌های متداول', href: '/faq', isActive: true, sortOrder: 9 },
+];
+
+export const DEFAULT_FOOTER_QUICK_LINKS: FooterLinkItemDTO[] = [
+  { id: 'phones', label: 'گوشی‌های پرچمدار', href: '/category/phones', isActive: true },
+  { id: 'chargers', label: 'شارژر و پاوربانک GaN', href: '/category/chargers', isActive: true },
+  { id: 'audio', label: 'هدفون و ایرپاد', href: '/category/audio', isActive: true },
+  { id: 'brands', label: 'برندهای رسمی', href: '/brands', isActive: true },
+  { id: 'offers', label: 'تخفیف‌های شگفت‌انگیز', href: '/catalog?cat=offers', isActive: true },
+  { id: 'compare', label: 'مقایسه تخصصی موبایل‌ها', href: '/compare', isActive: true },
+  { id: 'installments', label: 'محاسبه‌گر خرید اقساطی و تعویض', href: '/installments', isActive: true },
+  { id: 'tracking', label: 'پیگیری سفارش‌ها', href: '/tracking', isActive: true },
+  { id: 'blog', label: 'مجله تخصصی موبایل', href: '/blog', isActive: true },
+];
+
+export const DEFAULT_FOOTER_CUSTOMER_LINKS: FooterLinkItemDTO[] = [
+  { id: 'about', label: 'درباره فروشگاه امیر', href: '/about', isActive: true },
+  { id: 'terms', label: 'شرایط گارانتی و قوانین خرید', href: '/terms', isActive: true },
+  { id: 'privacy', label: 'سیاست حفظ حریم خصوصی', href: '/privacy', isActive: true },
+  { id: 'faq', label: 'پرسش‌های متداول (FAQ)', href: '/faq', isActive: true },
+  { id: 'contact', label: 'تماس و ثبت تیکت پشتیبانی', href: '/contact', isActive: true },
+  { id: 'account', label: 'حساب کاربری و سفارش‌ها', href: '/account', isActive: true },
+];
+
+export const DEFAULT_GENERAL_STORE_SETTINGS: Omit<StoreSettingsDTO, 'homeSlides' | 'seoSettings'> = {
   announcementText: 'ارسال رایگان برای خریدهای بالای ۱ میلیون تومان به سراسر ایران',
   freeShippingThreshold: FREE_SHIPPING_THRESHOLD_DEFAULT,
   supportPhone: '۰۲۱-۸۸۸۸۹۹۹۹',
+  identity: {
+    storeName: 'فروشگاه موبایل امیر',
+    storeNameEn: 'Amir Mobile Store',
+    tagline: 'تخصصی موبایل و تجهیزات شارژ',
+    logoUrl: '/assets/logo-nobg-96.webp',
+    faviconUrl: '/assets/aistudio/logo_9d83163d.png',
+  },
+  contact: {
+    phone: '۰۲۱-۸۸۸۸۹۹۹۹',
+    secondaryPhone: '',
+    email: 'info@amirmobile.ir',
+    supportEmail: 'support@codenameamir.ir',
+    addressFa: 'تهران، خیابان میرداماد، مجتمع کامپیوتر پایتخت، طبقه همکف، واحد ۱۰۴',
+    postalCode: '',
+    mapUrl: '',
+    socialLinks: {
+      instagram: '',
+      telegram: '',
+      whatsapp: '',
+      aparat: '',
+      youtube: '',
+      linkedin: '',
+      twitter: '',
+      website: '',
+    },
+  },
+  currencyAndTax: {
+    currencyCode: 'IRT',
+    currencyLabel: 'تومان',
+    priceDisplayUnit: 'toman',
+    priceDisplaySuffix: 'تومان',
+    defaultNumeralMode: 'fa',
+    tax: {
+      enabled: false,
+      ratePercent: 9,
+      labelFa: 'مالیات بر ارزش افزوده',
+      includedInPrices: true,
+    },
+  },
+  schedule: {
+    workingDaysFa: 'شنبه تا پنجشنبه',
+    workingHoursFa: '۹:۰۰ الی ۲۱:۰۰',
+    supportHoursFa: 'شنبه تا پنجشنبه ۹ الی ۲۱',
+    holidayNotice:
+      'در روزهای تعطیل رسمی، ثبت سفارش آنلاین به‌صورت ۲۴ ساعته فعال است و پردازش و ارسال مرسولات در اولین روز کاری انجام می‌شود.',
+    holidays: [],
+  },
+  checkout: {
+    minOrderAmount: 0,
+    freeShippingThreshold: FREE_SHIPPING_THRESHOLD_DEFAULT,
+    allowGuestCheckout: true,
+    paymentMethods: DEFAULT_PAYMENT_METHODS_CONFIG.map((m) => ({ ...m })),
+    shippingMethods: DEFAULT_SHIPPING_METHODS_CONFIG.map((s) => ({ ...s })),
+  },
+  notifications: {
+    sms: {
+      enabled: true,
+      provider: 'kavenegar',
+      senderNumber: '',
+      sendOnOrderPlaced: true,
+      sendOnPaymentResult: true,
+      sendOnStatusChanged: true,
+      sendOnBackInStock: true,
+      orderPlacedTemplate: 'سفارش {orderCode} در {storeName} ثبت شد. مبلغ قابل پرداخت: {total} تومان.',
+      statusChangedTemplate: 'وضعیت سفارش {orderCode} در {storeName} به «{status}» تغییر یافت.',
+    },
+    email: {
+      enabled: true,
+      senderName: 'فروشگاه موبایل امیر',
+      fromEmail: 'support@codenameamir.ir',
+      replyToEmail: 'support@codenameamir.ir',
+      sendOnOrderPlaced: true,
+      sendOnPaymentResult: true,
+      sendOnStatusChanged: true,
+      sendOnWelcome: true,
+      footerSignature: 'با احترام، تیم پشتیبانی فروشگاه موبایل امیر',
+    },
+  },
+  homepage: {
+    showHeroSlider: true,
+    heroAutoplaySeconds: 6,
+    showCategoryStrip: true,
+    showFeaturedDeals: true,
+    featuredDealsTitle: 'پیشنهادات شگفت‌انگیز امروز',
+    featuredDealsSubtitle: 'تخفیف‌های محدود روی پرچمداران و اکسسوری‌های پرفروش',
+    showSpecialDiscountBanner: true,
+    specialDiscountBannerBadge: 'تخفیف‌های فصلی فروشگاه امیر',
+    specialDiscountBannerTitle: 'تا ۱۵٪ تخفیف نقدی روی پرچمداران و تجهیزات جانبی منتخب',
+    specialDiscountBannerBody:
+      'تمامی محصولات دارای برچسب پیشنهاد شگفت‌انگیز با ارسال رایگان بالای سقف سفارش، گارانتی ۱۸ ماهه و تضمین اصالت عرضه می‌شوند.',
+    showPopularProducts: true,
+    popularProductsTitle: 'پرطرفدارترین گوشی‌های هوشمند',
+    showBrandsSection: true,
+    brandsTitle: 'برندهای محبوب',
+    showAnkerBanner: true,
+    showInstallmentsBanner: true,
+    showWhyUsSection: true,
+    showRecentlyViewed: true,
+    showBlogSection: true,
+    blogTitle: 'مجله تخصصی موبایل امیر',
+    showTestimonials: true,
+  },
+  banners: [],
+  menus: {
+    headerLinks: DEFAULT_HEADER_MENU_LINKS.map((l) => ({ ...l })),
+  },
+  footer: {
+    aboutTitle: 'فروشگاه موبایل امیر',
+    aboutText:
+      'مرجع تخصصی فروش گوشی‌های هوشمند پرچمدار، تبلت‌ها، ساعت‌های هوشمند و لوازم جانبی اورجینال برندهای اپل، سامسونگ، شیائومی، هواوی و انکر با گارانتی معتبر ۱۸ ماهه شرکتی و شفافیت کامل رجیستری همتا.',
+    copyrightText: 'فروشگاه موبایل امیر — تمامی حقوق مادی و معنوی محفوظ است.',
+    rightTagline: 'تضمین اصالت کالا و شفافیت قیمت‌گذاری',
+    showTrustPillars: true,
+    showNewsletter: true,
+    newsletterTitle: 'خبرنامه تخفیف‌ها',
+    newsletterDescription:
+      'از جدیدترین موجودی‌های پرچمداران، جشنواره‌های فصلی و اطلاع‌رسانی تخفیف‌ها مطلع شوید.',
+    quickLinks: DEFAULT_FOOTER_QUICK_LINKS.map((l) => ({ ...l })),
+    customerServiceLinks: DEFAULT_FOOTER_CUSTOMER_LINKS.map((l) => ({ ...l })),
+  },
+  maintenance: {
+    enabled: false,
+    title: 'فروشگاه در حال به‌روزرسانی است',
+    message:
+      'در حال ارتقای سیستم و به‌روزرسانی اطلاعات قیمت و موجودی هستیم. لطفاً ساعاتی دیگر دوباره سر بزنید.',
+    expectedReturnLabel: 'بازگشت در کوتاه‌ترین زمان',
+    allowAdminBypass: true,
+  },
+  messages: {
+    announcementText: 'ارسال رایگان برای خریدهای بالای ۱ میلیون تومان به سراسر ایران',
+    announcementLink: '/catalog',
+    announcementActive: true,
+    topSecurityBadgeText: 'ضمانت اصالت ۱۰۰٪ و کد رجیستری همتا',
+    cartNotice: '',
+    checkoutNotice: '',
+    emptyCartMessage:
+      'می‌توانید جدیدترین گوشی‌های پرچمدار و لوازم جانبی اورجینال را در فروشگاه مشاهده کنید و به سبد خرید خود بیفزایید.',
+    orderSuccessMessage: 'سفارش شما با موفقیت ثبت شد و کد رهگیری در حساب کاربری قابل مشاهده است.',
+    holidayBannerMessage: '',
+    outOfStockMessage: 'این کالا در حال حاضر ناموجود است؛ می‌توانید اعلان موجودی را فعال کنید.',
+  },
+};
+
+export const DEFAULT_DEV_SETTINGS: StoreSettingsDTO = {
+  ...DEFAULT_GENERAL_STORE_SETTINGS,
   homeSlides: DEFAULT_DEV_HOME_SLIDES,
   seoSettings: DEFAULT_DEV_SEO_SETTINGS,
 };
@@ -3293,6 +3845,10 @@ export function calculateOrderTotalsServer(params: {
   couponContext?: CouponEvaluationContext;
   strictCouponValidation?: boolean;
   freeShippingThreshold?: number;
+  minOrderAmount?: number;
+  taxConfig?: StoreTaxConfigDTO;
+  shippingMethods?: ShippingMethodConfigDTO[];
+  shippingCarrier?: ShippingCarrierDTO;
   city?: string;
   deliverySlot?: 'express' | 'standard';
 }):
@@ -3301,9 +3857,13 @@ export function calculateOrderTotalsServer(params: {
       items: ComputedOrderItem[];
       couponCode: string | null;
       deliverySlot: 'express' | 'standard';
+      shippingCarrier?: ShippingCarrierDTO;
       subtotal: number;
       productDiscount: number;
       couponDiscount: number;
+      taxAmount: number;
+      taxRatePercent: number;
+      taxIncludedInPrices: boolean;
       shippingCost: number;
       totalAmount: number;
       stockDecrements: Array<{ productId: string; variantId?: string; qty: number }>;
@@ -3447,6 +4007,16 @@ export function calculateOrderTotalsServer(params: {
     subtotal += item.unitPrice * item.qty;
   }
 
+  const minOrderAmount = Math.max(0, Math.round(Number(params.minOrderAmount || 0)));
+  if (minOrderAmount > 0 && subtotal < minOrderAmount) {
+    const formattedMin = new Intl.NumberFormat('fa-IR').format(minOrderAmount);
+    return {
+      ok: false,
+      statusCode: 400,
+      error: `حداقل مبلغ مجاز برای ثبت سفارش ${formattedMin} تومان است.`,
+    };
+  }
+
   const productDiscount = Math.max(0, originalSubtotal - subtotal);
   const rules = params.couponRules || DEFAULT_DEV_COUPONS;
   const rawCoupon = params.couponCode ? String(params.couponCode).trim() : '';
@@ -3465,13 +4035,30 @@ export function calculateOrderTotalsServer(params: {
 
   const threshold = params.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD_DEFAULT;
   const afterDiscounts = Math.max(0, subtotal - couponDiscount);
-  const { deliverySlot, shippingCost } = resolveShippingServer(
+  const shippingRes = resolveShippingServer(
     afterDiscounts,
     threshold,
     params.city ?? 'تهران',
-    params.deliverySlot ?? 'express'
+    params.deliverySlot ?? 'express',
+    params.shippingMethods,
+    params.shippingCarrier
   );
-  const totalAmount = afterDiscounts + shippingCost;
+  if (shippingRes.error) {
+    return { ok: false, statusCode: 400, error: shippingRes.error };
+  }
+
+  const taxCfg = params.taxConfig;
+  const taxEnabled = Boolean(taxCfg?.enabled);
+  const taxRatePercent = taxEnabled
+    ? Math.min(50, Math.max(0, Number(taxCfg?.ratePercent ?? 0)))
+    : 0;
+  const taxIncludedInPrices = Boolean(taxCfg?.includedInPrices ?? true);
+  const taxAmount =
+    taxEnabled && taxRatePercent > 0 && !taxIncludedInPrices
+      ? Math.round((afterDiscounts * taxRatePercent) / 100)
+      : 0;
+
+  const totalAmount = afterDiscounts + shippingRes.shippingCost + taxAmount;
 
   const stockDecrements: Array<{ productId: string; variantId?: string; qty: number }> = [];
   const variantCoveredQtyByProduct = new Map<string, number>();
@@ -3497,11 +4084,15 @@ export function calculateOrderTotalsServer(params: {
     ok: true,
     items: computedItems,
     couponCode,
-    deliverySlot,
+    deliverySlot: shippingRes.deliverySlot,
+    ...(shippingRes.shippingCarrier ? { shippingCarrier: shippingRes.shippingCarrier } : {}),
     subtotal,
     productDiscount,
     couponDiscount,
-    shippingCost,
+    taxAmount,
+    taxRatePercent,
+    taxIncludedInPrices,
+    shippingCost: shippingRes.shippingCost,
     totalAmount,
     stockDecrements,
   };
@@ -4025,3 +4616,589 @@ export async function syncUpdatedDigikalaFiveProducts(storage: {
 
   return { updatedIds, createdIds, skippedIds };
 }
+
+function sanitizeOptionalHrefServer(raw: unknown, fallback = ''): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return fallback;
+  if (value.startsWith('/') && !value.startsWith('//')) return value.slice(0, 300);
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return value.slice(0, 600);
+      }
+    } catch {
+      return fallback;
+    }
+  }
+  return fallback;
+}
+
+function sanitizeOptionalMediaServer(raw: unknown, fallback = ''): string {
+  const value = String(raw ?? '').trim();
+  if (!value) return fallback;
+  const checked = sanitizeSlideImageUrl(value);
+  return checked || fallback;
+}
+
+export function normalizeStoreBannerItemServer(
+  raw: unknown,
+  index: number,
+  fallbackId?: string
+): StoreBannerDTO | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const title = String(obj.title ?? obj.titleFa ?? obj.title_fa ?? '').trim().slice(0, 180);
+  if (title.length < 2) return null;
+
+  const rawId = String(obj.id ?? fallbackId ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+  const id = rawId || `banner-${index + 1}-${Date.now()}`;
+  const placementRaw = String(obj.placement || 'home_middle').trim();
+  const placement: StoreBannerPlacement =
+    placementRaw === 'top_bar' ||
+    placementRaw === 'home_middle' ||
+    placementRaw === 'home_bottom' ||
+    placementRaw === 'catalog_top'
+      ? placementRaw
+      : 'home_middle';
+
+  const sortOrderNum = Number(obj.sortOrder ?? obj.sort_order ?? index + 1);
+  return {
+    id,
+    title,
+    subtitle: String(obj.subtitle ?? obj.subtitleFa ?? obj.subtitle_fa ?? '').trim().slice(0, 350),
+    imageUrl: sanitizeOptionalMediaServer(obj.imageUrl ?? obj.image_url, ''),
+    linkUrl: sanitizeOptionalHrefServer(obj.linkUrl ?? obj.link_url, '/catalog'),
+    ctaLabel: String(obj.ctaLabel ?? obj.cta_label ?? '').trim().slice(0, 60) || 'مشاهده',
+    placement,
+    sortOrder: Number.isFinite(sortOrderNum) ? Math.max(0, Math.round(sortOrderNum)) : index + 1,
+    isActive:
+      obj.isActive !== undefined
+        ? Boolean(obj.isActive)
+        : obj.is_active !== undefined
+        ? Boolean(obj.is_active)
+        : true,
+    ...(typeof obj.badgeText === 'string' && obj.badgeText.trim()
+      ? { badgeText: obj.badgeText.trim().slice(0, 60) }
+      : {}),
+  };
+}
+
+export function normalizeStoreSettingsServer(
+  rawInput: unknown,
+  current?: StoreSettingsDTO
+): StoreSettingsDTO {
+  const base = current ? { ...DEFAULT_DEV_SETTINGS, ...current } : { ...DEFAULT_DEV_SETTINGS };
+  const input =
+    rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput)
+      ? (rawInput as Record<string, unknown>)
+      : {};
+
+  const rawIdentity = (input.identity as Record<string, unknown> | undefined) || {};
+  const prevIdentity = base.identity || DEFAULT_GENERAL_STORE_SETTINGS.identity!;
+  const identity: StoreIdentityDTO = {
+    storeName:
+      String(rawIdentity.storeName ?? prevIdentity.storeName).trim().slice(0, 120) ||
+      DEFAULT_GENERAL_STORE_SETTINGS.identity!.storeName,
+    storeNameEn: String(rawIdentity.storeNameEn ?? prevIdentity.storeNameEn).trim().slice(0, 120),
+    tagline: String(rawIdentity.tagline ?? prevIdentity.tagline).trim().slice(0, 180),
+    logoUrl:
+      rawIdentity.logoUrl !== undefined
+        ? sanitizeOptionalMediaServer(rawIdentity.logoUrl, '')
+        : (prevIdentity.logoUrl ?? DEFAULT_GENERAL_STORE_SETTINGS.identity!.logoUrl),
+    faviconUrl:
+      rawIdentity.faviconUrl !== undefined
+        ? sanitizeOptionalMediaServer(rawIdentity.faviconUrl, '')
+        : (prevIdentity.faviconUrl ?? DEFAULT_GENERAL_STORE_SETTINGS.identity!.faviconUrl),
+  };
+
+  const rawContact = (input.contact as Record<string, unknown> | undefined) || {};
+  const prevContact = base.contact || DEFAULT_GENERAL_STORE_SETTINGS.contact!;
+  const rawSocial = (rawContact.socialLinks as Record<string, unknown> | undefined) || {};
+  const prevSocial = prevContact.socialLinks || DEFAULT_GENERAL_STORE_SETTINGS.contact!.socialLinks;
+  const phone =
+    String(rawContact.phone ?? input.supportPhone ?? base.supportPhone ?? prevContact.phone)
+      .trim()
+      .slice(0, 40) || DEFAULT_GENERAL_STORE_SETTINGS.supportPhone;
+  const contact: StoreContactDTO = {
+    phone,
+    secondaryPhone: String(rawContact.secondaryPhone ?? prevContact.secondaryPhone).trim().slice(0, 40),
+    email: String(rawContact.email ?? prevContact.email).trim().slice(0, 140),
+    supportEmail: String(rawContact.supportEmail ?? prevContact.supportEmail).trim().slice(0, 140),
+    addressFa: String(rawContact.addressFa ?? prevContact.addressFa).trim().slice(0, 400),
+    postalCode: toEnglishDigitsServer(String(rawContact.postalCode ?? prevContact.postalCode).trim()).slice(0, 20),
+    mapUrl: sanitizeOptionalHrefServer(rawContact.mapUrl ?? prevContact.mapUrl, ''),
+    socialLinks: {
+      instagram: sanitizeOptionalHrefServer(rawSocial.instagram ?? prevSocial.instagram, ''),
+      telegram: sanitizeOptionalHrefServer(rawSocial.telegram ?? prevSocial.telegram, ''),
+      whatsapp: sanitizeOptionalHrefServer(rawSocial.whatsapp ?? prevSocial.whatsapp, ''),
+      aparat: sanitizeOptionalHrefServer(rawSocial.aparat ?? prevSocial.aparat, ''),
+      youtube: sanitizeOptionalHrefServer(rawSocial.youtube ?? prevSocial.youtube, ''),
+      linkedin: sanitizeOptionalHrefServer(rawSocial.linkedin ?? prevSocial.linkedin, ''),
+      twitter: sanitizeOptionalHrefServer(rawSocial.twitter ?? prevSocial.twitter, ''),
+      website: sanitizeOptionalHrefServer(rawSocial.website ?? prevSocial.website, ''),
+    },
+  };
+
+  const rawCurrency = (input.currencyAndTax as Record<string, unknown> | undefined) || {};
+  const prevCurrency = base.currencyAndTax || DEFAULT_GENERAL_STORE_SETTINGS.currencyAndTax!;
+  const rawTax = (rawCurrency.tax as Record<string, unknown> | undefined) || {};
+  const prevTax = prevCurrency.tax;
+  const currencyCode = rawCurrency.currencyCode === 'IRR' ? 'IRR' : rawCurrency.currencyCode === 'IRT' ? 'IRT' : prevCurrency.currencyCode;
+  const unitRaw = String(rawCurrency.priceDisplayUnit ?? prevCurrency.priceDisplayUnit).trim();
+  const priceDisplayUnit: PriceDisplayUnit =
+    unitRaw === 'thousand_toman' || unitRaw === 'million_toman' || unitRaw === 'rial'
+      ? unitRaw
+      : 'toman';
+  const defaultUnitSuffix =
+    priceDisplayUnit === 'rial'
+      ? 'ریال'
+      : priceDisplayUnit === 'thousand_toman'
+      ? 'هزار تومان'
+      : priceDisplayUnit === 'million_toman'
+      ? 'میلیون تومان'
+      : 'تومان';
+  const taxRateRaw = Number(rawTax.ratePercent ?? prevTax.ratePercent);
+  const currencyAndTax: CurrencyAndTaxSettingsDTO = {
+    currencyCode,
+    currencyLabel:
+      String(rawCurrency.currencyLabel ?? (currencyCode === 'IRR' ? 'ریال' : 'تومان'))
+        .trim()
+        .slice(0, 30) || (currencyCode === 'IRR' ? 'ریال' : 'تومان'),
+    priceDisplayUnit,
+    priceDisplaySuffix:
+      String(rawCurrency.priceDisplaySuffix ?? defaultUnitSuffix).trim().slice(0, 40) || defaultUnitSuffix,
+    defaultNumeralMode:
+      rawCurrency.defaultNumeralMode === 'en'
+        ? 'en'
+        : rawCurrency.defaultNumeralMode === 'fa'
+        ? 'fa'
+        : prevCurrency.defaultNumeralMode,
+    tax: {
+      enabled: rawTax.enabled !== undefined ? Boolean(rawTax.enabled) : prevTax.enabled,
+      ratePercent: Number.isFinite(taxRateRaw) ? Math.min(50, Math.max(0, Math.round(taxRateRaw * 100) / 100)) : prevTax.ratePercent,
+      labelFa: String(rawTax.labelFa ?? prevTax.labelFa).trim().slice(0, 60) || 'مالیات بر ارزش افزوده',
+      includedInPrices:
+        rawTax.includedInPrices !== undefined ? Boolean(rawTax.includedInPrices) : prevTax.includedInPrices,
+    },
+  };
+
+  const rawSchedule = (input.schedule as Record<string, unknown> | undefined) || {};
+  const prevSchedule = base.schedule || DEFAULT_GENERAL_STORE_SETTINGS.schedule!;
+  const rawHolidays = Array.isArray(rawSchedule.holidays) ? rawSchedule.holidays : prevSchedule.holidays;
+  const holidays: StoreHolidayItemDTO[] = rawHolidays
+    .slice(0, 60)
+    .map((h, idx): StoreHolidayItemDTO | null => {
+      if (!h || typeof h !== 'object') return null;
+      const ho = h as Record<string, unknown>;
+      const title = String(ho.title ?? '').trim().slice(0, 120);
+      const dateJalali = String(ho.dateJalali ?? '').trim().slice(0, 40);
+      if (!title && !dateJalali) return null;
+      return {
+        id: String(ho.id || `holiday-${idx + 1}`).trim().slice(0, 60),
+        dateJalali,
+        title: title || 'تعطیل رسمی',
+        isActive: ho.isActive !== false,
+      };
+    })
+    .filter((h): h is StoreHolidayItemDTO => Boolean(h));
+
+  const schedule: StoreScheduleSettingsDTO = {
+    workingDaysFa: String(rawSchedule.workingDaysFa ?? prevSchedule.workingDaysFa).trim().slice(0, 120),
+    workingHoursFa: String(rawSchedule.workingHoursFa ?? prevSchedule.workingHoursFa).trim().slice(0, 120),
+    supportHoursFa: String(rawSchedule.supportHoursFa ?? prevSchedule.supportHoursFa).trim().slice(0, 140),
+    holidayNotice: String(rawSchedule.holidayNotice ?? prevSchedule.holidayNotice).trim().slice(0, 400),
+    holidays,
+  };
+
+  const rawCheckout = (input.checkout as Record<string, unknown> | undefined) || {};
+  const prevCheckout = base.checkout || DEFAULT_GENERAL_STORE_SETTINGS.checkout!;
+  const minOrderRaw = Number(rawCheckout.minOrderAmount ?? prevCheckout.minOrderAmount);
+  const freeShipRaw = Number(
+    rawCheckout.freeShippingThreshold ??
+      input.freeShippingThreshold ??
+      base.freeShippingThreshold ??
+      prevCheckout.freeShippingThreshold
+  );
+  const freeShippingThreshold = Number.isFinite(freeShipRaw)
+    ? Math.max(0, Math.round(freeShipRaw))
+    : FREE_SHIPPING_THRESHOLD_DEFAULT;
+
+  const rawPayments = Array.isArray(rawCheckout.paymentMethods)
+    ? rawCheckout.paymentMethods
+    : prevCheckout.paymentMethods;
+  const paymentMap = new Map<PaymentMethodDTO, PaymentMethodConfigDTO>(
+    DEFAULT_PAYMENT_METHODS_CONFIG.map((d) => [d.id, { ...d }])
+  );
+  for (const item of rawPayments) {
+    if (!item || typeof item !== 'object') continue;
+    const po = item as Record<string, unknown>;
+    const id = String(po.id || '').trim() as PaymentMethodDTO;
+    if (id !== 'online_demo' && id !== 'snappay_demo' && id !== 'cod_demo') continue;
+    const def = paymentMap.get(id)!;
+    const minAmt = po.minAmount != null && Number.isFinite(Number(po.minAmount)) ? Math.max(0, Math.round(Number(po.minAmount))) : null;
+    const maxAmt = po.maxAmount != null && Number.isFinite(Number(po.maxAmount)) ? Math.max(0, Math.round(Number(po.maxAmount))) : null;
+    paymentMap.set(id, {
+      id,
+      label: String(po.label ?? def.label).trim().slice(0, 100) || def.label,
+      description: String(po.description ?? def.description).trim().slice(0, 260),
+      badgeText: String(po.badgeText ?? def.badgeText ?? '').trim().slice(0, 40),
+      isActive: po.isActive !== false,
+      minAmount: minAmt,
+      maxAmount: maxAmt,
+    });
+  }
+
+  const rawShippings = Array.isArray(rawCheckout.shippingMethods)
+    ? rawCheckout.shippingMethods
+    : prevCheckout.shippingMethods;
+  const shippingMap = new Map<ShippingCarrierDTO, ShippingMethodConfigDTO>(
+    DEFAULT_SHIPPING_METHODS_CONFIG.map((s) => [s.id, { ...s }])
+  );
+  for (const item of rawShippings) {
+    if (!item || typeof item !== 'object') continue;
+    const so = item as Record<string, unknown>;
+    const id = String(so.id || so.code || '').trim() as ShippingCarrierDTO;
+    if (id !== 'tehran_courier' && id !== 'tipax' && id !== 'pishtaz') continue;
+    const def = shippingMap.get(id)!;
+    const baseCostRaw = Number(so.baseCostToman ?? def.baseCostToman);
+    const freeAbove =
+      so.freeAboveToman !== undefined && so.freeAboveToman !== null && so.freeAboveToman !== ''
+        ? Math.max(0, Math.round(Number(so.freeAboveToman)))
+        : null;
+    const sortOrderRaw = Number(so.sortOrder ?? def.sortOrder);
+    shippingMap.set(id, {
+      id,
+      code: id,
+      label: String(so.label ?? def.label).trim().slice(0, 120) || def.label,
+      description: String(so.description ?? def.description).trim().slice(0, 260),
+      deliverySlot:
+        so.deliverySlot === 'express' || so.deliverySlot === 'standard'
+          ? so.deliverySlot
+          : def.deliverySlot,
+      baseCostToman: Number.isFinite(baseCostRaw) ? Math.max(0, Math.round(baseCostRaw)) : def.baseCostToman,
+      freeAboveToman: freeAbove !== null && Number.isFinite(freeAbove) ? freeAbove : null,
+      estimatedDays: String(so.estimatedDays ?? def.estimatedDays).trim().slice(0, 80),
+      tehranOnly: so.tehranOnly !== undefined ? Boolean(so.tehranOnly) : def.tehranOnly,
+      isActive: so.isActive !== false,
+      sortOrder: Number.isFinite(sortOrderRaw) ? Math.round(sortOrderRaw) : def.sortOrder,
+    });
+  }
+
+  const checkout: StoreCheckoutSettingsDTO = {
+    minOrderAmount: Number.isFinite(minOrderRaw) ? Math.max(0, Math.round(minOrderRaw)) : 0,
+    freeShippingThreshold,
+    allowGuestCheckout:
+      rawCheckout.allowGuestCheckout !== undefined
+        ? Boolean(rawCheckout.allowGuestCheckout)
+        : prevCheckout.allowGuestCheckout,
+    paymentMethods: [...paymentMap.values()],
+    shippingMethods: [...shippingMap.values()].sort((a, b) => a.sortOrder - b.sortOrder),
+  };
+
+  const rawNotifications = (input.notifications as Record<string, unknown> | undefined) || {};
+  const prevNotif = base.notifications || DEFAULT_GENERAL_STORE_SETTINGS.notifications!;
+  const rawSms = (rawNotifications.sms as Record<string, unknown> | undefined) || {};
+  const rawEmail = (rawNotifications.email as Record<string, unknown> | undefined) || {};
+  const smsProviderRaw = String(rawSms.provider ?? prevNotif.sms.provider).trim();
+  const smsProvider =
+    smsProviderRaw === 'kavenegar' ||
+    smsProviderRaw === 'smsir' ||
+    smsProviderRaw === 'webhook' ||
+    smsProviderRaw === 'disabled'
+      ? smsProviderRaw
+      : prevNotif.sms.provider;
+
+  const notifications: StoreNotificationSettingsDTO = {
+    sms: {
+      enabled: rawSms.enabled !== undefined ? Boolean(rawSms.enabled) : prevNotif.sms.enabled,
+      provider: smsProvider,
+      senderNumber: String(rawSms.senderNumber ?? prevNotif.sms.senderNumber).trim().slice(0, 40),
+      sendOnOrderPlaced:
+        rawSms.sendOnOrderPlaced !== undefined
+          ? Boolean(rawSms.sendOnOrderPlaced)
+          : prevNotif.sms.sendOnOrderPlaced,
+      sendOnPaymentResult:
+        rawSms.sendOnPaymentResult !== undefined
+          ? Boolean(rawSms.sendOnPaymentResult)
+          : prevNotif.sms.sendOnPaymentResult,
+      sendOnStatusChanged:
+        rawSms.sendOnStatusChanged !== undefined
+          ? Boolean(rawSms.sendOnStatusChanged)
+          : prevNotif.sms.sendOnStatusChanged,
+      sendOnBackInStock:
+        rawSms.sendOnBackInStock !== undefined
+          ? Boolean(rawSms.sendOnBackInStock)
+          : prevNotif.sms.sendOnBackInStock,
+      orderPlacedTemplate:
+        String(rawSms.orderPlacedTemplate ?? prevNotif.sms.orderPlacedTemplate).trim().slice(0, 300) ||
+        prevNotif.sms.orderPlacedTemplate,
+      statusChangedTemplate:
+        String(rawSms.statusChangedTemplate ?? prevNotif.sms.statusChangedTemplate).trim().slice(0, 300) ||
+        prevNotif.sms.statusChangedTemplate,
+    },
+    email: {
+      enabled: rawEmail.enabled !== undefined ? Boolean(rawEmail.enabled) : prevNotif.email.enabled,
+      senderName:
+        String(rawEmail.senderName ?? prevNotif.email.senderName).trim().slice(0, 100) ||
+        prevNotif.email.senderName,
+      fromEmail: String(rawEmail.fromEmail ?? prevNotif.email.fromEmail).trim().slice(0, 140),
+      replyToEmail: String(rawEmail.replyToEmail ?? prevNotif.email.replyToEmail).trim().slice(0, 140),
+      sendOnOrderPlaced:
+        rawEmail.sendOnOrderPlaced !== undefined
+          ? Boolean(rawEmail.sendOnOrderPlaced)
+          : prevNotif.email.sendOnOrderPlaced,
+      sendOnPaymentResult:
+        rawEmail.sendOnPaymentResult !== undefined
+          ? Boolean(rawEmail.sendOnPaymentResult)
+          : prevNotif.email.sendOnPaymentResult,
+      sendOnStatusChanged:
+        rawEmail.sendOnStatusChanged !== undefined
+          ? Boolean(rawEmail.sendOnStatusChanged)
+          : prevNotif.email.sendOnStatusChanged,
+      sendOnWelcome:
+        rawEmail.sendOnWelcome !== undefined
+          ? Boolean(rawEmail.sendOnWelcome)
+          : prevNotif.email.sendOnWelcome,
+      footerSignature: String(rawEmail.footerSignature ?? prevNotif.email.footerSignature)
+        .trim()
+        .slice(0, 260),
+    },
+  };
+
+  const rawHome = (input.homepage as Record<string, unknown> | undefined) || {};
+  const prevHome = base.homepage || DEFAULT_GENERAL_STORE_SETTINGS.homepage!;
+  const autoplayRaw = Number(rawHome.heroAutoplaySeconds ?? prevHome.heroAutoplaySeconds);
+  const homepage: HomePageSettingsDTO = {
+    showHeroSlider: rawHome.showHeroSlider !== undefined ? Boolean(rawHome.showHeroSlider) : prevHome.showHeroSlider,
+    heroAutoplaySeconds: Number.isFinite(autoplayRaw) ? Math.min(30, Math.max(2, Math.round(autoplayRaw))) : prevHome.heroAutoplaySeconds,
+    showCategoryStrip: rawHome.showCategoryStrip !== undefined ? Boolean(rawHome.showCategoryStrip) : prevHome.showCategoryStrip,
+    showFeaturedDeals: rawHome.showFeaturedDeals !== undefined ? Boolean(rawHome.showFeaturedDeals) : prevHome.showFeaturedDeals,
+    featuredDealsTitle: String(rawHome.featuredDealsTitle ?? prevHome.featuredDealsTitle).trim().slice(0, 120),
+    featuredDealsSubtitle: String(rawHome.featuredDealsSubtitle ?? prevHome.featuredDealsSubtitle).trim().slice(0, 220),
+    showSpecialDiscountBanner:
+      rawHome.showSpecialDiscountBanner !== undefined
+        ? Boolean(rawHome.showSpecialDiscountBanner)
+        : prevHome.showSpecialDiscountBanner,
+    specialDiscountBannerBadge: String(
+      rawHome.specialDiscountBannerBadge ?? prevHome.specialDiscountBannerBadge
+    )
+      .trim()
+      .slice(0, 100),
+    specialDiscountBannerTitle: String(
+      rawHome.specialDiscountBannerTitle ?? prevHome.specialDiscountBannerTitle
+    )
+      .trim()
+      .slice(0, 180),
+    specialDiscountBannerBody: String(
+      rawHome.specialDiscountBannerBody ?? prevHome.specialDiscountBannerBody
+    )
+      .trim()
+      .slice(0, 360),
+    showPopularProducts:
+      rawHome.showPopularProducts !== undefined ? Boolean(rawHome.showPopularProducts) : prevHome.showPopularProducts,
+    popularProductsTitle: String(rawHome.popularProductsTitle ?? prevHome.popularProductsTitle).trim().slice(0, 120),
+    showBrandsSection:
+      rawHome.showBrandsSection !== undefined ? Boolean(rawHome.showBrandsSection) : prevHome.showBrandsSection,
+    brandsTitle: String(rawHome.brandsTitle ?? prevHome.brandsTitle).trim().slice(0, 120),
+    showAnkerBanner: rawHome.showAnkerBanner !== undefined ? Boolean(rawHome.showAnkerBanner) : prevHome.showAnkerBanner,
+    showInstallmentsBanner:
+      rawHome.showInstallmentsBanner !== undefined
+        ? Boolean(rawHome.showInstallmentsBanner)
+        : prevHome.showInstallmentsBanner,
+    showWhyUsSection:
+      rawHome.showWhyUsSection !== undefined ? Boolean(rawHome.showWhyUsSection) : prevHome.showWhyUsSection,
+    showRecentlyViewed:
+      rawHome.showRecentlyViewed !== undefined ? Boolean(rawHome.showRecentlyViewed) : prevHome.showRecentlyViewed,
+    showBlogSection: rawHome.showBlogSection !== undefined ? Boolean(rawHome.showBlogSection) : prevHome.showBlogSection,
+    blogTitle: String(rawHome.blogTitle ?? prevHome.blogTitle).trim().slice(0, 120),
+    showTestimonials:
+      rawHome.showTestimonials !== undefined ? Boolean(rawHome.showTestimonials) : prevHome.showTestimonials,
+  };
+
+  const rawBanners = Array.isArray(input.banners) ? input.banners : base.banners || [];
+  const banners: StoreBannerDTO[] = rawBanners
+    .slice(0, 30)
+    .map((b, idx) => normalizeStoreBannerItemServer(b, idx))
+    .filter((b): b is StoreBannerDTO => Boolean(b))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const rawMenus = (input.menus as Record<string, unknown> | undefined) || {};
+  const prevMenus = base.menus || DEFAULT_GENERAL_STORE_SETTINGS.menus!;
+  const rawHeaderLinks = Array.isArray(rawMenus.headerLinks) ? rawMenus.headerLinks : prevMenus.headerLinks;
+  const headerLinks: MenuLinkItemDTO[] = rawHeaderLinks
+    .slice(0, 20)
+    .map((m, idx): MenuLinkItemDTO | null => {
+      if (!m || typeof m !== 'object') return null;
+      const mo = m as Record<string, unknown>;
+      const label = String(mo.label ?? '').trim().slice(0, 60);
+      if (!label) return null;
+      const sortRaw = Number(mo.sortOrder ?? idx + 1);
+      return {
+        id: String(mo.id || `nav-${idx + 1}`).trim().slice(0, 60),
+        label,
+        href: sanitizeOptionalHrefServer(mo.href, '/'),
+        ...(typeof mo.categoryId === 'string' && mo.categoryId.trim()
+          ? { categoryId: mo.categoryId.trim().slice(0, 40) }
+          : {}),
+        accent: Boolean(mo.accent),
+        isActive: mo.isActive !== false,
+        sortOrder: Number.isFinite(sortRaw) ? Math.round(sortRaw) : idx + 1,
+        openInNewTab: Boolean(mo.openInNewTab),
+      };
+    })
+    .filter((m): m is MenuLinkItemDTO => Boolean(m))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const menus: StoreMenusSettingsDTO = {
+    headerLinks: headerLinks.length > 0 ? headerLinks : DEFAULT_HEADER_MENU_LINKS.map((l) => ({ ...l })),
+  };
+
+  const rawFooter = (input.footer as Record<string, unknown> | undefined) || {};
+  const prevFooter = base.footer || DEFAULT_GENERAL_STORE_SETTINGS.footer!;
+  const normalizeFooterLinks = (arr: unknown, fallback: FooterLinkItemDTO[]): FooterLinkItemDTO[] => {
+    if (!Array.isArray(arr)) return fallback.map((l) => ({ ...l }));
+    const list = arr
+      .slice(0, 20)
+      .map((item, idx): FooterLinkItemDTO | null => {
+        if (!item || typeof item !== 'object') return null;
+        const fo = item as Record<string, unknown>;
+        const label = String(fo.label ?? '').trim().slice(0, 80);
+        if (!label) return null;
+        return {
+          id: String(fo.id || `fl-${idx + 1}`).trim().slice(0, 60),
+          label,
+          href: sanitizeOptionalHrefServer(fo.href, '/'),
+          isActive: fo.isActive !== false,
+        };
+      })
+      .filter((x): x is FooterLinkItemDTO => Boolean(x));
+    return list;
+  };
+
+  const footer: StoreFooterSettingsDTO = {
+    aboutTitle: String(rawFooter.aboutTitle ?? prevFooter.aboutTitle).trim().slice(0, 120) || prevFooter.aboutTitle,
+    aboutText: String(rawFooter.aboutText ?? prevFooter.aboutText).trim().slice(0, 800),
+    copyrightText: String(rawFooter.copyrightText ?? prevFooter.copyrightText).trim().slice(0, 220),
+    rightTagline: String(rawFooter.rightTagline ?? prevFooter.rightTagline).trim().slice(0, 160),
+    showTrustPillars:
+      rawFooter.showTrustPillars !== undefined ? Boolean(rawFooter.showTrustPillars) : prevFooter.showTrustPillars,
+    showNewsletter:
+      rawFooter.showNewsletter !== undefined ? Boolean(rawFooter.showNewsletter) : prevFooter.showNewsletter,
+    newsletterTitle: String(rawFooter.newsletterTitle ?? prevFooter.newsletterTitle).trim().slice(0, 100),
+    newsletterDescription: String(rawFooter.newsletterDescription ?? prevFooter.newsletterDescription)
+      .trim()
+      .slice(0, 300),
+    quickLinks: normalizeFooterLinks(rawFooter.quickLinks, prevFooter.quickLinks),
+    customerServiceLinks: normalizeFooterLinks(rawFooter.customerServiceLinks, prevFooter.customerServiceLinks),
+  };
+
+  const rawMaintenance = (input.maintenance as Record<string, unknown> | undefined) || {};
+  const prevMaintenance = base.maintenance || DEFAULT_GENERAL_STORE_SETTINGS.maintenance!;
+  const maintenance: MaintenanceSettingsDTO = {
+    enabled:
+      rawMaintenance.enabled !== undefined ? Boolean(rawMaintenance.enabled) : prevMaintenance.enabled,
+    title:
+      String(rawMaintenance.title ?? prevMaintenance.title).trim().slice(0, 140) ||
+      DEFAULT_GENERAL_STORE_SETTINGS.maintenance!.title,
+    message:
+      String(rawMaintenance.message ?? prevMaintenance.message).trim().slice(0, 500) ||
+      DEFAULT_GENERAL_STORE_SETTINGS.maintenance!.message,
+    expectedReturnLabel: String(
+      rawMaintenance.expectedReturnLabel ?? prevMaintenance.expectedReturnLabel
+    )
+      .trim()
+      .slice(0, 100),
+    allowAdminBypass:
+      rawMaintenance.allowAdminBypass !== undefined
+        ? Boolean(rawMaintenance.allowAdminBypass)
+        : prevMaintenance.allowAdminBypass,
+  };
+
+  const rawMessages = (input.messages as Record<string, unknown> | undefined) || {};
+  const prevMessages = base.messages || DEFAULT_GENERAL_STORE_SETTINGS.messages!;
+  const announcementText = normalizeLegacyStoreCopy(
+    String(
+      rawMessages.announcementText ??
+        input.announcementText ??
+        base.announcementText ??
+        prevMessages.announcementText
+    )
+      .trim()
+      .slice(0, 260)
+  );
+  const messages: StoreMessagesSettingsDTO = {
+    announcementText,
+    announcementLink: sanitizeOptionalHrefServer(
+      rawMessages.announcementLink ?? prevMessages.announcementLink,
+      '/catalog'
+    ),
+    announcementActive:
+      rawMessages.announcementActive !== undefined
+        ? Boolean(rawMessages.announcementActive)
+        : prevMessages.announcementActive,
+    topSecurityBadgeText: String(
+      rawMessages.topSecurityBadgeText ?? prevMessages.topSecurityBadgeText
+    )
+      .trim()
+      .slice(0, 140),
+    cartNotice: String(rawMessages.cartNotice ?? prevMessages.cartNotice).trim().slice(0, 350),
+    checkoutNotice: String(rawMessages.checkoutNotice ?? prevMessages.checkoutNotice).trim().slice(0, 350),
+    emptyCartMessage: String(rawMessages.emptyCartMessage ?? prevMessages.emptyCartMessage)
+      .trim()
+      .slice(0, 350),
+    orderSuccessMessage: String(rawMessages.orderSuccessMessage ?? prevMessages.orderSuccessMessage)
+      .trim()
+      .slice(0, 350),
+    holidayBannerMessage: String(rawMessages.holidayBannerMessage ?? prevMessages.holidayBannerMessage)
+      .trim()
+      .slice(0, 260),
+    outOfStockMessage: String(rawMessages.outOfStockMessage ?? prevMessages.outOfStockMessage)
+      .trim()
+      .slice(0, 260),
+  };
+
+  return {
+    announcementText: messages.announcementText,
+    freeShippingThreshold: checkout.freeShippingThreshold,
+    supportPhone: contact.phone,
+    ...(base.homeSlides ? { homeSlides: base.homeSlides } : {}),
+    ...(base.seoSettings ? { seoSettings: base.seoSettings } : {}),
+    identity,
+    contact,
+    currencyAndTax,
+    schedule,
+    checkout,
+    notifications,
+    homepage,
+    banners,
+    menus,
+    footer,
+    maintenance,
+    messages,
+    updatedAt:
+      typeof input.updatedAt === 'string' && input.updatedAt.trim()
+        ? input.updatedAt
+        : new Date().toISOString(),
+  };
+}
+
+export function toPublicStoreSettingsServer(full: StoreSettingsDTO): StoreSettingsDTO {
+  const normalized = normalizeStoreSettingsServer(full, full);
+  const { notifications: _omitAdminNotifs, ...publicFields } = normalized;
+  return {
+    ...publicFields,
+    banners: (normalized.banners || [])
+      .filter((b) => b.isActive !== false)
+      .sort((a, b) => a.sortOrder - b.sortOrder),
+    ...(normalized.homeSlides ? { homeSlides: normalized.homeSlides } : {}),
+    ...(normalized.seoSettings ? { seoSettings: normalized.seoSettings } : {}),
+  };
+}
+
