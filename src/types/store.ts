@@ -403,6 +403,7 @@ export interface OrderLookupResult {
 export interface ContactFormData {
   fullName: string;
   phone: string;
+  email?: string;
   department: string;
   orderCode: string;
   message: string;
@@ -414,12 +415,14 @@ export interface SupportTicket {
   ticketCode: string;
   fullName: string;
   phone: string;
+  email?: string | null;
   department: string;
   orderCode: string;
   message: string;
   status?: 'open' | 'in_progress' | 'resolved';
   adminReply?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface StockAlertItem {
@@ -455,6 +458,8 @@ export type NotificationEventType =
   | 'review_submitted'
   | 'review_approved'
   | 'question_answered'
+  | 'ticket_created'
+  | 'ticket_status_changed'
   | 'ticket_reply'
   | 'broadcast'
   | 'order_update'
@@ -825,6 +830,9 @@ export interface EmailNotificationSettings {
   sendOnPaymentResult: boolean;
   sendOnStatusChanged: boolean;
   sendOnWelcome: boolean;
+  sendOnTicketCreated?: boolean;
+  sendOnTicketStatusChanged?: boolean;
+  sendOnTicketReply?: boolean;
   footerSignature: string;
 }
 

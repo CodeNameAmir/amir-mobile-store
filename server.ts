@@ -3277,20 +3277,29 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const auth = await getAuthFromRequest(req);
       const fullName = String(req.body?.fullName || auth?.user.fullName || '').trim();
       const phone = normalizePhone(req.body?.phone || auth?.user.phone);
+      const rawEmail = String(req.body?.email || '').trim();
+      const cleanEmail = rawEmail ? normalizeEmail(rawEmail) : '';
       const department = String(req.body?.department || 'فروش و مشاوره تخصصی').trim();
       const orderCode = String(req.body?.orderCode || '').trim().toUpperCase();
       const message = String(req.body?.message || '').trim();
+
+      if (cleanEmail && !isValidEmail(cleanEmail)) {
+        res.status(400).json({ error: 'فرمت ایمیل واردشده معتبر نیست.' });
+        return;
+      }
 
       if (fullName.length < 3 || !/^09\d{9}$/.test(phone) || message.length < 10) {
         res.status(400).json({ error: 'لطفاً نام، شماره موبایل معتبر و شرح پیام (حداقل ۱۰ کاراکتر) را وارد کنید.' });
         return;
       }
 
+      const persistedEmail = cleanEmail || auth?.user.email || null;
       const ticket = await storage.createSupportTicket({
         userId: auth?.user.id ?? null,
         ticketCode: `TKT-${crypto.randomInt(1000, 99999)}`,
         fullName,
         phone,
+        email: persistedEmail,
         department,
         orderCode,
         message,
@@ -3298,7 +3307,27 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         createdAt: new Date().toISOString(),
       });
 
-      res.status(201).json({ ticket, syncedToDatabase: true });
+      let notifyEmail: string | null = persistedEmail;
+      if (!notifyEmail) {
+        const matchedUser = await storage.findUserByPhone(phone).catch(() => null);
+        if (matchedUser?.email) {
+          notifyEmail = matchedUser.email;
+        }
+      }
+
+      let emailDispatched = false;
+      try {
+        const notifyResult = await notifier.notifyTicketCreated(ticket, notifyEmail);
+        emailDispatched = notifyResult.deliveredChannels.includes('email');
+      } catch (err) {
+        console.warn('[TicketCreatedNotification]', err instanceof Error ? err.message : err);
+      }
+
+      res.status(201).json({
+        ticket,
+        syncedToDatabase: true,
+        notifications: { emailDispatched },
+      });
     } catch (err) {
       next(err);
     }

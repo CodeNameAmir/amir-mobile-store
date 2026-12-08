@@ -941,17 +941,69 @@ export function createAdminPhaseRouter(deps: {
     }
   });
 
+  const TICKET_STATUS_LABELS_PHASE: Record<string, string> = {
+    open: 'باز (در انتظار بررسی)',
+    in_progress: 'در حال بررسی کارشناس',
+    resolved: 'پاسخ‌داده‌شده / بسته‌شده',
+  };
+
+  const resolveTicketEmailPhase = async (ticketRow: Record<string, any>): Promise<string | null> => {
+    const direct = String(ticketRow?.email || '').trim().toLowerCase();
+    if (direct && direct.includes('@')) return direct;
+    if (ticketRow?.user_id) {
+      const { data: uById } = await supabase
+        .from('app_users')
+        .select('email')
+        .eq('id', ticketRow.user_id)
+        .maybeSingle();
+      if (uById?.email) return String(uById.email).trim().toLowerCase();
+    }
+    if (ticketRow?.phone) {
+      const { data: uByPhone } = await supabase
+        .from('app_users')
+        .select('email')
+        .eq('phone', ticketRow.phone)
+        .maybeSingle();
+      if (uByPhone?.email) return String(uByPhone.email).trim().toLowerCase();
+    }
+    if (ticketRow?.ticket_code) {
+      const { data: fallbackEmailRow } = await supabase
+        .from('store_settings')
+        .select('value')
+        .eq('key', `ticket_email_${ticketRow.ticket_code}`)
+        .maybeSingle();
+      const val = typeof fallbackEmailRow?.value === 'string' ? fallbackEmailRow.value.trim().toLowerCase() : '';
+      if (val && val.includes('@')) return val;
+    }
+    return null;
+  };
+
   const updateTicketHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id || '');
+      const { data: existingRow } = await supabase
+        .from('support_tickets')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+
       const b = req.body || {};
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (b.status !== undefined) patch.status = b.status;
       if (b.priority !== undefined) patch.priority = b.priority;
-      if (b.assignedTo !== undefined) patch.assigned_to = b.assignedTo;
-      if (b.internalNote !== undefined) patch.internal_note = b.internalNote;
-      if (b.slaDueAt !== undefined) patch.sla_due_at = b.slaDueAt;
-      if (b.adminReply !== undefined) patch.admin_reply = b.adminReply;
+      if (b.assignedTo !== undefined || b.assigned_to !== undefined) {
+        patch.assigned_to = b.assignedTo ?? b.assigned_to;
+      }
+      if (b.internalNote !== undefined || b.internal_note !== undefined) {
+        patch.internal_note = b.internalNote ?? b.internal_note;
+      }
+      if (b.slaDueAt !== undefined || b.sla_due_at !== undefined) {
+        patch.sla_due_at = b.slaDueAt ?? b.sla_due_at;
+      }
+      const incomingReply = b.adminReply ?? b.admin_reply ?? (req.path.endsWith('/reply') ? b.message : undefined);
+      if (incomingReply !== undefined) {
+        patch.admin_reply = String(incomingReply ?? '').trim();
+      }
 
       const { data, error } = await supabase
         .from('support_tickets')
@@ -960,14 +1012,81 @@ export function createAdminPhaseRouter(deps: {
         .select('*')
         .single();
       if (error) throw error;
-      await logAction(req, 'ticket.update', 'support_ticket', id, patch);
-      res.json({ ticket: data });
+
+      await logAction(req, req.path.endsWith('/reply') ? 'ticket.reply' : 'ticket.update', 'support_ticket', id, patch);
+
+      let statusChangedDispatched = false;
+      let replyDispatched = false;
+
+      if (deps.sendEmail && data) {
+        const { data: notifRow } = await supabase
+          .from('store_settings')
+          .select('value')
+          .eq('key', 'admin_notification_settings')
+          .maybeSingle();
+        const emailCfg = (notifRow?.value && typeof notifRow.value === 'object' ? (notifRow.value as any).email : null) || {};
+        if (emailCfg.enabled !== false) {
+          const recipientEmail = await resolveTicketEmailPhase(data);
+          if (recipientEmail) {
+            const prevStatus = String(existingRow?.status || '');
+            const nextStatus = String(data.status || '');
+            const statusChanged = Boolean(b.status !== undefined && prevStatus && nextStatus && prevStatus !== nextStatus);
+            const cleanReply = String(patch.admin_reply || '').trim();
+            const replyChanged = Boolean(cleanReply && cleanReply !== String(existingRow?.admin_reply || '').trim());
+
+            if (statusChanged && emailCfg.sendOnTicketStatusChanged !== false) {
+              const prevLabel = TICKET_STATUS_LABELS_PHASE[prevStatus] || prevStatus;
+              const nextLabel = TICKET_STATUS_LABELS_PHASE[nextStatus] || nextStatus;
+              const subject = `تغییر وضعیت تیکت ${data.ticket_code}: ${nextLabel}`;
+              const body = [
+                `سلام ${data.full_name || 'کاربر گرامی'}،`,
+                `وضعیت تیکت شماره ${data.ticket_code} از «${prevLabel}» به «${nextLabel}» تغییر یافت.`,
+                cleanReply ? `پاسخ کارشناس پشتیبانی:\n${cleanReply}` : '',
+              ].filter(Boolean).join('\n\n');
+              const mailRes = await deps.sendEmail({
+                to: recipientEmail,
+                subject,
+                html: wrapRtlEmailHtml(subject, body),
+                idempotencyKey: `ticket-status-${data.ticket_code}-${nextStatus}-${Date.now()}`,
+                tags: [{ name: 'category', value: 'ticket_status_changed' }],
+              }).catch(() => null);
+              statusChangedDispatched = Boolean(mailRes?.sent || mailRes?.delivered);
+            }
+
+            if (replyChanged && emailCfg.sendOnTicketReply !== false) {
+              const subject = `پاسخ پشتیبانی به تیکت ${data.ticket_code}`;
+              const body = [
+                `سلام ${data.full_name || 'کاربر گرامی'}،`,
+                `پاسخ جدید کارشناسان پشتیبانی برای تیکت شماره ${data.ticket_code}:`,
+                cleanReply,
+              ].join('\n\n');
+              const mailRes = await deps.sendEmail({
+                to: recipientEmail,
+                subject,
+                html: wrapRtlEmailHtml(subject, body),
+                idempotencyKey: `ticket-reply-${data.ticket_code}-${Date.now()}`,
+                tags: [{ name: 'category', value: 'ticket_reply' }],
+              }).catch(() => null);
+              replyDispatched = Boolean(mailRes?.sent || mailRes?.delivered);
+            }
+          }
+        }
+      }
+
+      res.json({
+        ticket: data,
+        notifications: {
+          statusChangedDispatched,
+          replyDispatched,
+        },
+      });
     } catch (err) {
       next(err);
     }
   };
   router.patch('/tickets/:id', updateTicketHandler);
   router.put('/tickets/:id', updateTicketHandler);
+  router.post('/tickets/:id/reply', updateTicketHandler);
 
   router.get('/reviews', async (req, res, next) => {
     try {

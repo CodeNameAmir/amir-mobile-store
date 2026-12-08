@@ -1018,17 +1018,23 @@ export const storeApi = {
   async submitSupportTicket(payload: {
     fullName: string;
     phone: string;
+    email?: string;
     department: string;
     orderCode?: string;
     message: string;
-  }): Promise<{ ticket: SupportTicket; syncedToDatabase: boolean }> {
-    return requestJson<{ ticket: SupportTicket; syncedToDatabase: boolean }>(
-      '/api/support-tickets',
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }
-    );
+  }): Promise<{
+    ticket: SupportTicket;
+    syncedToDatabase: boolean;
+    notifications?: { emailDispatched?: boolean };
+  }> {
+    return requestJson<{
+      ticket: SupportTicket;
+      syncedToDatabase: boolean;
+      notifications?: { emailDispatched?: boolean };
+    }>('/api/support-tickets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
   async subscribeNewsletter(

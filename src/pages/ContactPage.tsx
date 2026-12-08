@@ -34,7 +34,7 @@ const SOCIAL_LABELS: Record<string, string> = {
 };
 
 export const ContactPage: React.FC = () => {
-  const { buildHref, handleLinkClick, showToast, numeralMode, storeSettings } = useStore();
+  const { buildHref, handleLinkClick, showToast, numeralMode, storeSettings, user } = useStore();
   const storeName = storeSettings.identity?.storeName || 'فروشگاه موبایل امیر';
   const contactPhone = storeSettings.contact?.phone || storeSettings.supportPhone || '۰۲۱-۸۸۸۸۹۹۹۹';
   const secondaryPhone = storeSettings.contact?.secondaryPhone || '';
@@ -71,8 +71,9 @@ export const ContactPage: React.FC = () => {
     };
   }, [storeName]);
   const [form, setForm] = useState<ContactFormData>({
-    fullName: '',
-    phone: '',
+    fullName: user?.fullName || '',
+    phone: user?.phone || '',
+    email: user?.email || '',
     department: 'فروش و مشاوره تخصصی',
     orderCode: '',
     message: '',
@@ -80,6 +81,16 @@ export const ContactPage: React.FC = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submittedTicket, setSubmittedTicket] = useState<SupportTicket | null>(null);
   const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setForm((prev) => ({
+      ...prev,
+      fullName: prev.fullName || user.fullName || '',
+      phone: prev.phone || user.phone || '',
+      email: prev.email || user.email || '',
+    }));
+  }, [user]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,17 +100,20 @@ export const ContactPage: React.FC = () => {
 
     setSending(true);
     try {
+      const cleanEmail = (form.email || '').trim();
       const res = await storeApi.submitSupportTicket({
         fullName: form.fullName.trim(),
         phone: form.phone.trim(),
+        email: cleanEmail || undefined,
         department: form.department,
         orderCode: form.orderCode.trim(),
         message: form.message.trim(),
       });
       setSubmittedTicket(res.ticket);
       setForm({
-        fullName: '',
-        phone: '',
+        fullName: user?.fullName || '',
+        phone: user?.phone || '',
+        email: user?.email || '',
         department: 'فروش و مشاوره تخصصی',
         orderCode: '',
         message: '',
@@ -152,7 +166,15 @@ export const ContactPage: React.FC = () => {
               </p>
               <p className="text-xs leading-6 text-[#11161E] dark:text-[#E2E8F0]">
                 کارشناسان دپارتمان {submittedTicket.department} در کوتاه‌ترین زمان با شماره{' '}
-                <span dir="ltr" className="font-mono">{formatDigits(submittedTicket.phone, numeralMode)}</span> تماس می‌گیرند.
+                <span dir="ltr" className="font-mono">{formatDigits(submittedTicket.phone, numeralMode)}</span> تماس می‌گیرند
+                {submittedTicket.email ? (
+                  <>
+                    {' '}و تاییدیه ثبت، تغییر وضعیت و پاسخ کارشناس به نشانی{' '}
+                    <span dir="ltr" className="font-mono">{submittedTicket.email}</span> ایمیل خواهد شد.
+                  </>
+                ) : (
+                  '.'
+                )}
               </p>
             </div>
           )}
@@ -201,6 +223,28 @@ export const ContactPage: React.FC = () => {
                   </p>
                 )}
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="cnt-email" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                ایمیل جهت اطلاع‌رسانی و دریافت پاسخ (اختیاری)
+              </label>
+              <input
+                id="cnt-email"
+                type="email"
+                dir="ltr"
+                value={form.email || ''}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'cnt-email-err' : undefined}
+                onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                placeholder="name@example.com"
+                className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+              />
+              {errors.email && (
+                <p id="cnt-email-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                  {errors.email}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

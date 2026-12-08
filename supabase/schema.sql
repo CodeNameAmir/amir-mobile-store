@@ -807,6 +807,9 @@ alter table public.products
 alter table public.support_tickets
   add column if not exists user_id uuid references public.app_users(id) on delete set null;
 
+alter table public.support_tickets
+  add column if not exists email text;
+
 create index if not exists idx_support_tickets_user_id
   on public.support_tickets (user_id);
 

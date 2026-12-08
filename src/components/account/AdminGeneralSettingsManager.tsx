@@ -114,6 +114,9 @@ const DEFAULT_NOTIFICATIONS: StoreNotificationSettings = {
     sendOnPaymentResult: true,
     sendOnStatusChanged: true,
     sendOnWelcome: true,
+    sendOnTicketCreated: true,
+    sendOnTicketStatusChanged: true,
+    sendOnTicketReply: true,
     footerSignature: 'با احترام، تیم پشتیبانی فروشگاه موبایل امیر',
   },
 };
@@ -2301,6 +2304,48 @@ export const AdminGeneralSettingsManager: React.FC<{
                     notifications: {
                       ...p.notifications,
                       email: { ...p.notifications.email, sendOnWelcome: checked },
+                    },
+                  }))
+                }
+              />
+              <ToggleSwitch
+                id="email-ticket-created"
+                label="ارسال ایمیل تایید هنگام ثبت تیکت پشتیبانی"
+                checked={draft.notifications.email.sendOnTicketCreated !== false}
+                onChange={(checked) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    notifications: {
+                      ...p.notifications,
+                      email: { ...p.notifications.email, sendOnTicketCreated: checked },
+                    },
+                  }))
+                }
+              />
+              <ToggleSwitch
+                id="email-ticket-status-changed"
+                label="ارسال ایمیل اطلاع‌رسانی تغییر وضعیت تیکت"
+                checked={draft.notifications.email.sendOnTicketStatusChanged !== false}
+                onChange={(checked) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    notifications: {
+                      ...p.notifications,
+                      email: { ...p.notifications.email, sendOnTicketStatusChanged: checked },
+                    },
+                  }))
+                }
+              />
+              <ToggleSwitch
+                id="email-ticket-reply"
+                label="ارسال ایمیل هنگام ثبت پاسخ کارشناس روی تیکت"
+                checked={draft.notifications.email.sendOnTicketReply !== false}
+                onChange={(checked) =>
+                  updateDraft((p) => ({
+                    ...p,
+                    notifications: {
+                      ...p.notifications,
+                      email: { ...p.notifications.email, sendOnTicketReply: checked },
                     },
                   }))
                 }

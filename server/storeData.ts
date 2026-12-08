@@ -472,6 +472,9 @@ export interface EmailNotificationSettingsDTO {
   sendOnPaymentResult: boolean;
   sendOnStatusChanged: boolean;
   sendOnWelcome: boolean;
+  sendOnTicketCreated: boolean;
+  sendOnTicketStatusChanged: boolean;
+  sendOnTicketReply: boolean;
   footerSignature: string;
 }
 
@@ -616,12 +619,18 @@ export interface SupportTicketDTO {
   ticketCode: string;
   fullName: string;
   phone: string;
+  email?: string | null;
   department: string;
   orderCode: string;
   message: string;
   status: 'open' | 'in_progress' | 'resolved';
+  priority?: string;
+  assignedTo?: string | null;
+  internalNote?: string | null;
+  slaDueAt?: string | null;
   adminReply?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface StockAlertDTO {
@@ -657,6 +666,8 @@ export type NotificationEventType =
   | 'review_submitted'
   | 'review_approved'
   | 'question_answered'
+  | 'ticket_created'
+  | 'ticket_status_changed'
   | 'ticket_reply'
   | 'broadcast'
   | 'order_update'
@@ -1416,6 +1427,9 @@ export const DEFAULT_GENERAL_STORE_SETTINGS: Omit<StoreSettingsDTO, 'homeSlides'
       sendOnPaymentResult: true,
       sendOnStatusChanged: true,
       sendOnWelcome: true,
+      sendOnTicketCreated: true,
+      sendOnTicketStatusChanged: true,
+      sendOnTicketReply: true,
       footerSignature: 'با احترام، تیم پشتیبانی فروشگاه موبایل امیر',
     },
   },
@@ -4966,6 +4980,18 @@ export function normalizeStoreSettingsServer(
         rawEmail.sendOnWelcome !== undefined
           ? Boolean(rawEmail.sendOnWelcome)
           : prevNotif.email.sendOnWelcome,
+      sendOnTicketCreated:
+        rawEmail.sendOnTicketCreated !== undefined
+          ? Boolean(rawEmail.sendOnTicketCreated)
+          : prevNotif.email.sendOnTicketCreated !== false,
+      sendOnTicketStatusChanged:
+        rawEmail.sendOnTicketStatusChanged !== undefined
+          ? Boolean(rawEmail.sendOnTicketStatusChanged)
+          : prevNotif.email.sendOnTicketStatusChanged !== false,
+      sendOnTicketReply:
+        rawEmail.sendOnTicketReply !== undefined
+          ? Boolean(rawEmail.sendOnTicketReply)
+          : prevNotif.email.sendOnTicketReply !== false,
       footerSignature: String(rawEmail.footerSignature ?? prevNotif.email.footerSignature)
         .trim()
         .slice(0, 260),

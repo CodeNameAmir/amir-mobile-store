@@ -250,3 +250,169 @@ export function buildGeneralNotificationEmailContent(params: {
   );
   return { subject: params.subject, html };
 }
+
+const TICKET_STATUS_LABELS_FA: Record<'open' | 'in_progress' | 'resolved', string> = {
+  open: 'باز · در صف بررسی',
+  in_progress: 'در حال بررسی کارشناس',
+  resolved: 'پاسخ‌داده‌شده / بسته',
+};
+
+export function buildTicketCreatedEmailContent(params: {
+  fullName: string;
+  ticketCode: string;
+  department: string;
+  orderCode?: string;
+  message: string;
+  storeName?: string;
+  trackingUrl?: string;
+}): { subject: string; html: string } {
+  const storeName = params.storeName?.trim() || 'فروشگاه موبایل امیر';
+  const safeName = escapeHtml(params.fullName || 'کاربر گرامی');
+  const safeCode = escapeHtml(params.ticketCode);
+  const safeDept = escapeHtml(params.department);
+  const safeOrder = params.orderCode ? escapeHtml(params.orderCode) : '';
+  const safeMessage = escapeHtml(params.message).replace(/\n/g, '<br/>');
+  const subject = `ثبت تیکت پشتیبانی ${params.ticketCode} — ${storeName}`;
+
+  const ctaHtml = params.trackingUrl
+    ? `<div style="text-align:center;margin:20px 0 8px 0;">
+         <a href="${escapeHtml(params.trackingUrl)}" style="display:inline-block;padding:11px 24px;background-color:#1453d6;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:13px;">
+           مشاهده وضعیت تیکت‌های من
+         </a>
+       </div>`
+    : '';
+
+  const html = wrapEmailLayout(
+    subject,
+    `
+      <p style="margin:0 0 12px 0;font-weight:bold;font-size:16px;color:#0b1c30;">تیکت پشتیبانی شما با موفقیت ثبت شد</p>
+      <p style="margin:0 0 12px 0;color:#434655;">سلام ${safeName}،</p>
+      <p style="margin:0 0 14px 0;color:#434655;">
+        پیام شما در دپارتمان <strong>${safeDept}</strong> ثبت شد و همکاران ما در کوتاه‌ترین زمان آن را بررسی خواهند کرد.
+      </p>
+      <div style="margin:16px 0;padding:14px 16px;background-color:#eff4ff;border:1px solid #bfdbfe;border-radius:12px;">
+        <div style="font-size:12px;color:#434655;margin-bottom:4px;">کد پیگیری تیکت</div>
+        <div dir="ltr" style="font-size:18px;font-weight:bold;color:#004ac6;font-family:monospace;">${safeCode}</div>
+        ${safeOrder ? `<div style="font-size:12px;color:#434655;margin-top:8px;">شماره سفارش مرتبط: <strong dir="ltr">${safeOrder}</strong></div>` : ''}
+      </div>
+      <div style="margin:14px 0;padding:14px 16px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-size:13px;color:#1e293b;">
+        <div style="font-size:11px;color:#64748b;margin-bottom:6px;">متن پیام ثبت‌شده:</div>
+        <div>${safeMessage}</div>
+      </div>
+      ${ctaHtml}
+    `
+  );
+
+  return { subject, html };
+}
+
+export function buildTicketStatusChangedEmailContent(params: {
+  fullName: string;
+  ticketCode: string;
+  department: string;
+  previousStatus?: 'open' | 'in_progress' | 'resolved';
+  nextStatus: 'open' | 'in_progress' | 'resolved';
+  adminReply?: string;
+  storeName?: string;
+  trackingUrl?: string;
+}): { subject: string; html: string } {
+  const storeName = params.storeName?.trim() || 'فروشگاه موبایل امیر';
+  const safeName = escapeHtml(params.fullName || 'کاربر گرامی');
+  const safeCode = escapeHtml(params.ticketCode);
+  const safeDept = escapeHtml(params.department);
+  const nextLabel = TICKET_STATUS_LABELS_FA[params.nextStatus] || params.nextStatus;
+  const prevLabel = params.previousStatus
+    ? TICKET_STATUS_LABELS_FA[params.previousStatus] || params.previousStatus
+    : '';
+  const safeReply = params.adminReply?.trim()
+    ? escapeHtml(params.adminReply.trim()).replace(/\n/g, '<br/>')
+    : '';
+
+  const palette =
+    params.nextStatus === 'resolved'
+      ? { bg: '#ecfdf5', border: '#a7f3d0', text: '#047857' }
+      : params.nextStatus === 'in_progress'
+      ? { bg: '#eff4ff', border: '#bfdbfe', text: '#004ac6' }
+      : { bg: '#fffbeb', border: '#fde68a', text: '#b45309' };
+
+  const subject = `تغییر وضعیت تیکت ${params.ticketCode}: ${nextLabel} — ${storeName}`;
+
+  const ctaHtml = params.trackingUrl
+    ? `<div style="text-align:center;margin:20px 0 8px 0;">
+         <a href="${escapeHtml(params.trackingUrl)}" style="display:inline-block;padding:11px 24px;background-color:#1453d6;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:13px;">
+           مشاهده جزئیات تیکت
+         </a>
+       </div>`
+    : '';
+
+  const html = wrapEmailLayout(
+    subject,
+    `
+      <p style="margin:0 0 12px 0;font-weight:bold;font-size:16px;color:#0b1c30;">بروزرسانی وضعیت تیکت پشتیبانی</p>
+      <p style="margin:0 0 12px 0;color:#434655;">سلام ${safeName}،</p>
+      <p style="margin:0 0 14px 0;color:#434655;">
+        وضعیت تیکت شماره <strong dir="ltr">${safeCode}</strong> (دپارتمان ${safeDept})
+        ${prevLabel ? `از «${escapeHtml(prevLabel)}» ` : ''}به «<strong>${escapeHtml(nextLabel)}</strong>» تغییر یافت.
+      </p>
+      <div style="margin:16px 0;padding:14px 16px;background-color:${palette.bg};border:1px solid ${palette.border};border-radius:12px;">
+        <div style="font-size:12px;color:#434655;margin-bottom:4px;">وضعیت فعلی تیکت</div>
+        <div style="font-size:16px;font-weight:bold;color:${palette.text};">${escapeHtml(nextLabel)}</div>
+      </div>
+      ${
+        safeReply
+          ? `<div style="margin:14px 0;padding:14px 16px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-size:13px;color:#1e293b;">
+               <div style="font-size:11px;color:#64748b;margin-bottom:6px;">پاسخ کارشناس پشتیبانی:</div>
+               <div>${safeReply}</div>
+             </div>`
+          : ''
+      }
+      ${ctaHtml}
+    `
+  );
+
+  return { subject, html };
+}
+
+export function buildTicketReplyEmailContent(params: {
+  fullName: string;
+  ticketCode: string;
+  department: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  adminReply: string;
+  storeName?: string;
+  trackingUrl?: string;
+}): { subject: string; html: string } {
+  const storeName = params.storeName?.trim() || 'فروشگاه موبایل امیر';
+  const safeName = escapeHtml(params.fullName || 'کاربر گرامی');
+  const safeCode = escapeHtml(params.ticketCode);
+  const safeDept = escapeHtml(params.department);
+  const statusLabel = TICKET_STATUS_LABELS_FA[params.status] || params.status;
+  const safeReply = escapeHtml(params.adminReply.trim()).replace(/\n/g, '<br/>');
+  const subject = `پاسخ پشتیبانی به تیکت ${params.ticketCode} — ${storeName}`;
+
+  const ctaHtml = params.trackingUrl
+    ? `<div style="text-align:center;margin:20px 0 8px 0;">
+         <a href="${escapeHtml(params.trackingUrl)}" style="display:inline-block;padding:11px 24px;background-color:#1453d6;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:13px;">
+           مشاهده تیکت در پنل کاربری
+         </a>
+       </div>`
+    : '';
+
+  const html = wrapEmailLayout(
+    subject,
+    `
+      <p style="margin:0 0 12px 0;font-weight:bold;font-size:16px;color:#0b1c30;">پاسخ جدید کارشناس پشتیبانی</p>
+      <p style="margin:0 0 12px 0;color:#434655;">سلام ${safeName}،</p>
+      <p style="margin:0 0 14px 0;color:#434655;">
+        کارشناسان دپارتمان <strong>${safeDept}</strong> پاسخ جدیدی برای تیکت شماره <strong dir="ltr">${safeCode}</strong> ثبت کردند (وضعیت: ${escapeHtml(statusLabel)}):
+      </p>
+      <div style="margin:16px 0;padding:16px;background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;font-size:14px;color:#0b1c30;line-height:1.85;">
+        ${safeReply}
+      </div>
+      ${ctaHtml}
+    `
+  );
+
+  return { subject, html };
+}
+

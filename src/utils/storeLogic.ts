@@ -1471,6 +1471,10 @@ export function validateContactForm(data: ContactFormData): Record<string, strin
   if (!/^09\d{9}$/.test(phoneEn)) {
     errors.phone = 'شماره تماس همراه باید ۱۱ رقم و با ۰۹ شروع شود.';
   }
+  const emailClean = (data.email || '').trim();
+  if (emailClean && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailClean)) {
+    errors.email = 'لطفاً یک آدرس ایمیل معتبر وارد کنید.';
+  }
   if (data.message.trim().length < 10) {
     errors.message = 'متن پیام باید حداقل ۱۰ کاراکتر باشد.';
   }

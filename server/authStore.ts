@@ -284,6 +284,7 @@ export interface AuthStorageAdapter {
   findUserByEmail(email: string): Promise<StoredUserRecord | null>;
   findUserByUsername(username: string): Promise<StoredUserRecord | null>;
   findUserById(userId: string): Promise<StoredUserRecord | null>;
+  findUserByPhone(phone: string): Promise<StoredUserRecord | null>;
   createUser(params: {
     email: string;
     username?: string;
@@ -381,6 +382,24 @@ export interface AuthStorageAdapter {
   mergeUserCart(userId: string, guestItems: StoredCartItemRecord[]): Promise<StoredCartItemRecord[]>;
   createSupportTicket(ticket: SupportTicketDTO): Promise<SupportTicketDTO>;
   listUserSupportTickets(userId: string, phone?: string): Promise<SupportTicketDTO[]>;
+  listSupportTickets(params?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{ tickets: SupportTicketDTO[]; total: number; page: number; pageSize: number; totalPages: number }>;
+  findSupportTicketByIdOrCode(idOrCode: string): Promise<SupportTicketDTO | null>;
+  updateSupportTicket(
+    idOrCode: string,
+    patch: {
+      status?: SupportTicketDTO['status'];
+      priority?: string;
+      assignedTo?: string | null;
+      internalNote?: string | null;
+      slaDueAt?: string | null;
+      adminReply?: string;
+    }
+  ): Promise<SupportTicketDTO | null>;
   listUserStockAlerts(userId: string): Promise<StockAlertDTO[]>;
   subscribeStockAlert(input: {
     userId?: string | null;
@@ -1474,6 +1493,22 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         .eq('id', userId)
         .maybeSingle();
       if (error) throw new Error(`Supabase user lookup failed: ${error.message}`);
+      if (!data) return null;
+      const row = data as Record<string, unknown>;
+      return hydrateUserExtrasFallback(row, mapSupabaseUserRow(row));
+    },
+
+    async findUserByPhone(phone: string) {
+      const cleanPhone = normalizePhone(phone);
+      if (!/^09\d{9}$/.test(cleanPhone)) return null;
+      const { data, error } = await supabase
+        .from('app_users')
+        .select('*')
+        .eq('phone', cleanPhone)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(`Supabase phone user lookup failed: ${error.message}`);
       if (!data) return null;
       const row = data as Record<string, unknown>;
       return hydrateUserExtrasFallback(row, mapSupabaseUserRow(row));
@@ -3361,6 +3396,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
     },
 
     async createSupportTicket(ticket: SupportTicketDTO) {
+      const cleanEmail = ticket.email ? String(ticket.email).trim().toLowerCase() : '';
       const baseInsert: Record<string, unknown> = {
         ticket_code: ticket.ticketCode,
         full_name: ticket.fullName,
@@ -3373,6 +3409,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       const extInsert: Record<string, unknown> = {
         ...baseInsert,
         user_id: ticket.userId && isUuid(ticket.userId) ? ticket.userId : null,
+        ...(cleanEmail ? { email: cleanEmail } : {}),
       };
       let { data, error } = await supabase
         .from('support_tickets')
@@ -3380,9 +3417,19 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         .select('*')
         .single();
       if (error && isSchemaColumnMismatch(error)) {
-        const fb = await supabase.from('support_tickets').insert(baseInsert).select('*').single();
-        data = fb.data;
-        error = fb.error;
+        const noEmailInsert: Record<string, unknown> = {
+          ...baseInsert,
+          ...(ticket.userId && isUuid(ticket.userId) ? { user_id: ticket.userId } : {}),
+        };
+        const fb = await supabase.from('support_tickets').insert(noEmailInsert).select('*').single();
+        if (fb.error && isSchemaColumnMismatch(fb.error)) {
+          const fb2 = await supabase.from('support_tickets').insert(baseInsert).select('*').single();
+          data = fb2.data;
+          error = fb2.error;
+        } else {
+          data = fb.data;
+          error = fb.error;
+        }
       }
       if (error || !data) {
         throw new Error(`Supabase support ticket failed: ${error?.message || 'no row returned'}`);
@@ -3393,13 +3440,30 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         ticketCode: String(data.ticket_code),
         fullName: String(data.full_name),
         phone: String(data.phone),
+        email: data.email ? String(data.email) : cleanEmail || null,
         department: String(data.department),
         orderCode: data.order_code ? String(data.order_code) : '',
         message: String(data.message),
         status: (data.status as SupportTicketDTO['status']) || 'open',
+        priority: data.priority ? String(data.priority) : undefined,
+        assignedTo: data.assigned_to ? String(data.assigned_to) : null,
+        internalNote: data.internal_note ? String(data.internal_note) : null,
+        slaDueAt: data.sla_due_at ? String(data.sla_due_at) : null,
         adminReply: data.admin_reply ? String(data.admin_reply) : undefined,
         createdAt: formatPersianTimestamp(data.created_at),
+        updatedAt: data.updated_at ? String(data.updated_at) : undefined,
       };
+      if (cleanEmail && !data.email) {
+        try {
+          await supabase.from('store_settings').upsert({
+            key: `ticket_email_${created.ticketCode.toUpperCase()}`,
+            value: cleanEmail,
+            updated_at: new Date().toISOString(),
+          });
+        } catch {
+          // Non-fatal fallback email link
+        }
+      }
       if (ticket.userId && !data.user_id) {
         try {
           const key = `user_tickets_${ticket.userId}`;
@@ -3449,13 +3513,166 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           ticketCode: String(row.ticket_code || ''),
           fullName: String(row.full_name || ''),
           phone: String(row.phone || ''),
+          email: row.email ? String(row.email) : null,
           department: String(row.department || ''),
           orderCode: row.order_code ? String(row.order_code) : '',
           message: String(row.message || ''),
           status: (row.status as SupportTicketDTO['status']) || 'open',
           adminReply: row.admin_reply ? String(row.admin_reply) : undefined,
           createdAt: formatPersianTimestamp(row.created_at),
+          updatedAt: row.updated_at ? String(row.updated_at) : undefined,
         }));
+    },
+
+    async listSupportTickets(params = {}) {
+      const search = String(params.search || '').trim().toLowerCase();
+      const status = String(params.status || '').trim();
+      const page = Math.max(1, Number(params.page) || 1);
+      const pageSize = Math.min(100, Math.max(1, Number(params.pageSize) || 12));
+
+      let query = supabase.from('support_tickets').select('*').order('created_at', { ascending: false });
+      if (status) query = query.eq('status', status);
+      const { data, error } = await query;
+      if (error) {
+        throw new Error(`Supabase list tickets failed: ${error.message}`);
+      }
+      let rows = (data || []).map((row: Record<string, unknown>) => ({
+        id: String(row.id),
+        userId: row.user_id ? String(row.user_id) : null,
+        ticketCode: String(row.ticket_code || ''),
+        fullName: String(row.full_name || ''),
+        phone: String(row.phone || ''),
+        email: row.email ? String(row.email) : null,
+        department: String(row.department || ''),
+        orderCode: row.order_code ? String(row.order_code) : '',
+        message: String(row.message || ''),
+        status: (row.status as SupportTicketDTO['status']) || 'open',
+        priority: row.priority ? String(row.priority) : undefined,
+        assignedTo: row.assigned_to ? String(row.assigned_to) : null,
+        internalNote: row.internal_note ? String(row.internal_note) : null,
+        slaDueAt: row.sla_due_at ? String(row.sla_due_at) : null,
+        adminReply: row.admin_reply ? String(row.admin_reply) : undefined,
+        createdAt: String(row.created_at || new Date().toISOString()),
+        updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+      }));
+      if (search) {
+        rows = rows.filter((t) =>
+          `${t.ticketCode} ${t.fullName} ${t.phone} ${t.email || ''} ${t.orderCode || ''} ${t.message}`
+            .toLowerCase()
+            .includes(search)
+        );
+      }
+      const total = rows.length;
+      return {
+        tickets: rows.slice((page - 1) * pageSize, page * pageSize),
+        total,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      };
+    },
+
+    async findSupportTicketByIdOrCode(idOrCode: string) {
+      const clean = String(idOrCode || '').trim();
+      if (!clean) return null;
+      let query = supabase.from('support_tickets').select('*');
+      query = isUuid(clean) ? query.eq('id', clean) : query.eq('ticket_code', clean.toUpperCase());
+      const { data, error } = await query.maybeSingle();
+      if (error) throw new Error(`Supabase find ticket failed: ${error.message}`);
+      if (!data) return null;
+      const row = data as Record<string, unknown>;
+      let resolvedEmail = row.email ? String(row.email) : null;
+      if (!resolvedEmail && row.ticket_code) {
+        try {
+          const fb = await supabase
+            .from('store_settings')
+            .select('value')
+            .eq('key', `ticket_email_${String(row.ticket_code).toUpperCase()}`)
+            .maybeSingle();
+          if (typeof fb.data?.value === 'string' && fb.data.value) {
+            resolvedEmail = fb.data.value;
+          }
+        } catch {
+          // Ignore
+        }
+      }
+      return {
+        id: String(row.id),
+        userId: row.user_id ? String(row.user_id) : null,
+        ticketCode: String(row.ticket_code || ''),
+        fullName: String(row.full_name || ''),
+        phone: String(row.phone || ''),
+        email: resolvedEmail,
+        department: String(row.department || ''),
+        orderCode: row.order_code ? String(row.order_code) : '',
+        message: String(row.message || ''),
+        status: (row.status as SupportTicketDTO['status']) || 'open',
+        priority: row.priority ? String(row.priority) : undefined,
+        assignedTo: row.assigned_to ? String(row.assigned_to) : null,
+        internalNote: row.internal_note ? String(row.internal_note) : null,
+        slaDueAt: row.sla_due_at ? String(row.sla_due_at) : null,
+        adminReply: row.admin_reply ? String(row.admin_reply) : undefined,
+        createdAt: String(row.created_at || new Date().toISOString()),
+        updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+      };
+    },
+
+    async updateSupportTicket(idOrCode: string, patchInput) {
+      const clean = String(idOrCode || '').trim();
+      if (!clean) return null;
+      const existing = await this.findSupportTicketByIdOrCode(clean);
+      if (!existing || !existing.id) return null;
+
+      const dbPatch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (patchInput.status !== undefined) dbPatch.status = patchInput.status;
+      if (patchInput.priority !== undefined) dbPatch.priority = patchInput.priority;
+      if (patchInput.assignedTo !== undefined) dbPatch.assigned_to = patchInput.assignedTo;
+      if (patchInput.internalNote !== undefined) dbPatch.internal_note = patchInput.internalNote;
+      if (patchInput.slaDueAt !== undefined) dbPatch.sla_due_at = patchInput.slaDueAt;
+      if (patchInput.adminReply !== undefined) dbPatch.admin_reply = patchInput.adminReply;
+
+      let { data, error } = await supabase
+        .from('support_tickets')
+        .update(dbPatch)
+        .eq('id', existing.id)
+        .select('*')
+        .single();
+      if (error && isSchemaColumnMismatch(error)) {
+        const basicPatch: Record<string, unknown> = { updated_at: dbPatch.updated_at };
+        if (patchInput.status !== undefined) basicPatch.status = patchInput.status;
+        if (patchInput.adminReply !== undefined) basicPatch.admin_reply = patchInput.adminReply;
+        const fb = await supabase
+          .from('support_tickets')
+          .update(basicPatch)
+          .eq('id', existing.id)
+          .select('*')
+          .single();
+        data = fb.data;
+        error = fb.error;
+      }
+      if (error || !data) {
+        throw new Error(`Supabase update ticket failed: ${error?.message || 'no row returned'}`);
+      }
+      const row = data as Record<string, unknown>;
+      return {
+        id: String(row.id),
+        userId: row.user_id ? String(row.user_id) : existing.userId ?? null,
+        ticketCode: String(row.ticket_code || existing.ticketCode),
+        fullName: String(row.full_name || existing.fullName),
+        phone: String(row.phone || existing.phone),
+        email: row.email ? String(row.email) : existing.email ?? null,
+        department: String(row.department || existing.department),
+        orderCode: row.order_code ? String(row.order_code) : '',
+        message: String(row.message || existing.message),
+        status: (row.status as SupportTicketDTO['status']) || 'open',
+        priority: row.priority ? String(row.priority) : undefined,
+        assignedTo: row.assigned_to ? String(row.assigned_to) : null,
+        internalNote: row.internal_note ? String(row.internal_note) : null,
+        slaDueAt: row.sla_due_at ? String(row.sla_due_at) : null,
+        adminReply: row.admin_reply ? String(row.admin_reply) : undefined,
+        createdAt: String(row.created_at || existing.createdAt),
+        updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+      };
     },
 
     async subscribeNewsletter(contact: string) {
@@ -6150,6 +6367,22 @@ export function createMemoryAuthStorage(options?: {
         : null;
     },
 
+    async findUserByPhone(phone: string) {
+      const cleanPhone = normalizePhone(phone);
+      if (!/^09\d{9}$/.test(cleanPhone)) return null;
+      for (const user of users.values()) {
+        if (normalizePhone(user.phone) === cleanPhone) {
+          return {
+            ...user,
+            addresses: [...user.addresses],
+            wishlist: [...user.wishlist],
+            activeSessionIds: [...user.activeSessionIds],
+          };
+        }
+      }
+      return null;
+    },
+
     async createUser(params) {
       const cleanUsername = params.username ? normalizeUsernameServer(params.username) : undefined;
       if (cleanUsername) {
@@ -7049,10 +7282,12 @@ export function createMemoryAuthStorage(options?: {
     },
 
     async createSupportTicket(ticket: SupportTicketDTO) {
+      const cleanEmail = ticket.email ? String(ticket.email).trim().toLowerCase() : null;
       const created: SupportTicketDTO = {
         ...ticket,
         id: crypto.randomUUID(),
         userId: ticket.userId ?? null,
+        email: cleanEmail,
       };
       tickets.unshift(created);
       return created;
@@ -7067,6 +7302,61 @@ export function createMemoryAuthStorage(options?: {
             (cleanPhone && normalizePhone(t.phone) === cleanPhone)
         )
         .map((t) => ({ ...t }));
+    },
+
+    async listSupportTickets(params = {}) {
+      const search = String(params.search || '').trim().toLowerCase();
+      const status = String(params.status || '').trim();
+      const page = Math.max(1, Number(params.page) || 1);
+      const pageSize = Math.min(100, Math.max(1, Number(params.pageSize) || 12));
+
+      let rows = tickets.map((t) => ({ ...t }));
+      if (status) rows = rows.filter((t) => t.status === status);
+      if (search) {
+        rows = rows.filter((t) =>
+          `${t.ticketCode} ${t.fullName} ${t.phone} ${t.email || ''} ${t.orderCode || ''} ${t.message}`
+            .toLowerCase()
+            .includes(search)
+        );
+      }
+      const total = rows.length;
+      return {
+        tickets: rows.slice((page - 1) * pageSize, page * pageSize),
+        total,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      };
+    },
+
+    async findSupportTicketByIdOrCode(idOrCode: string) {
+      const clean = String(idOrCode || '').trim();
+      if (!clean) return null;
+      const found = tickets.find(
+        (t) => t.id === clean || t.ticketCode.toUpperCase() === clean.toUpperCase()
+      );
+      return found ? { ...found } : null;
+    },
+
+    async updateSupportTicket(idOrCode: string, patchInput) {
+      const clean = String(idOrCode || '').trim();
+      const idx = tickets.findIndex(
+        (t) => t.id === clean || t.ticketCode.toUpperCase() === clean.toUpperCase()
+      );
+      if (idx === -1) return null;
+      const prev = tickets[idx];
+      const updated: SupportTicketDTO = {
+        ...prev,
+        ...(patchInput.status !== undefined ? { status: patchInput.status } : {}),
+        ...(patchInput.priority !== undefined ? { priority: patchInput.priority } : {}),
+        ...(patchInput.assignedTo !== undefined ? { assignedTo: patchInput.assignedTo } : {}),
+        ...(patchInput.internalNote !== undefined ? { internalNote: patchInput.internalNote } : {}),
+        ...(patchInput.slaDueAt !== undefined ? { slaDueAt: patchInput.slaDueAt } : {}),
+        ...(patchInput.adminReply !== undefined ? { adminReply: patchInput.adminReply } : {}),
+        updatedAt: new Date().toISOString(),
+      };
+      tickets[idx] = updated;
+      return { ...updated };
     },
 
     async listUserStockAlerts(userId: string) {

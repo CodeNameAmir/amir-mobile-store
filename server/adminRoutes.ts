@@ -32,6 +32,7 @@ import {
   type ProductVariantDTO,
   type StockMovementType,
   type StoreBannerDTO,
+  type SupportTicketDTO,
   type WarehouseDTO,
   type WarrantyDTO,
 } from './storeData.ts';
@@ -2688,6 +2689,195 @@ export function createAdminRouter(storage: AuthStorageAdapter, options?: AdminRo
       next(err);
     }
   });
+
+  // ============================================================================
+  // Support Tickets Management + Status & Reply Email Dispatch
+  // ============================================================================
+  const VALID_TICKET_STATUSES = new Set<SupportTicketDTO['status']>(['open', 'in_progress', 'resolved']);
+
+  const mapTicketToAdminRow = (t: SupportTicketDTO) => ({
+    id: t.id || t.ticketCode,
+    ticket_code: t.ticketCode,
+    user_id: t.userId ?? null,
+    full_name: t.fullName,
+    phone: t.phone,
+    email: t.email ?? null,
+    department: t.department,
+    order_code: t.orderCode || null,
+    message: t.message,
+    status: t.status,
+    priority: t.priority ?? 'normal',
+    assigned_to: t.assignedTo ?? null,
+    internal_note: t.internalNote ?? null,
+    sla_due_at: t.slaDueAt ?? null,
+    admin_reply: t.adminReply ?? null,
+    created_at: t.createdAt,
+    updated_at: t.updatedAt ?? t.createdAt,
+  });
+
+  router.get('/tickets', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+      const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 12));
+
+      const result = await storage.listSupportTickets({ search, status, page, pageSize });
+      res.json({
+        items: result.tickets.map(mapTicketToAdminRow),
+        total: result.total,
+        page: result.page,
+        pageSize: result.pageSize,
+        totalPages: result.totalPages,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/tickets/:id', async (req: AdminAuthenticatedRequest, res: Response, next) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const ticket = await storage.findSupportTicketByIdOrCode(id);
+      if (!ticket) {
+        res.status(404).json({ error: 'تیکت پشتیبانی یافت نشد.' });
+        return;
+      }
+      res.json({ ticket: mapTicketToAdminRow(ticket) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const handleAdminTicketUpdate = async (
+    req: AdminAuthenticatedRequest,
+    res: Response,
+    next: express.NextFunction
+  ) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const existing = await storage.findSupportTicketByIdOrCode(id);
+      if (!existing) {
+        res.status(404).json({ error: 'تیکت پشتیبانی یافت نشد.' });
+        return;
+      }
+
+      const b = req.body || {};
+      const patch: Parameters<AuthStorageAdapter['updateSupportTicket']>[1] = {};
+
+      if (b.status !== undefined) {
+        const nextStatusRaw = String(b.status || '').trim() as SupportTicketDTO['status'];
+        if (!VALID_TICKET_STATUSES.has(nextStatusRaw)) {
+          res.status(400).json({ error: 'وضعیت تیکت نامعتبر است (open / in_progress / resolved).' });
+          return;
+        }
+        patch.status = nextStatusRaw;
+      }
+      if (b.priority !== undefined) {
+        patch.priority = String(b.priority || 'normal').trim() || 'normal';
+      }
+      if (b.assignedTo !== undefined || b.assigned_to !== undefined) {
+        const val = b.assignedTo ?? b.assigned_to;
+        patch.assignedTo = val ? String(val).trim() : null;
+      }
+      if (b.internalNote !== undefined || b.internal_note !== undefined) {
+        const val = b.internalNote ?? b.internal_note;
+        patch.internalNote = val !== null && val !== undefined ? String(val).trim() : null;
+      }
+      if (b.slaDueAt !== undefined || b.sla_due_at !== undefined) {
+        const val = b.slaDueAt ?? b.sla_due_at;
+        patch.slaDueAt = val ? String(val).trim() : null;
+      }
+      const incomingReply =
+        b.adminReply !== undefined
+          ? b.adminReply
+          : b.admin_reply !== undefined
+          ? b.admin_reply
+          : b.message !== undefined && req.path.endsWith('/reply')
+          ? b.message
+          : undefined;
+
+      if (incomingReply !== undefined) {
+        patch.adminReply = String(incomingReply ?? '').trim();
+      }
+
+      if (req.path.endsWith('/reply') && (!patch.adminReply || patch.adminReply.length < 2)) {
+        res.status(400).json({ error: 'متن پاسخ کارشناس نمی‌تواند خالی باشد.' });
+        return;
+      }
+
+      const updated = await storage.updateSupportTicket(id, patch);
+      if (!updated) {
+        res.status(404).json({ error: 'تیکت پشتیبانی یافت نشد.' });
+        return;
+      }
+
+      const statusChanged = Boolean(patch.status && patch.status !== existing.status);
+      const replyChanged = Boolean(
+        patch.adminReply &&
+          patch.adminReply.trim().length > 0 &&
+          patch.adminReply.trim() !== (existing.adminReply || '').trim()
+      );
+
+      let statusChangedEmailDispatched = false;
+      let replyEmailDispatched = false;
+
+      if (options?.notifier) {
+        if (statusChanged) {
+          try {
+            const statusRes = await options.notifier.notifyTicketStatusChanged({
+              ticket: updated,
+              previousStatus: existing.status,
+              adminReply: patch.adminReply,
+            });
+            statusChangedEmailDispatched = statusRes.deliveredChannels.includes('email');
+          } catch (err) {
+            console.warn('[TicketStatusNotification]', err instanceof Error ? err.message : err);
+          }
+        }
+        if (replyChanged && patch.adminReply) {
+          try {
+            const replyRes = await options.notifier.notifyTicketReplied({
+              ticket: updated,
+              adminReply: patch.adminReply,
+            });
+            replyEmailDispatched = replyRes.deliveredChannels.includes('email');
+          } catch (err) {
+            console.warn('[TicketReplyNotification]', err instanceof Error ? err.message : err);
+          }
+        }
+      }
+
+      const admin = req.authUser!;
+      await storage.createAuditLog({
+        adminUserId: admin.id,
+        adminEmail: admin.email,
+        action: req.path.endsWith('/reply') ? 'ticket.reply' : 'ticket.update',
+        entityType: 'support_ticket',
+        entityId: updated.id || updated.ticketCode,
+        details: sanitizeAuditDetails({
+          ticketCode: updated.ticketCode,
+          previousStatus: existing.status,
+          status: updated.status,
+          replyChanged,
+        }),
+      });
+
+      res.json({
+        ticket: mapTicketToAdminRow(updated),
+        notifications: {
+          statusChangedDispatched: statusChangedEmailDispatched,
+          replyDispatched: replyEmailDispatched,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  router.patch('/tickets/:id', handleAdminTicketUpdate);
+  router.put('/tickets/:id', handleAdminTicketUpdate);
+  router.post('/tickets/:id/reply', handleAdminTicketUpdate);
 
   return router;
 }

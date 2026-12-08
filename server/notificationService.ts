@@ -4,6 +4,9 @@ import {
   buildBackInStockEmailContent,
   buildGeneralNotificationEmailContent,
   buildOrderReceiptEmailContent,
+  buildTicketCreatedEmailContent,
+  buildTicketReplyEmailContent,
+  buildTicketStatusChangedEmailContent,
 } from './emailTemplates.ts';
 import type { sendEmailWithResend } from './resendService.ts';
 import { sendSmsMessage, type sendSmsMessage as SendSmsFn } from './smsService.ts';
@@ -19,6 +22,7 @@ import {
   type ProductDTO,
   type ProductQuestionDTO,
   type ProductReviewDTO,
+  type SupportTicketDTO,
 } from './storeData.ts';
 
 function formatToman(amount: number): string {
@@ -88,6 +92,38 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
     const normalized = link.startsWith('/') ? link : `/${link}`;
     return `${siteUrl}/#${normalized}`;
   }
+
+  async function resolveTicketRecipient(
+    ticket: SupportTicketDTO,
+    explicitEmail?: string | null
+  ): Promise<{
+    user: StoredUserRecord | null;
+    userId: string | null;
+    email: string | null;
+  }> {
+    let user: StoredUserRecord | null = null;
+    if (ticket.userId) {
+      user = await storage.findUserById(ticket.userId).catch(() => null);
+    }
+    if (!user && ticket.phone) {
+      user = await storage.findUserByPhone(ticket.phone).catch(() => null);
+    }
+    const cleanExplicit = (explicitEmail || '').trim().toLowerCase();
+    const cleanTicketEmail = (ticket.email || '').trim().toLowerCase();
+    const cleanUserEmail = (user?.email || '').trim().toLowerCase();
+    const email = cleanExplicit || cleanTicketEmail || cleanUserEmail || null;
+    return {
+      user,
+      userId: user?.id || ticket.userId || null,
+      email,
+    };
+  }
+
+  const TICKET_STATUS_LABELS: Record<'open' | 'in_progress' | 'resolved', string> = {
+    open: 'باز (در انتظار بررسی)',
+    in_progress: 'در حال بررسی کارشناس',
+    resolved: 'پاسخ‌داده‌شده / بسته‌شده',
+  };
 
   async function notifyRecipient(input: DispatchUserEventInput): Promise<{
     deliveredChannels: NotificationChannel[];
@@ -924,6 +960,177 @@ export function createNotificationDispatcher(deps: NotificationDispatcherDeps) {
         recipientsCount,
         channelCounts,
       };
+    },
+
+    // 10. Support Ticket Created
+    async notifyTicketCreated(ticket: SupportTicketDTO, explicitEmail?: string | null) {
+      const storeSettings = await storage.getStoreSettings().catch(() => null);
+      const storeName = storeSettings?.identity?.storeName || 'فروشگاه موبایل امیر';
+      const recipient = await resolveTicketRecipient(ticket, explicitEmail);
+      if (!recipient.userId && !recipient.email) {
+        return { deliveredChannels: [] as NotificationChannel[] };
+      }
+
+      const emailAllowed = storeSettings?.notifications?.email?.sendOnTicketCreated !== false;
+      const channels: NotificationChannel[] = emailAllowed
+        ? ['in_site', 'email', 'push']
+        : ['in_site', 'push'];
+
+      const trackingUrl = buildFullLink('/account?tab=tickets');
+      const emailContent = buildTicketCreatedEmailContent({
+        fullName: ticket.fullName,
+        ticketCode: ticket.ticketCode,
+        department: ticket.department,
+        orderCode: ticket.orderCode || undefined,
+        message: ticket.message,
+        storeName,
+        trackingUrl,
+      });
+
+      return notifyRecipient({
+        userId: recipient.userId,
+        user: recipient.user,
+        email: recipient.email,
+        phone: ticket.phone,
+        recipientName: ticket.fullName,
+        type: 'ticket_created',
+        category: 'reviewsAndQuestions',
+        forceCategory: true,
+        title: `ثبت تیکت پشتیبانی ${ticket.ticketCode}`,
+        message: `تیکت شما در دپارتمان «${ticket.department}» با کد پیگیری ${ticket.ticketCode} ثبت شد و در صف بررسی کارشناسان قرار گرفت.`,
+        channels,
+        link: '/account?tab=tickets',
+        emailContent,
+        emailTag: 'ticket_created',
+        idempotencySeed: `ticket-created-${ticket.ticketCode}`,
+        metadata: {
+          ticketCode: ticket.ticketCode,
+          department: ticket.department,
+          status: ticket.status,
+        },
+      });
+    },
+
+    // 11. Support Ticket Status Changed
+    async notifyTicketStatusChanged(params: {
+      ticket: SupportTicketDTO;
+      previousStatus: 'open' | 'in_progress' | 'resolved';
+      adminReply?: string;
+      explicitEmail?: string | null;
+    }) {
+      const { ticket, previousStatus, adminReply, explicitEmail } = params;
+      if (previousStatus === ticket.status) {
+        return { deliveredChannels: [] as NotificationChannel[] };
+      }
+
+      const storeSettings = await storage.getStoreSettings().catch(() => null);
+      const storeName = storeSettings?.identity?.storeName || 'فروشگاه موبایل امیر';
+      const recipient = await resolveTicketRecipient(ticket, explicitEmail);
+      if (!recipient.userId && !recipient.email) {
+        return { deliveredChannels: [] as NotificationChannel[] };
+      }
+
+      const emailAllowed = storeSettings?.notifications?.email?.sendOnTicketStatusChanged !== false;
+      const channels: NotificationChannel[] = emailAllowed
+        ? ['in_site', 'email', 'push']
+        : ['in_site', 'push'];
+
+      const prevLabel = TICKET_STATUS_LABELS[previousStatus] || previousStatus;
+      const nextLabel = TICKET_STATUS_LABELS[ticket.status] || ticket.status;
+      const trackingUrl = buildFullLink('/account?tab=tickets');
+      const emailContent = buildTicketStatusChangedEmailContent({
+        fullName: ticket.fullName,
+        ticketCode: ticket.ticketCode,
+        department: ticket.department,
+        previousStatus,
+        nextStatus: ticket.status,
+        adminReply,
+        storeName,
+        trackingUrl,
+      });
+
+      return notifyRecipient({
+        userId: recipient.userId,
+        user: recipient.user,
+        email: recipient.email,
+        phone: ticket.phone,
+        recipientName: ticket.fullName,
+        type: 'ticket_status_changed',
+        category: 'reviewsAndQuestions',
+        forceCategory: true,
+        title: `تغییر وضعیت تیکت ${ticket.ticketCode} به «${nextLabel}»`,
+        message: `وضعیت تیکت ${ticket.ticketCode} از «${prevLabel}» به «${nextLabel}» تغییر یافت.`,
+        channels,
+        link: '/account?tab=tickets',
+        emailContent,
+        emailTag: 'ticket_status_changed',
+        idempotencySeed: `ticket-status-${ticket.ticketCode}-${ticket.status}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        metadata: {
+          ticketCode: ticket.ticketCode,
+          previousStatus,
+          status: ticket.status,
+        },
+      });
+    },
+
+    // 12. Support Ticket Admin Reply
+    async notifyTicketReplied(params: {
+      ticket: SupportTicketDTO;
+      adminReply: string;
+      explicitEmail?: string | null;
+    }) {
+      const cleanReply = params.adminReply.trim();
+      if (!cleanReply) {
+        return { deliveredChannels: [] as NotificationChannel[] };
+      }
+
+      const { ticket, explicitEmail } = params;
+      const storeSettings = await storage.getStoreSettings().catch(() => null);
+      const storeName = storeSettings?.identity?.storeName || 'فروشگاه موبایل امیر';
+      const recipient = await resolveTicketRecipient(ticket, explicitEmail);
+      if (!recipient.userId && !recipient.email) {
+        return { deliveredChannels: [] as NotificationChannel[] };
+      }
+
+      const emailAllowed = storeSettings?.notifications?.email?.sendOnTicketReply !== false;
+      const channels: NotificationChannel[] = emailAllowed
+        ? ['in_site', 'email', 'push']
+        : ['in_site', 'push'];
+
+      const trackingUrl = buildFullLink('/account?tab=tickets');
+      const emailContent = buildTicketReplyEmailContent({
+        fullName: ticket.fullName,
+        ticketCode: ticket.ticketCode,
+        department: ticket.department,
+        status: ticket.status,
+        adminReply: cleanReply,
+        storeName,
+        trackingUrl,
+      });
+
+      const snippet = cleanReply.length > 140 ? `${cleanReply.slice(0, 140)}...` : cleanReply;
+
+      return notifyRecipient({
+        userId: recipient.userId,
+        user: recipient.user,
+        email: recipient.email,
+        phone: ticket.phone,
+        recipientName: ticket.fullName,
+        type: 'ticket_reply',
+        category: 'reviewsAndQuestions',
+        forceCategory: true,
+        title: `پاسخ پشتیبانی به تیکت ${ticket.ticketCode}`,
+        message: `پاسخ کارشناس برای تیکت ${ticket.ticketCode}: «${snippet}»`,
+        channels,
+        link: '/account?tab=tickets',
+        emailContent,
+        emailTag: 'ticket_reply',
+        idempotencySeed: `ticket-reply-${ticket.ticketCode}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        metadata: {
+          ticketCode: ticket.ticketCode,
+          status: ticket.status,
+        },
+      });
     },
   };
 }
