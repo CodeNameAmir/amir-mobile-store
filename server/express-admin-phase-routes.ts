@@ -8,7 +8,6 @@
 import type { NextFunction, Request, Response, Router } from 'express';
 import express from 'express';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { validateSafeMediaUrlServer } from './config.ts';
 
 interface AuthenticatedRequest extends Request {
   authUser?: {
@@ -22,6 +21,311 @@ export function apiNotFoundJsonHandler(_req: Request, res: Response): void {
   res.status(404).json({ error: 'مسیر API درخواست‌شده در سرور یافت نشد.' });
 }
 
+export interface StorefrontCouponCartItem {
+  productId?: string;
+  product_id?: string;
+  id?: string;
+  slug?: string;
+  unitPrice?: number;
+  unit_price?: number;
+  price?: number;
+  qty?: number;
+  quantity?: number;
+}
+
+export async function evaluateStorefrontCoupon(
+  supabase: SupabaseClient,
+  params: {
+    code: string;
+    userId?: string | null;
+    items: StorefrontCouponCartItem[];
+  }
+) {
+  const normalizedCode = String(params.code || '').trim().toUpperCase();
+  if (!normalizedCode) {
+    return {
+      valid: false,
+      status: 400,
+      error: 'کد تخفیف وارد نشده است.',
+      cartSubtotal: 0,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      isProductRestricted: false,
+      matchedProductIds: [] as string[],
+      itemDiscounts: [] as Array<{
+        index: number;
+        productId: string;
+        eligible: boolean;
+        lineTotal: number;
+        discountAmount: number;
+      }>,
+    };
+  }
+
+  const { data: coupon, error } = await supabase
+    .from('coupons')
+    .select('*')
+    .ilike('code', normalizedCode)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!coupon) {
+    return {
+      valid: false,
+      status: 404,
+      error: 'کد تخفیف واردشده معتبر نیست.',
+      cartSubtotal: 0,
+      eligibleSubtotal: 0,
+      discountAmount: 0,
+      isProductRestricted: false,
+      matchedProductIds: [] as string[],
+      itemDiscounts: [],
+    };
+  }
+
+  const rawItems = Array.isArray(params.items) ? params.items : [];
+  const normalizedLines = rawItems.map((item, index) => {
+    const productId = String(item?.productId ?? item?.product_id ?? item?.id ?? '').trim();
+    const slug = String(item?.slug ?? '').trim();
+    const qty = Math.max(1, Math.trunc(Number(item?.qty ?? item?.quantity ?? 1) || 1));
+    const unitPrice = Math.max(
+      0,
+      Math.round(Number(item?.unitPrice ?? item?.unit_price ?? item?.price ?? 0) || 0)
+    );
+    return { index, productId, slug, qty, unitPrice, lineTotal: unitPrice * qty };
+  });
+
+  const cartSubtotal = normalizedLines.reduce((sum, line) => sum + line.lineTotal, 0);
+
+  const rawAllowedProducts =
+    coupon.allowed_product_ids ?? coupon.applicable_product_ids ?? [];
+  const allowedProductTokens = new Set<string>(
+    (Array.isArray(rawAllowedProducts) ? rawAllowedProducts : [])
+      .map((id: unknown) => String(id || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const isProductRestricted = allowedProductTokens.size > 0;
+
+  // Also resolve slugs <-> IDs from public.products so slug-based or id-based cart items match accurately
+  if (isProductRestricted) {
+    const productTokens = Array.from(
+      new Set(
+        normalizedLines
+          .flatMap((l) => [l.productId, l.slug])
+          .map((v) => v.trim())
+          .filter(Boolean)
+      )
+    );
+    const { data: catalogMatches } = await supabase
+      .from('products')
+      .select('id, slug')
+      .or(
+        [
+          `id.in.(${Array.from(allowedProductTokens).map((t) => `"${t}"`).join(',')})`,
+          ...(productTokens.length > 0
+            ? [
+                `id.in.(${productTokens.map((t) => `"${t}"`).join(',')})`,
+                `slug.in.(${productTokens.map((t) => `"${t}"`).join(',')})`,
+              ]
+            : []),
+        ].join(',')
+      );
+    for (const row of catalogMatches || []) {
+      const idTok = String(row.id || '').trim().toLowerCase();
+      const slugTok = String(row.slug || '').trim().toLowerCase();
+      if (allowedProductTokens.has(idTok) || allowedProductTokens.has(slugTok)) {
+        if (idTok) allowedProductTokens.add(idTok);
+        if (slugTok) allowedProductTokens.add(slugTok);
+      }
+    }
+  }
+
+  const fail = (status: number, message: string) => ({
+    valid: false,
+    status,
+    error: message,
+    cartSubtotal,
+    eligibleSubtotal: 0,
+    discountAmount: 0,
+    isProductRestricted,
+    matchedProductIds: [] as string[],
+    itemDiscounts: normalizedLines.map((l) => ({
+      index: l.index,
+      productId: l.productId,
+      eligible: false,
+      lineTotal: l.lineTotal,
+      discountAmount: 0,
+    })),
+  });
+
+  if (coupon.is_active === false) {
+    return fail(400, 'این کد تخفیف غیرفعال است.');
+  }
+
+  const nowMs = Date.now();
+  if (coupon.starts_at && new Date(coupon.starts_at).getTime() > nowMs) {
+    return fail(400, 'زمان شروع اعتبار این کد تخفیف هنوز فرا نرسیده است.');
+  }
+  if (coupon.expires_at && new Date(coupon.expires_at).getTime() < nowMs) {
+    return fail(400, 'مهلت استفاده از این کد تخفیف به پایان رسیده است.');
+  }
+  if (
+    coupon.usage_limit != null &&
+    Number(coupon.usage_limit) > 0 &&
+    Number(coupon.used_count || 0) >= Number(coupon.usage_limit)
+  ) {
+    return fail(400, 'سقف مجاز استفاده از این کد تخفیف تکمیل شده است.');
+  }
+
+  const allowedUserIds = Array.isArray(coupon.allowed_user_ids)
+    ? coupon.allowed_user_ids.map((u: unknown) => String(u || '').trim()).filter(Boolean)
+    : [];
+  const userId = params.userId ? String(params.userId).trim() : '';
+  if (allowedUserIds.length > 0) {
+    if (!userId || !allowedUserIds.includes(userId)) {
+      return fail(403, 'این کد تخفیف برای حساب کاربری شما مجاز نیست.');
+    }
+  }
+
+  if (coupon.first_purchase_only) {
+    if (!userId) {
+      return fail(401, 'این کد تخفیف ویژه اولین خرید است؛ ابتدا وارد حساب کاربری شوید.');
+    }
+    const { count: priorCount } = await supabase
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .not('status', 'in', '(cancelled,expired,failed)');
+    if ((priorCount ?? 0) > 0) {
+      return fail(400, 'این کد تخفیف فقط برای اولین خرید معتبر است.');
+    }
+  }
+
+  if (coupon.per_user_limit != null && Number(coupon.per_user_limit) > 0 && userId) {
+    const { count: userUses } = await supabase
+      .from('coupon_redemptions')
+      .select('id', { count: 'exact', head: true })
+      .eq('coupon_code', String(coupon.code))
+      .eq('user_id', userId);
+    if ((userUses ?? 0) >= Number(coupon.per_user_limit)) {
+      return fail(400, 'سقف استفاده شما از این کد تخفیف تکمیل شده است.');
+    }
+  }
+
+  if (normalizedLines.length === 0 || cartSubtotal <= 0) {
+    return fail(400, 'سبد خرید برای اعمال کد تخفیف خالی است.');
+  }
+
+  const lineEligibility = normalizedLines.map((line) => {
+    if (!isProductRestricted) return true;
+    const idTok = line.productId.toLowerCase();
+    const slugTok = line.slug.toLowerCase();
+    return (
+      (idTok !== '' && allowedProductTokens.has(idTok)) ||
+      (slugTok !== '' && allowedProductTokens.has(slugTok))
+    );
+  });
+
+  const eligibleLines = normalizedLines.filter((_, idx) => lineEligibility[idx]);
+  const eligibleSubtotal = eligibleLines.reduce((sum, line) => sum + line.lineTotal, 0);
+
+  if (isProductRestricted && eligibleLines.length === 0) {
+    return fail(
+      400,
+      'این کد تخفیف فقط برای محصولات منتخب معتبر است و هیچ‌کدام در سبد خرید شما وجود ندارد.'
+    );
+  }
+
+  if (eligibleSubtotal <= 0) {
+    return fail(400, 'مبلغ کالاهای مشمول این کد تخفیف برای محاسبه تخفیف کافی نیست.');
+  }
+
+  const minOrderAmount = Math.max(0, Number(coupon.min_order_amount || 0));
+  if (minOrderAmount > 0 && cartSubtotal < minOrderAmount) {
+    return fail(400, 'مبلغ سبد خرید به حداقل نصاب لازم برای استفاده از این کد تخفیف نرسیده است.');
+  }
+
+  let discountAmount = 0;
+  if (coupon.discount_type === 'percent') {
+    const pct = Math.max(0, Math.min(100, Number(coupon.discount_value || 0)));
+    discountAmount = Math.round((eligibleSubtotal * pct) / 100);
+    if (coupon.max_discount != null && Number(coupon.max_discount) > 0) {
+      discountAmount = Math.min(discountAmount, Math.round(Number(coupon.max_discount)));
+    }
+  } else {
+    discountAmount = Math.max(0, Math.round(Number(coupon.discount_value || 0)));
+  }
+
+  // Strictly cap at eligibleSubtotal so non-eligible cart items NEVER receive discount
+  discountAmount = Math.max(0, Math.min(discountAmount, eligibleSubtotal));
+
+  const itemDiscounts = normalizedLines.map((line, idx) => ({
+    index: line.index,
+    productId: line.productId,
+    eligible: lineEligibility[idx],
+    lineTotal: line.lineTotal,
+    discountAmount: 0,
+  }));
+
+  if (discountAmount > 0 && eligibleLines.length > 0) {
+    let allocated = 0;
+    let largestIdx = eligibleLines[0].index;
+    let largestTotal = -1;
+    for (const line of eligibleLines) {
+      if (line.lineTotal > largestTotal) {
+        largestTotal = line.lineTotal;
+        largestIdx = line.index;
+      }
+      const share = Math.floor((discountAmount * line.lineTotal) / eligibleSubtotal);
+      itemDiscounts[line.index].discountAmount = share;
+      allocated += share;
+    }
+    const remainder = discountAmount - allocated;
+    if (remainder > 0) {
+      itemDiscounts[largestIdx].discountAmount += remainder;
+    }
+  }
+
+  return {
+    valid: true,
+    status: 200,
+    couponCode: String(coupon.code),
+    discountType: coupon.discount_type === 'fixed' ? 'fixed' : 'percent',
+    discountValue: Number(coupon.discount_value || 0),
+    cartSubtotal,
+    eligibleSubtotal,
+    discountAmount,
+    isProductRestricted,
+    matchedProductIds: Array.from(new Set(eligibleLines.map((l) => l.productId).filter(Boolean))),
+    itemDiscounts,
+  };
+}
+
+export function createPublicCouponRouter(deps: { supabase: SupabaseClient }): Router {
+  const router = express.Router();
+  const handleValidate = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const b = req.body || {};
+      const items = Array.isArray(b.items) ? b.items : Array.isArray(b.cartItems) ? b.cartItems : [];
+      const result = await evaluateStorefrontCoupon(deps.supabase, {
+        code: String(b.code || b.couponCode || ''),
+        userId: req.authUser?.id ?? (b.userId ? String(b.userId) : null),
+        items,
+      });
+      if (!result.valid) {
+        res.status(result.status || 400).json(result);
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.post('/validate', handleValidate);
+  router.post('/apply', handleValidate);
+  return router;
+}
+
 export function createAdminPhaseRouter(deps: {
   supabase: SupabaseClient;
   sendEmail?: (params: {
@@ -29,6 +333,9 @@ export function createAdminPhaseRouter(deps: {
     subject: string;
     html: string;
     text?: string;
+    from?: string;
+    replyTo?: string;
+    reply_to?: string;
     idempotencyKey?: string;
     tags?: Array<{ name: string; value: string }>;
   }) => Promise<{
@@ -49,31 +356,6 @@ export function createAdminPhaseRouter(deps: {
   const router = express.Router();
   const { supabase } = deps;
 
-  router.use((req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.authUser) {
-      res.status(401).json({ error: 'برای دسترسی به پنل مدیریت ابتدا وارد حساب خود شوید.' });
-      return;
-    }
-    if (String(req.authUser.role || '').toLowerCase() !== 'admin') {
-      res.status(403).json({ error: 'دسترسی غیرمجاز: این بخش مخصوص مدیر فروشگاه است.' });
-      return;
-    }
-    next();
-  });
-
-  const sanitizeUserRow = (row: Record<string, unknown> | null | undefined) => {
-    if (!row) return row;
-    const {
-      password_hash: _ph,
-      passwordHash: _ph2,
-      active_session_ids: _as,
-      activeSessionIds: _as2,
-      two_factor_secret: _tfs,
-      ...safe
-    } = row;
-    return safe;
-  };
-
   const escapeHtml = (raw: string): string =>
     raw
       .replace(/&/g, '&amp;')
@@ -81,12 +363,13 @@ export function createAdminPhaseRouter(deps: {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
 
-  const wrapRtlEmailHtml = (subject: string, bodyText: string): string => {
+  const wrapRtlEmailHtml = (subject: string, bodyText: string, signature?: string): string => {
     const paragraphs = bodyText
       .split(/\n{2,}/)
       .map((p) => `<p style="margin:0 0 12px;line-height:1.8">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`)
       .join('');
-    return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#f8fafc;padding:24px;color:#111827"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:24px"><h2 style="margin:0 0 16px;font-size:16px;color:#0f49bd">${escapeHtml(subject)}</h2><div style="font-size:14px;color:#374151">${paragraphs}</div><hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0"/><p style="margin:0;font-size:12px;color:#6b7280">فروشگاه موبایل امیر</p></div></div>`;
+    const footerText = escapeHtml((signature || 'فروشگاه موبایل امیر').trim() || 'فروشگاه موبایل امیر');
+    return `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#f8fafc;padding:24px;color:#111827"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:24px"><h2 style="margin:0 0 16px;font-size:16px;color:#0f49bd">${escapeHtml(subject)}</h2><div style="font-size:14px;color:#374151">${paragraphs}</div><hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0"/><p style="margin:0;font-size:12px;color:#6b7280">${footerText}</p></div></div>`;
   };
 
   const logAction = async (
@@ -121,6 +404,102 @@ export function createAdminPhaseRouter(deps: {
     }
   };
 
+  const isValidSimpleEmail = (raw: unknown): boolean => {
+    const val = String(raw ?? '').trim();
+    return Boolean(val && val.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val));
+  };
+
+  const isUuidValue = (raw: unknown): boolean =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      String(raw ?? '').trim()
+    );
+
+  const extractReplyToInput = (
+    body: Record<string, any> | undefined
+  ): { replyTo?: string; invalid: boolean } => {
+    const rawCandidate = body?.replyTo ?? body?.replyToEmail ?? body?.reply_to;
+    if (rawCandidate === undefined || rawCandidate === null) {
+      return { invalid: false };
+    }
+    const clean = String(rawCandidate).trim();
+    if (!clean) return { invalid: false };
+    if (!isValidSimpleEmail(clean)) {
+      return { invalid: true };
+    }
+    return { replyTo: clean, invalid: false };
+  };
+
+  const loadEmailSettingsContext = async (): Promise<{
+    storeName: string;
+    fromEmail: string;
+    fromHeader: string;
+    replyToEmail?: string;
+    footerSignature: string;
+    emailSettings: Record<string, any>;
+    resendKey: string;
+  }> => {
+    let storeName = 'فروشگاه موبایل امیر';
+    let emailSettings: Record<string, any> = {};
+    let supportEmail = '';
+    try {
+      const { data: settingsRows } = await supabase
+        .from('store_settings')
+        .select('key, value')
+        .in('key', ['general_settings', 'admin_notification_settings']);
+      for (const row of settingsRows || []) {
+        if (row.key === 'general_settings') {
+          if (row.value?.identity?.storeName) {
+            storeName = String(row.value.identity.storeName).trim() || storeName;
+          }
+          supportEmail = String(
+            row.value?.contact?.supportEmail || row.value?.contact?.email || ''
+          ).trim();
+        }
+        if (row.key === 'admin_notification_settings') {
+          emailSettings = row.value?.notifications?.email || row.value?.email || {};
+        }
+      }
+    } catch {
+      // Fallback safely to environment defaults
+    }
+
+    const fromEmail = String(
+      emailSettings.fromEmail ||
+        process.env.EMAIL_FROM ||
+        process.env.RESEND_FROM ||
+        process.env.RESEND_FROM_EMAIL ||
+        process.env.MAIL_FROM ||
+        process.env.SMTP_FROM ||
+        'noreply@codenameamir.ir'
+    ).trim();
+    const senderName = String(emailSettings.senderName || storeName).trim();
+    const fromHeader = senderName && !fromEmail.includes('<') ? `${senderName} <${fromEmail}>` : fromEmail;
+
+    const replyToCandidates = [
+      emailSettings.replyToEmail,
+      supportEmail,
+      process.env.EMAIL_REPLY_TO,
+      process.env.RESEND_REPLY_TO,
+    ];
+    const replyToEmail = replyToCandidates
+      .map((item) => String(item || '').trim())
+      .find((item) => isValidSimpleEmail(item));
+
+    const footerSignature = String(
+      emailSettings.footerSignature || `با احترام، ${storeName}`
+    ).trim();
+
+    return {
+      storeName,
+      fromEmail,
+      fromHeader,
+      replyToEmail,
+      footerSignature,
+      emailSettings,
+      resendKey: String(process.env.RESEND_API_KEY || '').trim(),
+    };
+  };
+
   // =========================================================================
   // Email Dispatch Helper (Uses injected server sendEmail or Resend API)
   // =========================================================================
@@ -129,10 +508,17 @@ export function createAdminPhaseRouter(deps: {
     subject: string;
     text: string;
     html?: string;
+    replyTo?: string | null;
     idempotencyKey?: string;
     category?: string;
   }): Promise<{ delivered: boolean; provider: string; errorMessage?: string }> => {
-    const html = params.html || wrapRtlEmailHtml(params.subject, params.text);
+    const emailCtx = await loadEmailSettingsContext();
+    const effectiveReplyTo =
+      params.replyTo && isValidSimpleEmail(params.replyTo)
+        ? params.replyTo.trim()
+        : emailCtx.replyToEmail;
+    const html =
+      params.html || wrapRtlEmailHtml(params.subject, params.text, emailCtx.footerSignature);
 
     if (deps.sendEmail) {
       const res = await deps.sendEmail({
@@ -140,6 +526,8 @@ export function createAdminPhaseRouter(deps: {
         subject: params.subject,
         html,
         text: params.text,
+        from: emailCtx.fromHeader,
+        ...(effectiveReplyTo ? { replyTo: effectiveReplyTo, reply_to: effectiveReplyTo } : {}),
         ...(params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : {}),
         ...(params.category ? { tags: [{ name: 'category', value: params.category }] } : {}),
       });
@@ -151,29 +539,21 @@ export function createAdminPhaseRouter(deps: {
       };
     }
 
-    const apiKey = String(process.env.RESEND_API_KEY || '').trim();
-    if (!apiKey) {
+    if (!emailCtx.resendKey) {
       return { delivered: false, provider: 'sandbox-preview' };
     }
-    const from = String(
-      process.env.EMAIL_FROM ||
-        process.env.RESEND_FROM ||
-        process.env.RESEND_FROM_EMAIL ||
-        process.env.MAIL_FROM ||
-        process.env.SMTP_FROM ||
-        'Amir Mobile Store <noreply@codenameamir.ir>'
-    ).trim();
 
     try {
       const resp = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          Authorization: `Bearer ${emailCtx.resendKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from,
+          from: emailCtx.fromHeader,
           to: [params.to],
+          ...(effectiveReplyTo ? { reply_to: effectiveReplyTo } : {}),
           subject: params.subject,
           text: params.text,
           html,
@@ -187,7 +567,8 @@ export function createAdminPhaseRouter(deps: {
           `HTTP ${resp.status}`;
         console.error('[express-admin-phase-routes] Resend email error:', {
           status: resp.status,
-          from,
+          from: emailCtx.fromHeader,
+          replyTo: effectiveReplyTo,
           to: params.to,
           errMessage,
         });
@@ -295,6 +676,62 @@ export function createAdminPhaseRouter(deps: {
   // =========================================================================
   // 1. COUPONS & REDEMPTIONS (public.coupons + public.coupon_redemptions)
   // =========================================================================
+  const hydrateCouponRows = async (coupons: any[]) => {
+    const userIdSet = new Set<string>();
+    const productIdSet = new Set<string>();
+    for (const c of coupons) {
+      const userIds = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids : [];
+      for (const uid of userIds) {
+        if (uid) userIdSet.add(String(uid));
+      }
+      const prodIds = Array.isArray(c.allowed_product_ids) ? c.allowed_product_ids : [];
+      for (const pid of prodIds) {
+        if (pid) productIdSet.add(String(pid));
+      }
+    }
+
+    const userMap = new Map<string, Record<string, unknown>>();
+    if (userIdSet.size > 0) {
+      const { data: usersData } = await supabase
+        .from('app_users')
+        .select('id, full_name, email, phone')
+        .in('id', Array.from(userIdSet));
+      for (const u of usersData || []) {
+        userMap.set(String(u.id), u);
+      }
+    }
+
+    const productMap = new Map<string, Record<string, unknown>>();
+    if (productIdSet.size > 0) {
+      const { data: productsData } = await supabase
+        .from('products')
+        .select('id, name_fa, brand, price, image_url')
+        .in('id', Array.from(productIdSet));
+      for (const p of productsData || []) {
+        productMap.set(String(p.id), p);
+      }
+    }
+
+    return coupons.map((c) => {
+      const userIds = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids.map(String) : [];
+      const allowed_users = userIds
+        .map((uid) => userMap.get(uid))
+        .filter((u): u is Record<string, unknown> => Boolean(u));
+      const productIds = Array.isArray(c.allowed_product_ids) ? c.allowed_product_ids.map(String) : [];
+      const allowed_products = productIds
+        .map((pid) => productMap.get(pid))
+        .filter((p): p is Record<string, unknown> => Boolean(p));
+      return {
+        ...c,
+        first_purchase_only: Boolean(c.first_purchase_only),
+        allowed_user_ids: userIds,
+        ...(allowed_users.length > 0 ? { allowed_users } : {}),
+        allowed_product_ids: productIds,
+        ...(allowed_products.length > 0 ? { allowed_products } : {}),
+      };
+    });
+  };
+
   router.get('/coupons', async (_req, res, next) => {
     try {
       const { data, error } = await supabase
@@ -303,61 +740,7 @@ export function createAdminPhaseRouter(deps: {
         .order('created_at', { ascending: false });
       if (error) throw error;
 
-      const coupons = data || [];
-      const userIdSet = new Set<string>();
-      const productIdSet = new Set<string>();
-      for (const c of coupons) {
-        const userIds = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids : [];
-        for (const uid of userIds) {
-          if (uid) userIdSet.add(String(uid));
-        }
-        const prodIds = Array.isArray(c.allowed_product_ids) ? c.allowed_product_ids : [];
-        for (const pid of prodIds) {
-          if (pid) productIdSet.add(String(pid));
-        }
-      }
-
-      const userMap = new Map<string, Record<string, unknown>>();
-      if (userIdSet.size > 0) {
-        const { data: usersData } = await supabase
-          .from('app_users')
-          .select('id, full_name, email, phone')
-          .in('id', Array.from(userIdSet));
-        for (const u of usersData || []) {
-          userMap.set(String(u.id), u);
-        }
-      }
-
-      const productMap = new Map<string, Record<string, unknown>>();
-      if (productIdSet.size > 0) {
-        const { data: productsData } = await supabase
-          .from('products')
-          .select('id, name_fa, brand, price, image_url')
-          .in('id', Array.from(productIdSet));
-        for (const p of productsData || []) {
-          productMap.set(String(p.id), p);
-        }
-      }
-
-      const hydrated = coupons.map((c) => {
-        const userIds = Array.isArray(c.allowed_user_ids) ? c.allowed_user_ids.map(String) : [];
-        const allowed_users = userIds
-          .map((uid) => userMap.get(uid))
-          .filter((u): u is Record<string, unknown> => Boolean(u));
-        const productIds = Array.isArray(c.allowed_product_ids) ? c.allowed_product_ids.map(String) : [];
-        const allowed_products = productIds
-          .map((pid) => productMap.get(pid))
-          .filter((p): p is Record<string, unknown> => Boolean(p));
-        return {
-          ...c,
-          first_purchase_only: Boolean(c.first_purchase_only),
-          allowed_user_ids: userIds,
-          ...(allowed_users.length > 0 ? { allowed_users } : {}),
-          allowed_product_ids: productIds,
-          ...(allowed_products.length > 0 ? { allowed_products } : {}),
-        };
-      });
-
+      const hydrated = await hydrateCouponRows(data || []);
       res.json({ coupons: hydrated });
     } catch (err) {
       next(err);
@@ -373,7 +756,14 @@ export function createAdminPhaseRouter(deps: {
         return;
       }
       const allowedUserIds = normalizeIdList(b.allowedUserIds ?? b.allowed_user_ids);
-      const allowedProductIds = normalizeIdList(b.allowedProductIds ?? b.allowed_product_ids);
+      const allowedProductIds = normalizeIdList(
+        b.allowedProductIds ??
+          b.allowed_product_ids ??
+          b.applicableProductIds ??
+          b.applicable_product_ids ??
+          b.productIds ??
+          b.product_ids
+      );
       const payload = {
         code,
         discount_type: b.discountType === 'fixed' ? 'fixed' : 'percent',
@@ -392,8 +782,9 @@ export function createAdminPhaseRouter(deps: {
       };
       const { data, error } = await supabase.from('coupons').insert(payload).select('*').single();
       if (error) throw error;
+      const [hydratedCoupon] = await hydrateCouponRows([data]);
       await logAction(req, 'coupon.create', 'coupon', code, payload);
-      res.status(201).json({ coupon: data });
+      res.status(201).json({ coupon: hydratedCoupon || data });
     } catch (err) {
       next(err);
     }
@@ -420,14 +811,22 @@ export function createAdminPhaseRouter(deps: {
       if (b.allowedUserIds !== undefined || b.allowed_user_ids !== undefined) {
         patch.allowed_user_ids = normalizeIdList(b.allowedUserIds ?? b.allowed_user_ids);
       }
-      if (b.allowedProductIds !== undefined || b.allowed_product_ids !== undefined) {
-        patch.allowed_product_ids = normalizeIdList(b.allowedProductIds ?? b.allowed_product_ids);
+      const rawAllowedProducts =
+        b.allowedProductIds ??
+        b.allowed_product_ids ??
+        b.applicableProductIds ??
+        b.applicable_product_ids ??
+        b.productIds ??
+        b.product_ids;
+      if (rawAllowedProducts !== undefined) {
+        patch.allowed_product_ids = normalizeIdList(rawAllowedProducts);
       }
 
       const { data, error } = await supabase.from('coupons').update(patch).eq('code', code).select('*').single();
       if (error) throw error;
+      const [hydratedCoupon] = await hydrateCouponRows([data]);
       await logAction(req, 'coupon.update', 'coupon', code, patch);
-      res.json({ coupon: data });
+      res.json({ coupon: hydratedCoupon || data });
     } catch (err) {
       next(err);
     }
@@ -469,8 +868,13 @@ export function createAdminPhaseRouter(deps: {
       const b = req.body || {};
       const subject = String(b.subject || `کد تخفیف اختصاصی ${code} از فروشگاه موبایل امیر`).trim();
       const message = String(b.message || '').trim();
+      const { replyTo, invalid: invalidReplyTo } = extractReplyToInput(b);
       if (!subject || !message) {
         res.status(400).json({ error: 'عنوان و متن پیام ایمیل الزامی است.' });
+        return;
+      }
+      if (invalidReplyTo) {
+        res.status(400).json({ error: 'نشانی ایمیل پاسخ (Reply-To) معتبر نیست.' });
         return;
       }
 
@@ -577,6 +981,7 @@ export function createAdminPhaseRouter(deps: {
           to,
           subject,
           text: `${message}\n\nکد تخفیف شما: ${code}`,
+          replyTo,
           idempotencyKey: `coupon-${code}-${Date.now()}-${i}`,
           category: 'coupon_campaign',
         });
@@ -908,7 +1313,109 @@ export function createAdminPhaseRouter(deps: {
   // =========================================================================
   // 5. SUPPORT TICKETS, REVIEWS, PRODUCT Q&A, NEWSLETTER
   // =========================================================================
-  router.get('/tickets', async (req, res, next) => {
+  const dispatchTicketEmailsIfEnabled = async (opts: {
+    previousTicket: Record<string, any>;
+    updatedTicket: Record<string, any>;
+    statusChanged: boolean;
+    replyChanged: boolean;
+    forceReplyDispatch?: boolean;
+    replyToOverride?: string;
+  }): Promise<{ statusChangedDispatched: boolean; replyDispatched: boolean }> => {
+    const emailTo = String(opts.updatedTicket.email || '').trim();
+    if (!emailTo || !isValidSimpleEmail(emailTo)) {
+      return { statusChangedDispatched: false, replyDispatched: false };
+    }
+
+    const emailCtx = await loadEmailSettingsContext();
+    if (!emailCtx.resendKey) {
+      return { statusChangedDispatched: false, replyDispatched: false };
+    }
+
+    const emailSettings = emailCtx.emailSettings;
+    if (emailSettings.enabled === false) {
+      return { statusChangedDispatched: false, replyDispatched: false };
+    }
+
+    const replyTo =
+      opts.replyToOverride && isValidSimpleEmail(opts.replyToOverride)
+        ? opts.replyToOverride.trim()
+        : emailCtx.replyToEmail;
+    const signature = emailCtx.footerSignature;
+    const storeName = emailCtx.storeName;
+    const ticketCode = String(opts.updatedTicket.ticket_code || opts.updatedTicket.id);
+
+    const statusLabels: Record<string, string> = {
+      open: 'باز / در انتظار بررسی',
+      in_progress: 'در حال بررسی کارشناس',
+      resolved: 'پاسخ‌داده‌شده / بسته‌شده',
+    };
+
+    const sendResendEmail = async (subject: string, html: string): Promise<boolean> => {
+      try {
+        const resp = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${emailCtx.resendKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: emailCtx.fromHeader,
+            to: [emailTo],
+            ...(replyTo ? { reply_to: replyTo } : {}),
+            subject,
+            html,
+          }),
+        });
+        return resp.ok;
+      } catch {
+        return false;
+      }
+    };
+
+    let statusChangedDispatched = false;
+    let replyDispatched = false;
+
+    const shouldSendReply =
+      (opts.replyChanged || opts.forceReplyDispatch) &&
+      Boolean(String(opts.updatedTicket.admin_reply || '').trim()) &&
+      emailSettings.sendOnTicketReply !== false;
+
+    const shouldSendStatus =
+      opts.statusChanged && emailSettings.sendOnTicketStatusChanged !== false;
+
+    if (shouldSendReply) {
+      const statusText = statusLabels[String(opts.updatedTicket.status || 'open')] || 'به‌روزرسانی‌شده';
+      const replyHtml = `<div dir="rtl" style="font-family:tahoma,sans-serif;line-height:1.8">
+        <p>${String(opts.updatedTicket.full_name || 'کاربر')} گرامی،</p>
+        <p>پاسخ کارشناس برای تیکت <strong>#${ticketCode}</strong> ثبت شد (وضعیت فعلی: <strong>${statusText}</strong>):</p>
+        <blockquote style="background:#f6f6f7;padding:12px;border-radius:8px">${String(opts.updatedTicket.admin_reply)}</blockquote>
+        <p style="color:#52565e;font-size:12px">${signature}</p>
+      </div>`;
+      replyDispatched = await sendResendEmail(
+        `پاسخ کارشناس به تیکت #${ticketCode} — ${storeName}`,
+        replyHtml
+      );
+    }
+
+    if (shouldSendStatus && (!shouldSendReply || !replyDispatched)) {
+      const statusText = statusLabels[String(opts.updatedTicket.status || 'open')] || 'به‌روزرسانی‌شده';
+      const statusHtml = `<div dir="rtl" style="font-family:tahoma,sans-serif;line-height:1.8">
+        <p>${String(opts.updatedTicket.full_name || 'کاربر')} گرامی،</p>
+        <p>وضعیت تیکت پشتیبانی <strong>#${ticketCode}</strong> به «<strong>${statusText}</strong>» تغییر یافت.</p>
+        <p style="color:#52565e;font-size:12px">${signature}</p>
+      </div>`;
+      statusChangedDispatched = await sendResendEmail(
+        `تغییر وضعیت تیکت #${ticketCode} — ${storeName}`,
+        statusHtml
+      );
+    } else if (shouldSendStatus && replyDispatched) {
+      statusChangedDispatched = true;
+    }
+
+    return { statusChangedDispatched, replyDispatched };
+  };
+
+  const listTicketsHandler = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const search = String(req.query.search || '').trim().toLowerCase();
       const status = String(req.query.status || '').trim();
@@ -923,7 +1430,7 @@ export function createAdminPhaseRouter(deps: {
       let items = data || [];
       if (search) {
         items = items.filter((t) =>
-          `${t.ticket_code} ${t.full_name} ${t.phone} ${t.order_code || ''} ${t.message}`
+          `${t.ticket_code} ${t.full_name} ${t.phone} ${t.email || ''} ${t.order_code || ''} ${t.message}`
             .toLowerCase()
             .includes(search)
         );
@@ -939,70 +1446,125 @@ export function createAdminPhaseRouter(deps: {
     } catch (err) {
       next(err);
     }
-  });
-
-  const TICKET_STATUS_LABELS_PHASE: Record<string, string> = {
-    open: 'باز (در انتظار بررسی)',
-    in_progress: 'در حال بررسی کارشناس',
-    resolved: 'پاسخ‌داده‌شده / بسته‌شده',
   };
+  router.get('/tickets', listTicketsHandler);
+  router.get('/support-tickets', listTicketsHandler);
 
-  const resolveTicketEmailPhase = async (ticketRow: Record<string, any>): Promise<string | null> => {
-    const direct = String(ticketRow?.email || '').trim().toLowerCase();
-    if (direct && direct.includes('@')) return direct;
-    if (ticketRow?.user_id) {
-      const { data: uById } = await supabase
-        .from('app_users')
-        .select('email')
-        .eq('id', ticketRow.user_id)
-        .maybeSingle();
-      if (uById?.email) return String(uById.email).trim().toLowerCase();
-    }
-    if (ticketRow?.phone) {
-      const { data: uByPhone } = await supabase
-        .from('app_users')
-        .select('email')
-        .eq('phone', ticketRow.phone)
-        .maybeSingle();
-      if (uByPhone?.email) return String(uByPhone.email).trim().toLowerCase();
-    }
-    if (ticketRow?.ticket_code) {
-      const { data: fallbackEmailRow } = await supabase
-        .from('store_settings')
-        .select('value')
-        .eq('key', `ticket_email_${ticketRow.ticket_code}`)
-        .maybeSingle();
-      const val = typeof fallbackEmailRow?.value === 'string' ? fallbackEmailRow.value.trim().toLowerCase() : '';
-      if (val && val.includes('@')) return val;
-    }
-    return null;
-  };
-
-  const updateTicketHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const getTicketHandler = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = String(req.params.id || '');
-      const { data: existingRow } = await supabase
+      const id = String(req.params.id || '').trim();
+      const { data, error } = await supabase
         .from('support_tickets')
         .select('*')
         .eq('id', id)
         .maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        res.status(404).json({ error: 'تیکت مورد نظر یافت نشد.' });
+        return;
+      }
+      res.json({ ticket: data });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.get('/tickets/:id', getTicketHandler);
+  router.get('/support-tickets/:id', getTicketHandler);
 
+  const updateTicketHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id || '').trim();
       const b = req.body || {};
+      const { replyTo, invalid: invalidReplyTo } = extractReplyToInput(b);
+      if (invalidReplyTo) {
+        res.status(400).json({ error: 'نشانی ایمیل پاسخ (Reply-To) معتبر نیست.' });
+        return;
+      }
+
+      const { data: existing, error: fetchErr } = await supabase
+        .from('support_tickets')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) {
+        res.status(404).json({ error: 'تیکت مورد نظر یافت نشد.' });
+        return;
+      }
+
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (b.status !== undefined) patch.status = b.status;
       if (b.priority !== undefined) patch.priority = b.priority;
-      if (b.assignedTo !== undefined || b.assigned_to !== undefined) {
-        patch.assigned_to = b.assignedTo ?? b.assigned_to;
+      if (b.assignedTo !== undefined) patch.assigned_to = b.assignedTo;
+      if (b.internalNote !== undefined) patch.internal_note = b.internalNote;
+      if (b.slaDueAt !== undefined) patch.sla_due_at = b.slaDueAt;
+      if (b.adminReply !== undefined) patch.admin_reply = b.adminReply;
+
+      const { data, error } = await supabase
+        .from('support_tickets')
+        .update(patch)
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw error;
+
+      const statusChanged = b.status !== undefined && String(b.status) !== String(existing.status || '');
+      const replyChanged =
+        b.adminReply !== undefined &&
+        Boolean(String(b.adminReply || '').trim()) &&
+        String(b.adminReply || '').trim() !== String(existing.admin_reply || '').trim();
+
+      const notifications = await dispatchTicketEmailsIfEnabled({
+        previousTicket: existing,
+        updatedTicket: data,
+        statusChanged,
+        replyChanged,
+        replyToOverride: replyTo,
+      });
+
+      await logAction(req, 'ticket.update', 'support_ticket', id, { ...patch, notifications });
+      res.json({ ticket: data, notifications });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.patch('/tickets/:id', updateTicketHandler);
+  router.put('/tickets/:id', updateTicketHandler);
+  router.patch('/support-tickets/:id', updateTicketHandler);
+  router.put('/support-tickets/:id', updateTicketHandler);
+
+  const replyTicketHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const adminReply = String(req.body?.adminReply || '').trim();
+      const nextStatus = req.body?.status ? String(req.body.status).trim() : undefined;
+      const { replyTo, invalid: invalidReplyTo } = extractReplyToInput(req.body);
+      if (!adminReply) {
+        res.status(400).json({ error: 'متن پاسخ کارشناس نمی‌تواند خالی باشد.' });
+        return;
       }
-      if (b.internalNote !== undefined || b.internal_note !== undefined) {
-        patch.internal_note = b.internalNote ?? b.internal_note;
+      if (invalidReplyTo) {
+        res.status(400).json({ error: 'نشانی ایمیل پاسخ (Reply-To) معتبر نیست.' });
+        return;
       }
-      if (b.slaDueAt !== undefined || b.sla_due_at !== undefined) {
-        patch.sla_due_at = b.slaDueAt ?? b.sla_due_at;
+
+      const { data: existing, error: fetchErr } = await supabase
+        .from('support_tickets')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!existing) {
+        res.status(404).json({ error: 'تیکت مورد نظر یافت نشد.' });
+        return;
       }
-      const incomingReply = b.adminReply ?? b.admin_reply ?? (req.path.endsWith('/reply') ? b.message : undefined);
-      if (incomingReply !== undefined) {
-        patch.admin_reply = String(incomingReply ?? '').trim();
+
+      const patch: Record<string, unknown> = {
+        admin_reply: adminReply,
+        updated_at: new Date().toISOString(),
+      };
+      if (nextStatus && ['open', 'in_progress', 'resolved'].includes(nextStatus)) {
+        patch.status = nextStatus;
       }
 
       const { data, error } = await supabase
@@ -1013,80 +1575,28 @@ export function createAdminPhaseRouter(deps: {
         .single();
       if (error) throw error;
 
-      await logAction(req, req.path.endsWith('/reply') ? 'ticket.reply' : 'ticket.update', 'support_ticket', id, patch);
-
-      let statusChangedDispatched = false;
-      let replyDispatched = false;
-
-      if (deps.sendEmail && data) {
-        const { data: notifRow } = await supabase
-          .from('store_settings')
-          .select('value')
-          .eq('key', 'admin_notification_settings')
-          .maybeSingle();
-        const emailCfg = (notifRow?.value && typeof notifRow.value === 'object' ? (notifRow.value as any).email : null) || {};
-        if (emailCfg.enabled !== false) {
-          const recipientEmail = await resolveTicketEmailPhase(data);
-          if (recipientEmail) {
-            const prevStatus = String(existingRow?.status || '');
-            const nextStatus = String(data.status || '');
-            const statusChanged = Boolean(b.status !== undefined && prevStatus && nextStatus && prevStatus !== nextStatus);
-            const cleanReply = String(patch.admin_reply || '').trim();
-            const replyChanged = Boolean(cleanReply && cleanReply !== String(existingRow?.admin_reply || '').trim());
-
-            if (statusChanged && emailCfg.sendOnTicketStatusChanged !== false) {
-              const prevLabel = TICKET_STATUS_LABELS_PHASE[prevStatus] || prevStatus;
-              const nextLabel = TICKET_STATUS_LABELS_PHASE[nextStatus] || nextStatus;
-              const subject = `تغییر وضعیت تیکت ${data.ticket_code}: ${nextLabel}`;
-              const body = [
-                `سلام ${data.full_name || 'کاربر گرامی'}،`,
-                `وضعیت تیکت شماره ${data.ticket_code} از «${prevLabel}» به «${nextLabel}» تغییر یافت.`,
-                cleanReply ? `پاسخ کارشناس پشتیبانی:\n${cleanReply}` : '',
-              ].filter(Boolean).join('\n\n');
-              const mailRes = await deps.sendEmail({
-                to: recipientEmail,
-                subject,
-                html: wrapRtlEmailHtml(subject, body),
-                idempotencyKey: `ticket-status-${data.ticket_code}-${nextStatus}-${Date.now()}`,
-                tags: [{ name: 'category', value: 'ticket_status_changed' }],
-              }).catch(() => null);
-              statusChangedDispatched = Boolean(mailRes?.sent || mailRes?.delivered);
-            }
-
-            if (replyChanged && emailCfg.sendOnTicketReply !== false) {
-              const subject = `پاسخ پشتیبانی به تیکت ${data.ticket_code}`;
-              const body = [
-                `سلام ${data.full_name || 'کاربر گرامی'}،`,
-                `پاسخ جدید کارشناسان پشتیبانی برای تیکت شماره ${data.ticket_code}:`,
-                cleanReply,
-              ].join('\n\n');
-              const mailRes = await deps.sendEmail({
-                to: recipientEmail,
-                subject,
-                html: wrapRtlEmailHtml(subject, body),
-                idempotencyKey: `ticket-reply-${data.ticket_code}-${Date.now()}`,
-                tags: [{ name: 'category', value: 'ticket_reply' }],
-              }).catch(() => null);
-              replyDispatched = Boolean(mailRes?.sent || mailRes?.delivered);
-            }
-          }
-        }
-      }
-
-      res.json({
-        ticket: data,
-        notifications: {
-          statusChangedDispatched,
-          replyDispatched,
-        },
+      const statusChanged =
+        Boolean(patch.status) && String(patch.status) !== String(existing.status || '');
+      const notifications = await dispatchTicketEmailsIfEnabled({
+        previousTicket: existing,
+        updatedTicket: data,
+        statusChanged,
+        replyChanged: true,
+        forceReplyDispatch: true,
+        replyToOverride: replyTo,
       });
+
+      await logAction(req, 'ticket.reply', 'support_ticket', id, {
+        status: data.status,
+        notifications,
+      });
+      res.json({ ticket: data, notifications });
     } catch (err) {
       next(err);
     }
   };
-  router.patch('/tickets/:id', updateTicketHandler);
-  router.put('/tickets/:id', updateTicketHandler);
-  router.post('/tickets/:id/reply', updateTicketHandler);
+  router.post('/tickets/:id/reply', replyTicketHandler);
+  router.post('/support-tickets/:id/reply', replyTicketHandler);
 
   router.get('/reviews', async (req, res, next) => {
     try {
@@ -1328,20 +1838,12 @@ export function createAdminPhaseRouter(deps: {
     try {
       const b = req.body || {};
       const status = b.status === 'published' ? 'published' : 'draft';
-      const coverCheck = validateSafeMediaUrlServer(b.coverImage, {
-        allowDataUri: true,
-        allowAssetToken: true,
-      });
-      if (!coverCheck.ok) {
-        res.status(400).json({ error: coverCheck.error });
-        return;
-      }
       const payload = {
         slug: String(b.slug || '').trim().toLowerCase(),
         title_fa: String(b.titleFa || '').trim(),
         excerpt_fa: b.excerptFa || null,
         content_fa: String(b.contentFa || ''),
-        cover_image: coverCheck.value || null,
+        cover_image: b.coverImage || null,
         category_fa: String(b.categoryFa || 'بررسی تخصصی'),
         status,
         seo_title: b.seoTitle || null,
@@ -1362,20 +1864,12 @@ export function createAdminPhaseRouter(deps: {
       const id = String(req.params.id || '');
       const b = req.body || {};
       const status = b.status === 'published' ? 'published' : 'draft';
-      const coverCheck = validateSafeMediaUrlServer(b.coverImage, {
-        allowDataUri: true,
-        allowAssetToken: true,
-      });
-      if (!coverCheck.ok) {
-        res.status(400).json({ error: coverCheck.error });
-        return;
-      }
       const patch = {
         slug: String(b.slug || '').trim().toLowerCase(),
         title_fa: String(b.titleFa || '').trim(),
         excerpt_fa: b.excerptFa || null,
         content_fa: String(b.contentFa || ''),
-        cover_image: coverCheck.value || null,
+        cover_image: b.coverImage || null,
         category_fa: String(b.categoryFa || 'بررسی تخصصی'),
         status,
         seo_title: b.seoTitle || null,
@@ -1422,59 +1916,32 @@ export function createAdminPhaseRouter(deps: {
   router.post('/content/banners', async (req: AuthenticatedRequest, res, next) => {
     try {
       const b = req.body || {};
-      const imageCheck = validateSafeMediaUrlServer(b.imageUrl, {
-        allowDataUri: true,
-        allowAssetToken: true,
-      });
-      if (!imageCheck.ok) {
-        res.status(400).json({ error: imageCheck.error });
-        return;
-      }
-      const linkCheck = validateSafeMediaUrlServer(b.linkUrl, { allowDataUri: false });
-      if (!linkCheck.ok) {
-        res.status(400).json({ error: linkCheck.error });
-        return;
-      }
       const payload = {
         title_fa: String(b.titleFa || '').trim(),
         subtitle_fa: b.subtitleFa || null,
-        image_url: imageCheck.value,
-        link_url: linkCheck.value || null,
+        image_url: String(b.imageUrl || '').trim(),
+        link_url: b.linkUrl || null,
         placement: String(b.placement || 'home_hero'),
         sort_order: Number(b.sortOrder || 1),
         is_active: b.isActive !== false,
       };
       const { data, error } = await supabase.from('cms_banners').insert(payload).select('*').single();
       if (error) throw error;
-      await logAction(req, 'cms.banner_create', 'cms_banner', String(data.id), { placement: payload.placement });
       res.status(201).json({ banner: data });
     } catch (err) {
       next(err);
     }
   });
 
-  const updateBannerHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const updateBannerHandler = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
-      const imageCheck = validateSafeMediaUrlServer(b.imageUrl, {
-        allowDataUri: true,
-        allowAssetToken: true,
-      });
-      if (!imageCheck.ok) {
-        res.status(400).json({ error: imageCheck.error });
-        return;
-      }
-      const linkCheck = validateSafeMediaUrlServer(b.linkUrl, { allowDataUri: false });
-      if (!linkCheck.ok) {
-        res.status(400).json({ error: linkCheck.error });
-        return;
-      }
       const patch = {
         title_fa: String(b.titleFa || '').trim(),
         subtitle_fa: b.subtitleFa || null,
-        image_url: imageCheck.value,
-        link_url: linkCheck.value || null,
+        image_url: String(b.imageUrl || '').trim(),
+        link_url: b.linkUrl || null,
         placement: String(b.placement || 'home_hero'),
         sort_order: Number(b.sortOrder || 1),
         is_active: b.isActive !== false,
@@ -1482,7 +1949,6 @@ export function createAdminPhaseRouter(deps: {
       };
       const { data, error } = await supabase.from('cms_banners').update(patch).eq('id', id).select('*').single();
       if (error) throw error;
-      await logAction(req, 'cms.banner_update', 'cms_banner', id, { placement: patch.placement });
       res.json({ banner: data });
     } catch (err) {
       next(err);
@@ -1718,11 +2184,36 @@ export function createAdminPhaseRouter(deps: {
     try {
       const b = req.body || {};
       const orderCode = String(b.orderCode || `AMIR-M-${Date.now().toString().slice(-6)}`).trim();
-      const deliverySlot = b.deliverySlot === 'standard' || b.delivery_slot === 'standard' ? 'standard' : 'express';
-      const shippingCarrier = String(
-        b.shippingCarrier ?? b.shipping_carrier ?? b.shippingMethod ?? b.shipping_method ?? (deliverySlot === 'standard' ? 'pishtaz' : 'tehran_courier')
-      ).trim();
-      const paymentMethod = String(b.paymentMethod ?? b.payment_method ?? 'online_demo').trim() || 'online_demo';
+      const orderItems = Array.isArray(b.items) ? b.items : [];
+      const couponCode = b.couponCode ? String(b.couponCode).trim().toUpperCase() : null;
+
+      let resolvedCouponDiscount = Math.max(0, Number(b.couponDiscount || 0));
+      let resolvedTotalAmount = Math.max(0, Number(b.totalAmount || 0));
+
+      if (couponCode && b.couponDiscount === undefined) {
+        const evalRes = await evaluateStorefrontCoupon(supabase, {
+          code: couponCode,
+          userId: b.userId ? String(b.userId) : null,
+          items: orderItems,
+        });
+        if (!evalRes.valid) {
+          res.status(evalRes.status || 400).json({ error: evalRes.error });
+          return;
+        }
+        resolvedCouponDiscount = evalRes.discountAmount;
+        if (b.totalAmount === undefined) {
+          const itemsSellingTotal = orderItems.reduce(
+            (sum: number, it: any) =>
+              sum + Math.max(0, Number(it?.unitPrice ?? it?.price ?? 0)) * Math.max(1, Number(it?.qty ?? 1)),
+            0
+          );
+          resolvedTotalAmount = Math.max(
+            0,
+            itemsSellingTotal - resolvedCouponDiscount + Math.max(0, Number(b.shippingCost || 0))
+          );
+        }
+      }
+
       const payload = {
         order_code: orderCode,
         user_id: b.userId || null,
@@ -1731,24 +2222,23 @@ export function createAdminPhaseRouter(deps: {
         city: String(b.city || '').trim(),
         shipping_address: String(b.shippingAddress || '').trim(),
         postal_code: String(b.postalCode || '0000000000').trim(),
-        delivery_slot: deliverySlot,
-        shipping_carrier: shippingCarrier,
-        shipping_method: shippingCarrier,
-        payment_method: paymentMethod,
-        coupon_code: b.couponCode || null,
+        delivery_slot: b.deliverySlot === 'standard' ? 'standard' : 'express',
+        shipping_method: b.shippingMethod ? String(b.shippingMethod).trim() : b.deliverySlot === 'standard' ? 'pishtaz' : 'tehran_courier',
+        payment_method: b.paymentMethod ? String(b.paymentMethod).trim() : null,
+        coupon_code: couponCode,
         subtotal: Math.max(0, Number(b.subtotal || 0)),
         product_discount: Math.max(0, Number(b.productDiscount || 0)),
-        coupon_discount: Math.max(0, Number(b.couponDiscount || 0)),
+        coupon_discount: resolvedCouponDiscount,
+        tax_amount: Math.max(0, Math.round(Number(b.taxAmount || 0))),
         shipping_cost: Math.max(0, Number(b.shippingCost || 0)),
-        tax_amount: Math.max(0, Number(b.taxAmount ?? b.tax_amount ?? 0)),
-        total_amount: Math.max(0, Number(b.totalAmount || 0)),
+        total_amount: resolvedTotalAmount,
         status: String(b.status || 'paid'),
         payment_status: String(b.paymentStatus || (b.status === 'pending_payment' ? 'unpaid' : 'paid')),
         shaparak_ref: String(b.shaparakRef || ''),
         delivery_pin: String(b.deliveryPin || ''),
         imei_sample: String(b.imeiSample || ''),
         admin_note: b.adminNote ? String(b.adminNote) : null,
-        items: Array.isArray(b.items) ? b.items : [],
+        items: orderItems,
         created_at: b.createdAt || new Date().toISOString(),
       };
       if (payload.customer_name.length < 2 || !payload.customer_phone) {
@@ -1832,26 +2322,13 @@ export function createAdminPhaseRouter(deps: {
   router.post('/brands', async (req: AuthenticatedRequest, res, next) => {
     try {
       const b = req.body || {};
-      const logoCheck = validateSafeMediaUrlServer(b.logoUrl, {
-        allowDataUri: true,
-        allowAssetToken: true,
-      });
-      if (!logoCheck.ok) {
-        res.status(400).json({ error: logoCheck.error });
-        return;
-      }
-      const webCheck = validateSafeMediaUrlServer(b.websiteUrl, { allowDataUri: false });
-      if (!webCheck.ok) {
-        res.status(400).json({ error: webCheck.error });
-        return;
-      }
       const slug = String(b.slug || b.name || '').trim().toLowerCase().replace(/\s+/g, '-');
       const payload = {
         name: String(b.name || '').trim(),
         label_fa: String(b.labelFa || b.name || '').trim(),
         slug,
-        logo_url: logoCheck.value,
-        website_url: webCheck.value,
+        logo_url: String(b.logoUrl || ''),
+        website_url: String(b.websiteUrl || ''),
         sort_order: Number(b.sortOrder || 0),
         is_featured: Boolean(b.isFeatured),
         is_active: b.isActive !== false,
@@ -1869,25 +2346,12 @@ export function createAdminPhaseRouter(deps: {
     try {
       const id = String(req.params.id || '');
       const b = req.body || {};
-      const logoCheck = validateSafeMediaUrlServer(b.logoUrl, {
-        allowDataUri: true,
-        allowAssetToken: true,
-      });
-      if (!logoCheck.ok) {
-        res.status(400).json({ error: logoCheck.error });
-        return;
-      }
-      const webCheck = validateSafeMediaUrlServer(b.websiteUrl, { allowDataUri: false });
-      if (!webCheck.ok) {
-        res.status(400).json({ error: webCheck.error });
-        return;
-      }
       const patch = {
         name: String(b.name || '').trim(),
         label_fa: String(b.labelFa || b.name || '').trim(),
         slug: String(b.slug || '').trim().toLowerCase(),
-        logo_url: logoCheck.value,
-        website_url: webCheck.value,
+        logo_url: String(b.logoUrl || ''),
+        website_url: String(b.websiteUrl || ''),
         sort_order: Number(b.sortOrder || 0),
         is_featured: Boolean(b.isFeatured),
         is_active: b.isActive !== false,
@@ -2004,22 +2468,175 @@ export function createAdminPhaseRouter(deps: {
   router.patch('/roles/:id', updateRolePermissionsHandler);
 
   const loadCustomerAssignedRoles = async (userId: string) => {
+    const { data: links, error: linksErr } = await supabase
+      .from('auth_user_roles')
+      .select('role_id')
+      .eq('user_id', userId);
+    if (linksErr) {
+      throw linksErr;
+    }
+    const roleIds = (links || []).map((l) => String(l.role_id || '')).filter(Boolean);
+    if (roleIds.length === 0) return [];
+    const { data: roles, error: rolesErr } = await supabase
+      .from('auth_roles')
+      .select('*')
+      .in('id', roleIds);
+    if (rolesErr) {
+      throw rolesErr;
+    }
+    return roles || [];
+  };
+
+  router.get('/customers', async (req, res, next) => {
     try {
-      const { data: links } = await supabase
-        .from('auth_user_roles')
-        .select('role_id')
-        .eq('user_id', userId);
-      const roleIds = (links || []).map((l) => String(l.role_id));
-      if (roleIds.length === 0) return [];
-      const { data: roles } = await supabase
-        .from('auth_roles')
+      const search = String(req.query.search || '').trim().toLowerCase();
+      const roleFilter = String(req.query.role || '').trim();
+      const page = Math.max(1, Number(req.query.page) || 1);
+      const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 15));
+
+      let usersQuery = supabase
+        .from('app_users')
         .select('*')
-        .in('id', roleIds);
-      return roles || [];
-    } catch {
-      return [];
+        .order('created_at', { ascending: false });
+      if (roleFilter === 'admin' || roleFilter === 'customer') {
+        usersQuery = usersQuery.eq('role', roleFilter);
+      }
+
+      const [{ data: users, error: usersErr }, { data: links }, { data: roles }, { data: orders }] =
+        await Promise.all([
+          usersQuery,
+          supabase.from('auth_user_roles').select('user_id, role_id'),
+          supabase.from('auth_roles').select('*'),
+          supabase
+            .from('orders')
+            .select('user_id, customer_phone, total_amount, status'),
+        ]);
+      if (usersErr) throw usersErr;
+
+      const roleById = new Map<string, Record<string, unknown>>(
+        (roles || []).map((r) => [String(r.id), r])
+      );
+      const userRolesMap = new Map<string, Record<string, unknown>[]>();
+      for (const link of links || []) {
+        const uid = String(link.user_id || '');
+        const r = roleById.get(String(link.role_id || ''));
+        if (uid && r) {
+          const list = userRolesMap.get(uid) || [];
+          list.push(r);
+          userRolesMap.set(uid, list);
+        }
+      }
+
+      let rows = (users || []).map((u) => {
+        const uid = String(u.id);
+        const tail = String(u.phone || '').replace(/\D/g, '').slice(-10);
+        const userOrders = (orders || []).filter(
+          (o) =>
+            String(o.user_id || '') === uid ||
+            (tail.length >= 10 && String(o.customer_phone || '').replace(/\D/g, '').endsWith(tail))
+        );
+        const totalSpent = userOrders
+          .filter((o) => !['cancelled', 'expired', 'returned'].includes(String(o.status || '')))
+          .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+
+        return {
+          ...u,
+          roles: userRolesMap.get(uid) || [],
+          orders_count: userOrders.length,
+          total_spent: totalSpent,
+        };
+      });
+
+      if (search) {
+        rows = rows.filter((u) =>
+          `${u.full_name || ''} ${u.email || ''} ${u.phone || ''}`
+            .toLowerCase()
+            .includes(search)
+        );
+      }
+
+      const total = rows.length;
+      res.json({
+        items: rows.slice((page - 1) * pageSize, page * pageSize),
+        total,
+        page,
+        pageSize,
+        totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const updateCustomerRoleHandler = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const customerId = decodeURIComponent(String(req.params.id || '')).trim();
+      const nextRole = String(req.body?.role || '').trim();
+      if (nextRole !== 'admin' && nextRole !== 'customer') {
+        res.status(400).json({ error: 'نقش انتخاب‌شده معتبر نیست.' });
+        return;
+      }
+
+      if (req.authUser?.id && req.authUser.id === customerId && nextRole === 'customer') {
+        res.status(400).json({ error: 'امکان تنزل سطح دسترسی حساب کاربری خودتان وجود ندارد.' });
+        return;
+      }
+
+      const { data: currentUser, error: fetchErr } = await supabase
+        .from('app_users')
+        .select('*')
+        .eq('id', customerId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!currentUser) {
+        res.status(404).json({ error: 'حساب کاربر یافت نشد.' });
+        return;
+      }
+
+      if (currentUser.role === 'admin' && nextRole === 'customer') {
+        const { count: adminCount } = await supabase
+          .from('app_users')
+          .select('id', { count: 'exact', head: true })
+          .eq('role', 'admin');
+        if ((adminCount ?? 0) <= 1) {
+          res.status(400).json({ error: 'امکان تنزل آخرین مدیر سیستم وجود ندارد.' });
+          return;
+        }
+      }
+
+      const { data: updated, error: updateErr } = await supabase
+        .from('app_users')
+        .update({ role: nextRole, updated_at: new Date().toISOString() })
+        .eq('id', customerId)
+        .select('*')
+        .single();
+      if (updateErr) throw updateErr;
+
+      if (nextRole === 'customer') {
+        await supabase.from('auth_user_roles').delete().eq('user_id', customerId);
+      }
+
+      const roles = nextRole === 'customer' ? [] : await loadCustomerAssignedRoles(customerId);
+      await logAction(req, 'customer.role_update', 'user', customerId, {
+        previousRole: currentUser.role,
+        nextRole,
+      });
+
+      res.json({ customer: { ...updated, roles } });
+    } catch (err) {
+      next(err);
     }
   };
+  router.patch('/customers/:id/role', updateCustomerRoleHandler);
+  router.put('/customers/:id/role', updateCustomerRoleHandler);
+  router.post('/customers/:id/role', updateCustomerRoleHandler);
+  router.patch('/users/:id/role', updateCustomerRoleHandler);
+  router.put('/users/:id/role', updateCustomerRoleHandler);
+  router.post('/users/:id/role', updateCustomerRoleHandler);
 
   const assignCustomerRolesHandler = async (
     req: AuthenticatedRequest,
@@ -2055,14 +2672,12 @@ export function createAdminPhaseRouter(deps: {
         resolvedRoles = (allRoles || []).filter(
           (r) => tokens.includes(String(r.id)) || tokens.includes(String(r.name))
         );
-      }
-
-      if (
-        req.authUser?.id === customerId &&
-        !resolvedRoles.some((r) => String(r.name || '').toLowerCase() === 'admin')
-      ) {
-        res.status(400).json({ error: 'امکان حذف نقش مدیر کل از حساب کاربری خودتان وجود ندارد.' });
-        return;
+        if (resolvedRoles.length === 0) {
+          res.status(400).json({
+            error: 'هیچ‌یک از نقش‌های انتخاب‌شده در جدول نقش‌های دسترسی (auth_roles) یافت نشد.',
+          });
+          return;
+        }
       }
 
       const { error: delErr } = await supabase
@@ -2072,23 +2687,61 @@ export function createAdminPhaseRouter(deps: {
       if (delErr) throw delErr;
 
       if (resolvedRoles.length > 0) {
-        const { error: insErr } = await supabase.from('auth_user_roles').insert(
+        const assignedBy = isUuidValue(req.authUser?.id) ? String(req.authUser?.id).trim() : null;
+        let { error: insErr } = await supabase.from('auth_user_roles').insert(
           resolvedRoles.map((r) => ({
             user_id: customerId,
             role_id: r.id,
-            assigned_by: req.authUser?.id || null,
+            assigned_by: assignedBy,
           }))
         );
+        // Retry without assigned_by if FK (23503) or UUID syntax (22P02) rejects actor id
+        if (
+          insErr &&
+          assignedBy !== null &&
+          ['23503', '22P02'].includes(String(insErr.code || ''))
+        ) {
+          const retry = await supabase.from('auth_user_roles').insert(
+            resolvedRoles.map((r) => ({
+              user_id: customerId,
+              role_id: r.id,
+              assigned_by: null,
+            }))
+          );
+          insErr = retry.error;
+        }
         if (insErr) throw insErr;
       }
 
+      let effectiveUserRow = userRow;
+      if (resolvedRoles.length > 0 && userRow.role !== 'admin') {
+        const { data: promotedUser, error: promoteErr } = await supabase
+          .from('app_users')
+          .update({ role: 'admin', updated_at: new Date().toISOString() })
+          .eq('id', customerId)
+          .select('*')
+          .single();
+        if (promoteErr) throw promoteErr;
+        if (promotedUser) effectiveUserRow = promotedUser;
+      }
+
+      const persistedRoles = await loadCustomerAssignedRoles(customerId);
+      if (persistedRoles.length !== resolvedRoles.length) {
+        res.status(500).json({
+          error:
+            'تغییر نقش‌های RBAC در جدول auth_user_roles ذخیره نشد. لطفاً ساختار جدول‌های RBAC و دسترسی پایگاه‌داده را بررسی کنید.',
+        });
+        return;
+      }
+
       await logAction(req, 'rbac.role_assign', 'user', customerId, {
-        roleIds: resolvedRoles.map((r) => r.id),
+        roleIds: persistedRoles.map((r) => r.id),
+        syncedPrimaryRole: effectiveUserRow.role,
       });
 
       res.json({
-        customer: { ...sanitizeUserRow(userRow), roles: resolvedRoles },
-        roles: resolvedRoles,
+        customer: { ...effectiveUserRow, roles: persistedRoles },
+        roles: persistedRoles,
       });
     } catch (err) {
       next(err);
@@ -2108,7 +2761,7 @@ export function createAdminPhaseRouter(deps: {
       const customerId = decodeURIComponent(String(req.params.id || '')).trim();
       const b = req.body || {};
 
-      if (req.authUser?.id && req.authUser.id === customerId && (b.isBlocked === true || b.isActive === false)) {
+      if (req.authUser?.id && req.authUser.id === customerId && b.isBlocked === true) {
         res.status(400).json({ error: 'امکان مسدودسازی حساب کاربری خودتان وجود ندارد.' });
         return;
       }
@@ -2119,9 +2772,6 @@ export function createAdminPhaseRouter(deps: {
         if (b.isActive === undefined) patch.is_active = !Boolean(b.isBlocked);
       }
       if (b.isActive !== undefined) patch.is_active = Boolean(b.isActive);
-      if (patch.is_blocked === true || patch.is_active === false) {
-        patch.active_session_ids = [];
-      }
 
       const { data: updated, error } = await supabase
         .from('app_users')
@@ -2137,7 +2787,7 @@ export function createAdminPhaseRouter(deps: {
 
       const roles = await loadCustomerAssignedRoles(customerId);
       await logAction(req, 'customer.status_update', 'user', customerId, patch);
-      res.json({ customer: { ...sanitizeUserRow(updated), roles } });
+      res.json({ customer: { ...updated, roles } });
     } catch (err) {
       next(err);
     }
@@ -2168,11 +2818,100 @@ export function createAdminPhaseRouter(deps: {
       }
 
       await logAction(req, 'customer.note_update', 'user', customerId, { internalNote });
-      res.json({ internalNote, customer: sanitizeUserRow(updated) });
+      res.json({ internalNote, customer: updated });
     } catch (err) {
       next(err);
     }
   });
+
+  const patchCustomerHandler = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const b = req.body || {};
+      if (
+        b.role !== undefined &&
+        b.isBlocked === undefined &&
+        b.isActive === undefined &&
+        b.internalNote === undefined
+      ) {
+        await updateCustomerRoleHandler(req, res, next);
+        return;
+      }
+      const customerId = decodeURIComponent(String(req.params.id || '')).trim();
+      const { data: currentUser, error: fetchErr } = await supabase
+        .from('app_users')
+        .select('*')
+        .eq('id', customerId)
+        .maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!currentUser) {
+        res.status(404).json({ error: 'حساب کاربر یافت نشد.' });
+        return;
+      }
+
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (b.role !== undefined) {
+        const nextRole = String(b.role).trim();
+        if (nextRole !== 'admin' && nextRole !== 'customer') {
+          res.status(400).json({ error: 'نقش انتخاب‌شده معتبر نیست.' });
+          return;
+        }
+        if (req.authUser?.id && req.authUser.id === customerId && nextRole === 'customer') {
+          res.status(400).json({ error: 'امکان تنزل سطح دسترسی حساب کاربری خودتان وجود ندارد.' });
+          return;
+        }
+        if (currentUser.role === 'admin' && nextRole === 'customer') {
+          const { count: adminCount } = await supabase
+            .from('app_users')
+            .select('id', { count: 'exact', head: true })
+            .eq('role', 'admin');
+          if ((adminCount ?? 0) <= 1) {
+            res.status(400).json({ error: 'امکان تنزل آخرین مدیر سیستم وجود ندارد.' });
+            return;
+          }
+        }
+        patch.role = nextRole;
+      }
+      if (b.isBlocked !== undefined) {
+        if (req.authUser?.id && req.authUser.id === customerId && b.isBlocked === true) {
+          res.status(400).json({ error: 'امکان مسدودسازی حساب کاربری خودتان وجود ندارد.' });
+          return;
+        }
+        patch.is_blocked = Boolean(b.isBlocked);
+        if (b.isActive === undefined) patch.is_active = !Boolean(b.isBlocked);
+      }
+      if (b.isActive !== undefined) {
+        patch.is_active = Boolean(b.isActive);
+      }
+      if (b.internalNote !== undefined) {
+        patch.internal_note = b.internalNote !== null ? String(b.internalNote).trim() || null : null;
+      }
+
+      const { data: updated, error: updErr } = await supabase
+        .from('app_users')
+        .update(patch)
+        .eq('id', customerId)
+        .select('*')
+        .single();
+      if (updErr) throw updErr;
+
+      if (patch.role === 'customer') {
+        await supabase.from('auth_user_roles').delete().eq('user_id', customerId);
+      }
+
+      const roles =
+        updated.role === 'customer' ? [] : await loadCustomerAssignedRoles(customerId);
+      await logAction(req, 'customer.patch', 'user', customerId, patch);
+      res.json({ customer: { ...updated, roles } });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.patch('/customers/:id', patchCustomerHandler);
+  router.patch('/users/:id', patchCustomerHandler);
 
   router.get('/customers/:id', async (req, res, next) => {
     try {
@@ -2190,7 +2929,6 @@ export function createAdminPhaseRouter(deps: {
 
       const rawPhone = String(userRow.phone || '').replace(/\D/g, '');
       const phoneTail = rawPhone.length >= 10 ? rawPhone.slice(-10) : '';
-      const safePhoneTail = /^\d{10}$/.test(phoneTail) ? phoneTail : '';
 
       const [{ data: ordersByUser }, ordersByPhoneRes, roles] = await Promise.all([
         supabase
@@ -2198,11 +2936,11 @@ export function createAdminPhaseRouter(deps: {
           .select('*')
           .eq('user_id', customerId)
           .order('created_at', { ascending: false }),
-        safePhoneTail
+        phoneTail
           ? supabase
               .from('orders')
               .select('*')
-              .ilike('customer_phone', `%${safePhoneTail}`)
+              .ilike('customer_phone', `%${phoneTail}`)
               .order('created_at', { ascending: false })
           : Promise.resolve({ data: [] as Record<string, unknown>[] }),
         loadCustomerAssignedRoles(customerId),
@@ -2220,7 +2958,7 @@ export function createAdminPhaseRouter(deps: {
 
       res.json({
         customer: {
-          ...sanitizeUserRow(userRow),
+          ...userRow,
           roles,
           orders_count: orders.length,
           total_spent: totalSpent,
@@ -2317,6 +3055,11 @@ export function createAdminPhaseRouter(deps: {
   ) => {
     try {
       const b = req.body || {};
+      const { replyTo, invalid: invalidReplyTo } = extractReplyToInput(b);
+      if (invalidReplyTo) {
+        res.status(400).json({ error: 'نشانی ایمیل پاسخ (Reply-To) معتبر نیست.' });
+        return;
+      }
       const subscriptionIds = Array.isArray(b.subscriptionIds)
         ? b.subscriptionIds.map(String).filter(Boolean)
         : [];
@@ -2378,6 +3121,7 @@ export function createAdminPhaseRouter(deps: {
             to: String(row.email),
             subject: `موجود شدن «${productName}» در فروشگاه موبایل امیر`,
             text: `${customMessage}\n\nمحصول: ${productName}`,
+            replyTo,
             idempotencyKey: `stock-notify-${String(row.id)}-${Date.now()}`,
             category: 'back_in_stock',
           });
@@ -2696,9 +3440,14 @@ export function createAdminPhaseRouter(deps: {
       const targetUserName = b.targetUserName ? String(b.targetUserName).trim() : null;
       const recipientEmail = b.recipientEmail ? String(b.recipientEmail).trim() : null;
       const recipientPhone = b.recipientPhone ? String(b.recipientPhone).trim() : null;
+      const { replyTo, invalid: invalidReplyTo } = extractReplyToInput(b);
 
       if (!title || !message) {
         res.status(400).json({ error: 'عنوان و متن پیام اعلان الزامی هستند.' });
+        return;
+      }
+      if (invalidReplyTo) {
+        res.status(400).json({ error: 'نشانی ایمیل پاسخ (Reply-To) معتبر نیست.' });
         return;
       }
 
@@ -2758,6 +3507,7 @@ export function createAdminPhaseRouter(deps: {
             to: recipientEmail,
             subject: title,
             text: message,
+            replyTo,
             idempotencyKey: `notif-${eventType}-${Date.now()}`,
             category: eventType,
           });
@@ -2866,9 +3616,14 @@ export function createAdminPhaseRouter(deps: {
       const title = String(b.title || '').trim();
       const message = String(b.message || '').trim();
       const link = b.link ? String(b.link).trim() : null;
+      const { replyTo, invalid: invalidReplyTo } = extractReplyToInput(b);
 
       if (!title || !message) {
         res.status(400).json({ error: 'عنوان و متن پیام گروهی الزامی هستند.' });
+        return;
+      }
+      if (invalidReplyTo) {
+        res.status(400).json({ error: 'نشانی ایمیل پاسخ (Reply-To) معتبر نیست.' });
         return;
       }
 
@@ -2989,6 +3744,7 @@ export function createAdminPhaseRouter(deps: {
             to: uniqueEmails[i],
             subject: title,
             text: message,
+            replyTo,
             idempotencyKey: `broadcast-${Date.now()}-${i}`,
             category: eventType,
           });
@@ -3099,6 +3855,1303 @@ export function createAdminPhaseRouter(deps: {
 
       await supabase.from('admin_notifications').delete().eq('id', id);
       res.json({ deleted: true, ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // =========================================================================
+  // 11. SECTION 26: GENERAL STORE SETTINGS, RESET & PROMOTIONAL BANNERS
+  // =========================================================================
+  const isSafeStoreUrlServer = (
+    rawUrl: unknown,
+    opts?: { allowDataImage?: boolean; allowFaviconData?: boolean }
+  ): boolean => {
+    const trimmed = String(rawUrl ?? '').trim();
+    if (!trimmed) return true;
+    const lower = trimmed.toLowerCase();
+    if (
+      lower.startsWith('javascript:') ||
+      lower.startsWith('vbscript:') ||
+      lower.startsWith('data:text/') ||
+      lower.startsWith('data:application/')
+    ) {
+      return false;
+    }
+    if (
+      opts?.allowFaviconData &&
+      /^data:image\/(png|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)
+    ) {
+      return trimmed.length <= 600_000;
+    }
+    if (
+      opts?.allowDataImage &&
+      /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=\s]+$/i.test(trimmed)
+    ) {
+      return trimmed.length <= 2_500_000;
+    }
+    if (trimmed.startsWith('data:')) return false;
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+    return /^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed);
+  };
+
+  const isSimpleEmailServer = (raw: unknown): boolean => {
+    const val = String(raw ?? '').trim();
+    if (!val) return true;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+  };
+
+  const buildProviderStatus = (emailSettings?: Record<string, any>) => {
+    const resendKey = String(process.env.RESEND_API_KEY || '').trim();
+    const envFromAddress = String(
+      process.env.EMAIL_FROM ||
+        process.env.RESEND_FROM ||
+        process.env.RESEND_FROM_EMAIL ||
+        process.env.MAIL_FROM ||
+        process.env.SMTP_FROM ||
+        'noreply@codenameamir.ir'
+    ).trim();
+    const configuredFrom = String(emailSettings?.fromEmail || '').trim();
+    const fromAddress = configuredFrom || envFromAddress;
+    const usingTestSender =
+      !resendKey ||
+      fromAddress.toLowerCase().includes('onboarding@resend.dev') ||
+      fromAddress.toLowerCase().includes('example.com');
+
+    const kavenegarKey = String(process.env.KAVENEGAR_API_KEY || '').trim();
+    const smsirKey = String(process.env.SMSIR_API_KEY || '').trim();
+    const smsWebhookUrl = String(process.env.SMS_API_URL || '').trim();
+
+    const smsProvider = kavenegarKey
+      ? 'kavenegar'
+      : smsirKey
+        ? 'smsir'
+        : smsWebhookUrl
+          ? 'webhook'
+          : 'disabled';
+    const smsSender =
+      String(
+        process.env.KAVENEGAR_SENDER ||
+          process.env.SMSIR_LINE_NUMBER ||
+          process.env.SMS_SENDER ||
+          ''
+      ).trim() || null;
+
+    return {
+      email: {
+        resendConfigured: Boolean(resendKey),
+        fromAddress,
+        usingTestSender,
+      },
+      sms: {
+        smsConfigured: Boolean(kavenegarKey || smsirKey || smsWebhookUrl),
+        provider: smsProvider,
+        sender: smsSender,
+      },
+    };
+  };
+
+  const buildDefaultGeneralStoreSettings = () => {
+    const defaultPhone = '021-88990011';
+    const defaultFreeShipping = 5_000_000;
+    const defaultAnnouncement =
+      'ارسال رایگان برای سفارش‌های بالای ۵ میلیون تومان با گارانتی ۱۸ ماهه و رجیستری رسمی همتا';
+    return {
+      identity: {
+        storeName: 'فروشگاه موبایل امیر',
+        storeNameEn: 'Amir Mobile Store',
+        tagline: 'تضمین اصالت، رجیستری رسمی همتا و گارانتی معتبر ۱۸ ماهه',
+        logoUrl: '/logo.png',
+        faviconUrl: '/favicon.ico',
+      },
+      contact: {
+        phone: defaultPhone,
+        secondaryPhone: '0912-8899011',
+        email: 'info@codenameamir.ir',
+        supportEmail: 'support@codenameamir.ir',
+        addressFa: 'تهران، خیابان جمهوری، تقاطع حافظ، مجتمع تجاری چارسو، طبقه دوم، واحد ۲۰۴',
+        postalCode: '1134813511',
+        mapUrl: 'https://maps.google.com/?q=35.6976,51.4092',
+        socialLinks: {
+          instagram: 'https://instagram.com/amirmobilestore',
+          telegram: 'https://t.me/amirmobilestore',
+          whatsapp: 'https://wa.me/989128899011',
+          aparat: '',
+          youtube: '',
+          linkedin: '',
+          twitter: '',
+          website: 'https://codenameamir.ir',
+        },
+      },
+      schedule: {
+        workingDaysFa: 'شنبه تا پنجشنبه',
+        workingHoursFa: '۱۰:۰۰ تا ۲۱:۰۰',
+        supportHoursFa: 'شنبه تا پنجشنبه ۹:۳۰ تا ۲۰:۰۰ · جمعه ۱۱:۰۰ تا ۱۷:۰۰',
+        holidayNotice: 'در روزهای تعطیل رسمی ارسال مرسولات در اولین روز کاری بعد انجام می‌شود.',
+        holidays: [],
+      },
+      currencyAndTax: {
+        currencyCode: 'IRT',
+        currencyLabel: 'تومان',
+        priceDisplayUnit: 'toman',
+        priceDisplaySuffix: 'تومان',
+        defaultNumeralMode: 'fa',
+        tax: {
+          enabled: false,
+          ratePercent: 10,
+          labelFa: 'مالیات بر ارزش افزوده',
+          includedInPrices: true,
+        },
+      },
+      checkout: {
+        minOrderAmount: 0,
+        freeShippingThreshold: defaultFreeShipping,
+        allowGuestCheckout: true,
+        paymentMethods: [
+          {
+            id: 'online_demo',
+            label: 'پرداخت آنلاین بانکی (شاپرک)',
+            description: 'پرداخت امن با کلیه کارت‌های عضو شبکه شتاب',
+            badgeText: 'پیشنهادی',
+            isActive: true,
+            minAmount: 10_000,
+            maxAmount: null,
+          },
+          {
+            id: 'snappay_demo',
+            label: 'پرداخت اقساطی اسنپ‌پی',
+            description: 'خرید اقساطی ۴ قسطه بدون ضامن و چک',
+            badgeText: '۴ قسط',
+            isActive: true,
+            minAmount: 500_000,
+            maxAmount: 100_000_000,
+          },
+          {
+            id: 'cod_demo',
+            label: 'پرداخت در محل (ویژه تهران)',
+            description: 'تسویه با کارت‌خوان سیار هنگام تحویل مرسوله در شهر تهران',
+            badgeText: 'تهران',
+            isActive: true,
+            minAmount: 0,
+            maxAmount: 50_000_000,
+          },
+        ],
+        shippingMethods: [
+          {
+            id: 'ship-tehran-courier',
+            code: 'tehran_courier',
+            label: 'پیک اکسپرس اختصاصی تهران',
+            description: 'تحویل سریع همان‌روز با هماهنگی تلفنی در مناطق ۲۲ گانه تهران',
+            deliverySlot: 'express',
+            baseCostToman: 120_000,
+            freeAboveToman: 10_000_000,
+            estimatedDays: 'تحویل همان‌روز (۳ تا ۶ ساعت)',
+            tehranOnly: true,
+            isActive: true,
+            sortOrder: 1,
+          },
+          {
+            id: 'ship-tipax',
+            code: 'tipax',
+            label: 'ارسال سریع تیپاکس',
+            description: 'تحویل درب منزل ویژه مراکز استان‌ها و شهرهای بزرگ با بیمه کامل',
+            deliverySlot: 'standard',
+            baseCostToman: 145_000,
+            freeAboveToman: 15_000_000,
+            estimatedDays: '۱ تا ۲ روز کاری',
+            tehranOnly: false,
+            isActive: true,
+            sortOrder: 2,
+          },
+          {
+            id: 'ship-pishtaz',
+            code: 'pishtaz',
+            label: 'پست پیشتاز سراسر کشور',
+            description: 'ارسال بیمه‌شده به تمام شهرها و روستاهای ایران با کد رهگیری پستی',
+            deliverySlot: 'standard',
+            baseCostToman: 85_000,
+            freeAboveToman: defaultFreeShipping,
+            estimatedDays: '۲ تا ۴ روز کاری',
+            tehranOnly: false,
+            isActive: true,
+            sortOrder: 3,
+          },
+        ],
+      },
+      notifications: {
+        sms: {
+          enabled: false,
+          provider: 'disabled',
+          senderNumber: '',
+          sendOnOrderPlaced: true,
+          sendOnPaymentResult: true,
+          sendOnStatusChanged: true,
+          sendOnBackInStock: true,
+          orderPlacedTemplate:
+            'مشتری گرامی، سفارش شما با کد {orderCode} در {storeName} با موفقیت ثبت شد.',
+          statusChangedTemplate:
+            'وضعیت سفارش {orderCode} به «{status}» تغییر یافت. فروشگاه موبایل امیر',
+        },
+        email: {
+          enabled: true,
+          senderName: 'فروشگاه موبایل امیر',
+          fromEmail: 'noreply@codenameamir.ir',
+          replyToEmail: 'support@codenameamir.ir',
+          sendOnOrderPlaced: true,
+          sendOnPaymentResult: true,
+          sendOnStatusChanged: true,
+          sendOnWelcome: true,
+          sendOnTicketCreated: true,
+          sendOnTicketStatusChanged: true,
+          sendOnTicketReply: true,
+          footerSignature: 'با احترام، تیم پشتیبانی فروشگاه موبایل امیر',
+        },
+      },
+      homepage: {
+        heroAutoplaySeconds: 6,
+        showHeroSlider: true,
+        showCategoryStrip: true,
+        showFeaturedDeals: true,
+        showSpecialDiscountBanner: true,
+        showPopularProducts: true,
+        showBrandsSection: true,
+        showAnkerBanner: true,
+        showInstallmentsBanner: true,
+        showWhyUsSection: true,
+        showRecentlyViewed: true,
+        showBlogSection: true,
+        showTestimonials: true,
+        featuredDealsTitle: 'پیشنهادهای شگفت‌انگیز امروز',
+        featuredDealsSubtitle: 'تخفیف‌های محدود روی گوشی‌ها و گجت‌های منتخب با گارانتی ۱۸ ماهه',
+        specialDiscountBannerBadge: 'جشنواره ویژه',
+        specialDiscountBannerTitle: 'تخفیف ویژه خرید گوشی‌های پرچم‌دار',
+        specialDiscountBannerBody: 'ارسال اکسپرس رایگان و بیمه اصالت کالا در سفارش‌های جشنواره',
+        popularProductsTitle: 'محبوب‌ترین گوشی‌ها و لوازم جانبی',
+        brandsTitle: 'برندهای رسمی موجود در فروشگاه',
+        blogTitle: 'راهنمای خرید و بررسی تخصصی موبایل',
+      },
+      menus: {
+        headerLinks: [
+          { id: 'menu-phones', label: 'گوشی موبایل', href: '/catalog?category=phones', categoryId: 'phones', accent: false, isActive: true, sortOrder: 1 },
+          { id: 'menu-tablets', label: 'تبلت', href: '/catalog?category=tablets', categoryId: 'tablets', accent: false, isActive: true, sortOrder: 2 },
+          { id: 'menu-watches', label: 'ساعت هوشمند', href: '/catalog?category=smartwatches', categoryId: 'smartwatches', accent: false, isActive: true, sortOrder: 3 },
+          { id: 'menu-audio', label: 'هدفون و ایرپاد', href: '/catalog?category=audio', categoryId: 'audio', accent: false, isActive: true, sortOrder: 4 },
+          { id: 'menu-deals', label: 'پیشنهاد ویژه', href: '/catalog?deals=true', accent: true, isActive: true, sortOrder: 5 },
+          { id: 'menu-blog', label: 'وبلاگ', href: '/blog', accent: false, isActive: true, sortOrder: 6 },
+        ],
+      },
+      footer: {
+        aboutTitle: 'درباره فروشگاه موبایل امیر',
+        aboutText:
+          'فروشگاه تخصصی موبایل امیر عرضه کننده گوشی‌های هوشمند آیفون، سامسونگ، شیائومی و لوازم جانبی اورجینال با ضمانت رجیستری رسمی همتا و ۱۸ ماه گارانتی شرکتی است.',
+        copyrightText: 'تمامی حقوق مادی و معنوی این وب‌سایت متعلق به فروشگاه موبایل امیر است.',
+        rightTagline: 'تضمین اصالت، رجیستری رسمی و ارسال سریع به سراسر ایران',
+        showTrustPillars: true,
+        showNewsletter: true,
+        newsletterTitle: 'عضویت در خبرنامه تخفیف‌ها',
+        newsletterDescription: 'از کاهش قیمت گوشی‌ها و کدهای تخفیف ویژه زودتر از همه باخبر شوید.',
+        quickLinks: [
+          { id: 'fql-1', label: 'فروشگاه و کاتالوگ', href: '/catalog', isActive: true },
+          { id: 'fql-2', label: 'مقالات و راهنمای خرید', href: '/blog', isActive: true },
+          { id: 'fql-3', label: 'درباره ما', href: '/about', isActive: true },
+          { id: 'fql-4', label: 'تماس با ما', href: '/contact', isActive: true },
+        ],
+        customerServiceLinks: [
+          { id: 'fcs-1', label: 'پیگیری سفارش', href: '/track-order', isActive: true },
+          { id: 'fcs-2', label: 'پرسش‌های متداول', href: '/faq', isActive: true },
+          { id: 'fcs-3', label: 'شرایط گارانتی و مرجوعی', href: '/warranty-terms', isActive: true },
+          { id: 'fcs-4', label: 'حریم خصوصی', href: '/privacy', isActive: true },
+        ],
+      },
+      maintenance: {
+        enabled: false,
+        allowAdminBypass: true,
+        title: 'فروشگاه در حال به‌روزرسانی فنی است',
+        message: 'برای ارائه خدمات بهتر در حال ارتقای سرورها هستیم. به‌زودی با دسترس‌پذیری کامل بازمی‌گردیم.',
+        expectedReturnLabel: 'بازگشت تا ساعاتی دیگر',
+      },
+      messages: {
+        announcementActive: true,
+        announcementText: defaultAnnouncement,
+        announcementLink: '/catalog',
+        topSecurityBadgeText: 'ضمانت اصالت و رجیستری رسمی همتا',
+        holidayBannerMessage: 'به مناسبت تعطیلات رسمی، ارسال مرسولات از اولین روز کاری انجام خواهد شد.',
+        cartNotice: 'قیمت نهایی سبد خرید تا ۱۵ دقیقه پس از ورود به صفحه تسویه رزرو می‌ماند.',
+        checkoutNotice: 'لطفاً پیش از پرداخت، نشانی، کد پستی و شماره تماس گیرنده را دقیق بررسی کنید.',
+        emptyCartMessage: 'سبد خرید شما در حال حاضر خالی است. برای انتخاب محصول به کاتالوگ بروید.',
+        orderSuccessMessage: 'سفارش شما با موفقیت ثبت شد و کد رهگیری برایتان ارسال گردید.',
+        outOfStockMessage: 'این محصول هم‌اکنون ناموجود است. می‌توانید در صف اطلاع‌رسانی موجودی ثبت‌نام کنید.',
+      },
+      supportPhone: defaultPhone,
+      freeShippingThreshold: defaultFreeShipping,
+      announcementText: defaultAnnouncement,
+    };
+  };
+
+  const deepMergeSettings = (base: Record<string, any>, patch: Record<string, any>) => {
+    const out: Record<string, any> = { ...base };
+    for (const [k, v] of Object.entries(patch || {})) {
+      if (v === undefined) continue;
+      if (
+        v &&
+        typeof v === 'object' &&
+        !Array.isArray(v) &&
+        base[k] &&
+        typeof base[k] === 'object' &&
+        !Array.isArray(base[k])
+      ) {
+        out[k] = deepMergeSettings(base[k], v);
+      } else {
+        out[k] = v;
+      }
+    }
+    return out;
+  };
+
+  const normalizeMenuAccentServer = (value: unknown): boolean => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value !== 0;
+    if (typeof value === 'string') {
+      const cleaned = value.trim().toLowerCase();
+      return !(
+        !cleaned ||
+        cleaned === 'false' ||
+        cleaned === '0' ||
+        cleaned === 'no' ||
+        cleaned === 'none' ||
+        cleaned === 'off' ||
+        cleaned === 'normal' ||
+        cleaned === 'default'
+      );
+    }
+    return false;
+  };
+
+  const syncSettingsDerivedFields = (s: Record<string, any>) => ({
+    ...s,
+    ...(s.menus && Array.isArray(s.menus.headerLinks)
+      ? {
+          menus: {
+            ...s.menus,
+            headerLinks: s.menus.headerLinks.map((link: any, idx: number) => ({
+              ...link,
+              id: String(link?.id || `menu-${idx + 1}`),
+              accent: normalizeMenuAccentServer(link?.accent),
+              isActive: link?.isActive !== false,
+              openInNewTab: Boolean(link?.openInNewTab),
+              sortOrder: Number.isFinite(Number(link?.sortOrder))
+                ? Math.floor(Number(link.sortOrder))
+                : idx + 1,
+            })),
+          },
+        }
+      : {}),
+    supportPhone: String(s.contact?.phone ?? s.supportPhone ?? ''),
+    freeShippingThreshold: Math.max(
+      0,
+      Math.round(Number(s.checkout?.freeShippingThreshold ?? s.freeShippingThreshold ?? 0))
+    ),
+    announcementText: String(s.messages?.announcementText ?? s.announcementText ?? ''),
+  });
+
+  const loadFullStoreSettings = async () => {
+    const defaults = buildDefaultGeneralStoreSettings();
+    const { data, error } = await supabase
+      .from('store_settings')
+      .select('key, value, updated_at')
+      .in('key', [
+        'general_settings',
+        'admin_notification_settings',
+        'support_phone',
+        'free_shipping_threshold',
+        'announcement_text',
+      ]);
+    if (error) throw error;
+
+    const map = new Map<string, any>((data || []).map((row: any) => [row.key, row.value]));
+    const general = map.get('general_settings') || {};
+    const adminNotif = map.get('admin_notification_settings') || {};
+    let merged = deepMergeSettings(defaults, general);
+    if (adminNotif && typeof adminNotif === 'object') {
+      const notifPayload = adminNotif.notifications || adminNotif;
+      merged = deepMergeSettings(merged, { notifications: notifPayload });
+    }
+    if (typeof map.get('support_phone') === 'string' && !general?.contact?.phone) {
+      merged.contact.phone = map.get('support_phone');
+    }
+    if (
+      map.get('free_shipping_threshold') !== undefined &&
+      general?.checkout?.freeShippingThreshold === undefined
+    ) {
+      merged.checkout.freeShippingThreshold = Number(map.get('free_shipping_threshold')) || 0;
+    }
+    if (typeof map.get('announcement_text') === 'string' && !general?.messages?.announcementText) {
+      merged.messages.announcementText = map.get('announcement_text');
+    }
+    return syncSettingsDerivedFields(merged);
+  };
+
+  const persistFullStoreSettings = async (settings: Record<string, any>) => {
+    const synced = syncSettingsDerivedFields(settings);
+    const now = new Date().toISOString();
+    const { notifications, ...publicOnlySettings } = synced;
+
+    const rows = [
+      { key: 'general_settings', value: publicOnlySettings, updated_at: now },
+      { key: 'admin_notification_settings', value: notifications, updated_at: now },
+      { key: 'support_phone', value: synced.supportPhone, updated_at: now },
+      { key: 'free_shipping_threshold', value: synced.freeShippingThreshold, updated_at: now },
+      { key: 'announcement_text', value: synced.announcementText, updated_at: now },
+    ];
+
+    const { error } = await supabase.from('store_settings').upsert(rows, { onConflict: 'key' });
+    if (error) throw error;
+
+    // Sync checkout shipping methods (tehran_courier, tipax, pishtaz) with public.shipping_methods
+    if (Array.isArray(synced.checkout?.shippingMethods)) {
+      for (const sm of synced.checkout.shippingMethods) {
+        if (!sm?.code) continue;
+        await supabase.from('shipping_methods').upsert(
+          {
+            code: String(sm.code),
+            name_fa: String(sm.label || sm.code),
+            description_fa: String(sm.description || ''),
+            is_express: sm.deliverySlot === 'express',
+            base_cost_toman: Math.max(0, Math.round(Number(sm.baseCostToman || 0))),
+            free_above_toman:
+              sm.freeAboveToman !== null && sm.freeAboveToman !== undefined
+                ? Math.max(0, Math.round(Number(sm.freeAboveToman)))
+                : null,
+            estimated_days: String(sm.estimatedDays || ''),
+            supported_cities: sm.tehranOnly ? ['تهران'] : [],
+            is_active: sm.isActive !== false,
+            sort_order: Math.floor(Number(sm.sortOrder || 1)),
+            updated_at: now,
+          },
+          { onConflict: 'code' }
+        );
+      }
+    }
+
+    return synced;
+  };
+
+  router.get('/settings', async (_req, res, next) => {
+    try {
+      const settings = await loadFullStoreSettings();
+      res.json({ settings, providerStatus: buildProviderStatus(settings.notifications?.email) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const saveSettingsHandler = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const patch = req.body && typeof req.body === 'object' ? req.body : {};
+      const current = await loadFullStoreSettings();
+      const merged = syncSettingsDerivedFields(deepMergeSettings(current, patch));
+
+      if (!merged.identity?.storeName || String(merged.identity.storeName).trim().length < 2) {
+        res.status(400).json({ error: 'نام فارسی فروشگاه الزامی است.' });
+        return;
+      }
+      if (
+        !isSafeStoreUrlServer(merged.identity?.logoUrl, { allowDataImage: true }) ||
+        !isSafeStoreUrlServer(merged.identity?.faviconUrl, { allowFaviconData: true }) ||
+        !isSafeStoreUrlServer(merged.contact?.mapUrl) ||
+        !isSafeStoreUrlServer(merged.messages?.announcementLink)
+      ) {
+        res.status(400).json({ error: 'یک یا چند نشانی URL واردشده معتبر یا ایمن نیست.' });
+        return;
+      }
+      if (
+        !isSimpleEmailServer(merged.contact?.email) ||
+        !isSimpleEmailServer(merged.contact?.supportEmail) ||
+        !isSimpleEmailServer(merged.notifications?.email?.fromEmail) ||
+        !isSimpleEmailServer(merged.notifications?.email?.replyToEmail)
+      ) {
+        res.status(400).json({ error: 'فرمت یک یا چند نشانی ایمیل معتبر نیست.' });
+        return;
+      }
+      const taxRate = Number(merged.currencyAndTax?.tax?.ratePercent ?? 0);
+      if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 50) {
+        res.status(400).json({ error: 'نرخ مالیات باید بین ۰ تا ۵۰ درصد باشد.' });
+        return;
+      }
+      const autoplay = Number(merged.homepage?.heroAutoplaySeconds ?? 6);
+      if (!Number.isInteger(autoplay) || autoplay < 2 || autoplay > 20) {
+        res.status(400).json({ error: 'زمان تعویض خودکار اسلایدر باید بین ۲ تا ۲۰ ثانیه باشد.' });
+        return;
+      }
+
+      const saved = await persistFullStoreSettings(merged);
+      await logAction(req, 'store_settings.update', 'store_settings', 'general_settings', {
+        maintenanceEnabled: Boolean(saved.maintenance?.enabled),
+        freeShippingThreshold: saved.freeShippingThreshold,
+      });
+
+      res.json({ settings: saved, providerStatus: buildProviderStatus(saved.notifications?.email) });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.put('/settings', saveSettingsHandler);
+  router.patch('/settings', saveSettingsHandler);
+
+  router.post('/settings/reset', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const defaults = buildDefaultGeneralStoreSettings();
+      const saved = await persistFullStoreSettings(defaults);
+      await logAction(req, 'store_settings.reset', 'store_settings', 'general_settings');
+      res.json({ settings: saved, providerStatus: buildProviderStatus(saved.notifications?.email) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Promotional Banners (/api/admin/banners -> public.cms_banners)
+  const mapBannerRow = (row: any) => ({
+    id: String(row.id),
+    title: String(row.title_fa ?? row.title ?? ''),
+    subtitle: String(row.subtitle_fa ?? row.subtitle ?? ''),
+    imageUrl: String(row.image_url ?? row.imageUrl ?? ''),
+    linkUrl: String(row.link_url ?? row.linkUrl ?? ''),
+    ctaLabel: String(row.cta_label ?? row.ctaLabel ?? ''),
+    placement: String(row.placement || 'home_middle'),
+    sortOrder: Number(row.sort_order ?? 1),
+    isActive: row.is_active !== false,
+    badgeText: String(row.badge_text ?? row.badgeText ?? ''),
+    createdAt: row.created_at ?? undefined,
+    updatedAt: row.updated_at ?? undefined,
+  });
+
+  const ALLOWED_BANNER_PLACEMENTS = new Set([
+    'top_bar',
+    'home_middle',
+    'home_bottom',
+    'catalog_top',
+  ]);
+
+  const listAllBanners = async () => {
+    const { data, error } = await supabase
+      .from('cms_banners')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (error) throw error;
+    return (data || []).map(mapBannerRow);
+  };
+
+  router.get('/banners', async (_req, res, next) => {
+    try {
+      const banners = await listAllBanners();
+      res.json({ banners });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/banners', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const b = req.body || {};
+      const title = String(b.title ?? b.titleFa ?? '').trim();
+      const imageUrl = String(b.imageUrl ?? b.image_url ?? '').trim();
+      const linkUrl = String(b.linkUrl ?? b.link_url ?? '').trim();
+      const placement = String(b.placement || 'home_middle').trim();
+
+      if (title.length < 2 || !imageUrl) {
+        res.status(400).json({ error: 'عنوان و تصویر بنر الزامی است.' });
+        return;
+      }
+      if (!isSafeStoreUrlServer(imageUrl, { allowDataImage: true }) || !isSafeStoreUrlServer(linkUrl)) {
+        res.status(400).json({ error: 'نشانی تصویر یا لینک هدف بنر معتبر نیست.' });
+        return;
+      }
+      if (!ALLOWED_BANNER_PLACEMENTS.has(placement)) {
+        res.status(400).json({ error: 'جایگاه نمایش بنر نامعتبر است.' });
+        return;
+      }
+
+      const payload = {
+        title_fa: title,
+        subtitle_fa: b.subtitle ?? b.subtitleFa ?? '',
+        image_url: imageUrl,
+        link_url: linkUrl,
+        cta_label: String(b.ctaLabel ?? b.cta_label ?? ''),
+        badge_text: String(b.badgeText ?? b.badge_text ?? ''),
+        placement,
+        sort_order: Math.max(0, Math.floor(Number(b.sortOrder ?? b.sort_order ?? 1))),
+        is_active: b.isActive !== false,
+      };
+
+      const { data, error } = await supabase.from('cms_banners').insert(payload).select('*').single();
+      if (error) throw error;
+      const banner = mapBannerRow(data);
+      const banners = await listAllBanners();
+      await logAction(req, 'cms.banner_create', 'cms_banner', banner.id, { placement, title });
+      res.status(201).json({ banner, banners });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  const updateStoreBannerHandler = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const b = req.body || {};
+      const patch: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+
+      if (b.title !== undefined || b.titleFa !== undefined) {
+        const title = String(b.title ?? b.titleFa ?? '').trim();
+        if (title.length < 2) {
+          res.status(400).json({ error: 'عنوان بنر باید حداقل ۲ کاراکتر باشد.' });
+          return;
+        }
+        patch.title_fa = title;
+      }
+      if (b.subtitle !== undefined || b.subtitleFa !== undefined) {
+        patch.subtitle_fa = String(b.subtitle ?? b.subtitleFa ?? '');
+      }
+      if (b.imageUrl !== undefined || b.image_url !== undefined) {
+        const imageUrl = String(b.imageUrl ?? b.image_url ?? '').trim();
+        if (!imageUrl || !isSafeStoreUrlServer(imageUrl, { allowDataImage: true })) {
+          res.status(400).json({ error: 'نشانی تصویر بنر معتبر نیست.' });
+          return;
+        }
+        patch.image_url = imageUrl;
+      }
+      if (b.linkUrl !== undefined || b.link_url !== undefined) {
+        const linkUrl = String(b.linkUrl ?? b.link_url ?? '').trim();
+        if (!isSafeStoreUrlServer(linkUrl)) {
+          res.status(400).json({ error: 'لینک هدف بنر معتبر نیست.' });
+          return;
+        }
+        patch.link_url = linkUrl;
+      }
+      if (b.ctaLabel !== undefined || b.cta_label !== undefined) {
+        patch.cta_label = String(b.ctaLabel ?? b.cta_label ?? '');
+      }
+      if (b.badgeText !== undefined || b.badge_text !== undefined) {
+        patch.badge_text = String(b.badgeText ?? b.badge_text ?? '');
+      }
+      if (b.placement !== undefined) {
+        const placement = String(b.placement).trim();
+        if (!ALLOWED_BANNER_PLACEMENTS.has(placement)) {
+          res.status(400).json({ error: 'جایگاه نمایش بنر نامعتبر است.' });
+          return;
+        }
+        patch.placement = placement;
+      }
+      if (b.sortOrder !== undefined || b.sort_order !== undefined) {
+        patch.sort_order = Math.max(0, Math.floor(Number(b.sortOrder ?? b.sort_order ?? 0)));
+      }
+      if (b.isActive !== undefined || b.is_active !== undefined) {
+        patch.is_active = Boolean(b.isActive ?? b.is_active);
+      }
+
+      const { data, error } = await supabase
+        .from('cms_banners')
+        .update(patch)
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw error;
+      const banner = mapBannerRow(data);
+      const banners = await listAllBanners();
+      await logAction(req, 'cms.banner_update', 'cms_banner', id);
+      res.json({ banner, banners });
+    } catch (err) {
+      next(err);
+    }
+  };
+  router.patch('/banners/:id', updateStoreBannerHandler);
+  router.put('/banners/:id', updateStoreBannerHandler);
+
+  router.delete('/banners/:id', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const { error } = await supabase.from('cms_banners').delete().eq('id', id);
+      if (error) throw error;
+      const banners = await listAllBanners();
+      await logAction(req, 'cms.banner_delete', 'cms_banner', id);
+      res.json({ ok: true, id, banners });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // =========================================================================
+  // 11. INVENTORY WAREHOUSE STOCK & STOCK MOVEMENTS (Resilient Handlers)
+  // =========================================================================
+  const VALID_MOVEMENT_TYPES = new Set([
+    'opening_balance',
+    'purchase_inflow',
+    'order_sale',
+    'customer_return',
+    'transfer_out',
+    'transfer_in',
+    'inventory_adjustment',
+  ]);
+
+  const mapWarehouseStockRow = (
+    row: any,
+    whMap: Map<string, any>,
+    variantMap: Map<string, any>,
+    productMap: Map<string, any>
+  ) => {
+    const wh = whMap.get(String(row.warehouse_id || ''));
+    const variant = variantMap.get(String(row.variant_id || ''));
+    const productId = String(row.product_id || variant?.product_id || '');
+    const product = productMap.get(productId);
+    const onHand = Number(row.quantity_on_hand ?? 0);
+    const reserved = Number(row.reserved_qty ?? 0);
+    const available = Math.max(0, onHand - reserved);
+    const minAlert = Math.max(0, Number(row.min_stock_alert ?? 3));
+    return {
+      id: String(row.id || ''),
+      warehouseId: String(row.warehouse_id || ''),
+      warehouseCode: String(wh?.code || row.warehouse_code || ''),
+      warehouseNameFa: String(wh?.name_fa || row.warehouse_name_fa || ''),
+      variantId: String(row.variant_id || ''),
+      sku: String(variant?.sku || row.sku || ''),
+      productId,
+      productNameFa: product?.name_fa ? String(product.name_fa) : undefined,
+      partNumber: variant?.part_number ? String(variant.part_number) : null,
+      shelfLocation: row.shelf_location ? String(row.shelf_location) : null,
+      quantityOnHand: onHand,
+      reservedQty: reserved,
+      availableQty: available,
+      minStockAlert: minAlert,
+      isLowStock: available <= minAlert,
+      updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+    };
+  };
+
+  const mapStockMovementRow = (
+    row: any,
+    whMap: Map<string, any>,
+    variantMap: Map<string, any>,
+    productMap: Map<string, any>
+  ) => {
+    const wh = whMap.get(String(row.warehouse_id || ''));
+    const variant = variantMap.get(String(row.variant_id || ''));
+    const productId = String(row.product_id || variant?.product_id || '');
+    const product = productMap.get(productId);
+    return {
+      id: String(row.id || ''),
+      warehouseId: String(row.warehouse_id || ''),
+      warehouseCode: wh?.code ? String(wh.code) : undefined,
+      warehouseNameFa: wh?.name_fa ? String(wh.name_fa) : undefined,
+      variantId: String(row.variant_id || ''),
+      sku: variant?.sku ? String(variant.sku) : undefined,
+      productId: productId || undefined,
+      productNameFa: product?.name_fa ? String(product.name_fa) : undefined,
+      movementType: String(row.movement_type || 'inventory_adjustment'),
+      quantityChange: Math.trunc(Number(row.quantity_change ?? 0)),
+      balanceAfter:
+        row.balance_after !== null && row.balance_after !== undefined
+          ? Number(row.balance_after)
+          : null,
+      shelfLocation: row.shelf_location ? String(row.shelf_location) : null,
+      minStockAlert:
+        row.min_stock_alert !== null && row.min_stock_alert !== undefined
+          ? Number(row.min_stock_alert)
+          : null,
+      referenceType: row.reference_type ? String(row.reference_type) : null,
+      referenceId: row.reference_id ? String(row.reference_id) : null,
+      noteFa: row.note_fa ? String(row.note_fa) : null,
+      idempotencyKey: row.idempotency_key ? String(row.idempotency_key) : null,
+      adminEmail: row.admin_email ? String(row.admin_email) : null,
+      createdAt: String(row.created_at || new Date().toISOString()),
+    };
+  };
+
+  const loadInventoryJoinMaps = async (warehouseIds: string[], variantIds: string[]) => {
+    const cleanWhIds = Array.from(new Set(warehouseIds.filter(Boolean)));
+    const cleanVarIds = Array.from(new Set(variantIds.filter(Boolean)));
+    const [whRes, varRes] = await Promise.all([
+      cleanWhIds.length > 0
+        ? supabase.from('warehouses').select('id, code, name_fa').in('id', cleanWhIds)
+        : Promise.resolve({ data: [] as any[] }),
+      cleanVarIds.length > 0
+        ? supabase.from('product_variants').select('id, product_id, sku, part_number').in('id', cleanVarIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const whMap = new Map<string, any>((whRes.data || []).map((w: any) => [String(w.id), w]));
+    const variantMap = new Map<string, any>((varRes.data || []).map((v: any) => [String(v.id), v]));
+    const productIds = Array.from(
+      new Set((varRes.data || []).map((v: any) => String(v.product_id || '')).filter(Boolean))
+    );
+    const prodRes =
+      productIds.length > 0
+        ? await supabase.from('products').select('id, name_fa').in('id', productIds)
+        : { data: [] as any[] };
+    const productMap = new Map<string, any>((prodRes.data || []).map((p: any) => [String(p.id), p]));
+    return { whMap, variantMap, productMap };
+  };
+
+  const applyStockMovementResilient = async (params: {
+    warehouseId: string;
+    variantId: string;
+    movementType: string;
+    quantityChange: number;
+    shelfLocation?: string | null;
+    minStockAlert?: number | null;
+    referenceType?: string | null;
+    referenceId?: string | null;
+    noteFa?: string | null;
+    idempotencyKey?: string | null;
+    adminUserId?: string | null;
+    adminEmail?: string | null;
+  }) => {
+    const cleanIdemp = params.idempotencyKey ? String(params.idempotencyKey).trim() : '';
+
+    if (cleanIdemp) {
+      const { data: existingMov } = await supabase
+        .from('stock_movements')
+        .select('*')
+        .eq('idempotency_key', cleanIdemp)
+        .maybeSingle();
+      if (existingMov) {
+        const { data: existingStock } = await supabase
+          .from('warehouse_stock')
+          .select('*')
+          .eq('warehouse_id', params.warehouseId)
+          .eq('variant_id', params.variantId)
+          .maybeSingle();
+        const maps = await loadInventoryJoinMaps([params.warehouseId], [params.variantId]);
+        return {
+          deduplicated: true,
+          movement: mapStockMovementRow(existingMov, maps.whMap, maps.variantMap, maps.productMap),
+          stock: existingStock
+            ? mapWarehouseStockRow(existingStock, maps.whMap, maps.variantMap, maps.productMap)
+            : {
+                id: '',
+                warehouseId: params.warehouseId,
+                warehouseCode: '',
+                warehouseNameFa: '',
+                variantId: params.variantId,
+                sku: '',
+                productId: '',
+                quantityOnHand: 0,
+                reservedQty: 0,
+                availableQty: 0,
+                minStockAlert: 3,
+                isLowStock: false,
+              },
+        };
+      }
+    }
+
+    const [{ data: warehouse, error: whErr }, { data: variant, error: varErr }] = await Promise.all([
+      supabase.from('warehouses').select('id, code, name_fa').eq('id', params.warehouseId).maybeSingle(),
+      supabase
+        .from('product_variants')
+        .select('id, product_id, sku, part_number, available_stock')
+        .eq('id', params.variantId)
+        .maybeSingle(),
+    ]);
+    if (whErr) throw whErr;
+    if (varErr) throw varErr;
+    if (!warehouse) {
+      return { errorStatus: 404, errorMessage: 'انبار انتخاب‌شده در پایگاه داده یافت نشد.' };
+    }
+    if (!variant) {
+      return { errorStatus: 404, errorMessage: 'تنوع کالای انتخاب‌شده یافت نشد.' };
+    }
+
+    const productId = String(variant.product_id || '');
+    const cleanShelf =
+      params.shelfLocation && String(params.shelfLocation).trim() && String(params.shelfLocation).trim() !== 'null'
+        ? String(params.shelfLocation).trim()
+        : null;
+    const cleanMinAlert =
+      params.minStockAlert !== undefined &&
+      params.minStockAlert !== null &&
+      Number.isFinite(Number(params.minStockAlert))
+        ? Math.max(0, Math.floor(Number(params.minStockAlert)))
+        : undefined;
+
+    const { data: existingStockRow, error: stockFetchErr } = await supabase
+      .from('warehouse_stock')
+      .select('*')
+      .eq('warehouse_id', params.warehouseId)
+      .eq('variant_id', params.variantId)
+      .maybeSingle();
+    if (stockFetchErr) throw stockFetchErr;
+
+    const currentOnHand = Number(existingStockRow?.quantity_on_hand ?? 0);
+    const reservedQty = Number(existingStockRow?.reserved_qty ?? 0);
+    const nextOnHand = currentOnHand + params.quantityChange;
+    if (nextOnHand < 0 || nextOnHand < reservedQty) {
+      return {
+        errorStatus: 409,
+        errorMessage: `موجودی قابل فروش انبار کافی نیست (موجودی فعلی: ${currentOnHand}، رزروشده: ${reservedQty}).`,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    let savedStockRow: any = null;
+    if (existingStockRow) {
+      const updatePayload: Record<string, unknown> = {
+        quantity_on_hand: nextOnHand,
+        updated_at: nowIso,
+      };
+      if (cleanShelf !== null) updatePayload.shelf_location = cleanShelf;
+      if (cleanMinAlert !== undefined) updatePayload.min_stock_alert = cleanMinAlert;
+      const { data: updatedStock, error: updateErr } = await supabase
+        .from('warehouse_stock')
+        .update(updatePayload)
+        .eq('id', existingStockRow.id)
+        .select('*')
+        .single();
+      if (updateErr) throw updateErr;
+      savedStockRow = updatedStock;
+    } else {
+      const insertStockPayload: Record<string, unknown> = {
+        warehouse_id: params.warehouseId,
+        variant_id: params.variantId,
+        product_id: productId || null,
+        quantity_on_hand: nextOnHand,
+        reserved_qty: 0,
+        shelf_location: cleanShelf,
+        min_stock_alert: cleanMinAlert ?? 3,
+      };
+      let insertRes = await supabase
+        .from('warehouse_stock')
+        .insert(insertStockPayload)
+        .select('*')
+        .single();
+      if (
+        insertRes.error &&
+        /product_id|invalid input syntax|foreign key|violates|schema cache/i.test(
+          insertRes.error.message || ''
+        )
+      ) {
+        const { product_id: _omit, ...withoutProduct } = insertStockPayload;
+        insertRes = await supabase
+          .from('warehouse_stock')
+          .insert(withoutProduct)
+          .select('*')
+          .single();
+      }
+      if (insertRes.error) throw insertRes.error;
+      savedStockRow = insertRes.data;
+    }
+
+    const movementPayload: Record<string, unknown> = {
+      warehouse_id: params.warehouseId,
+      variant_id: params.variantId,
+      product_id: productId || null,
+      movement_type: params.movementType,
+      quantity_change: params.quantityChange,
+      balance_after: nextOnHand,
+      ...(cleanShelf !== null ? { shelf_location: cleanShelf } : {}),
+      ...(cleanMinAlert !== undefined ? { min_stock_alert: cleanMinAlert } : {}),
+      reference_type: params.referenceType || null,
+      reference_id: params.referenceId || null,
+      note_fa: params.noteFa || null,
+      idempotency_key: cleanIdemp || null,
+      admin_email: params.adminEmail || null,
+      created_by: params.adminUserId || null,
+    };
+
+    let movInsert = await supabase
+      .from('stock_movements')
+      .insert(movementPayload)
+      .select('*')
+      .single();
+
+    if (
+      movInsert.error &&
+      /column .* does not exist|schema cache|foreign key|invalid input syntax|violates/i.test(
+        movInsert.error.message || ''
+      )
+    ) {
+      const minimalPayload: Record<string, unknown> = {
+        warehouse_id: params.warehouseId,
+        variant_id: params.variantId,
+        movement_type: params.movementType,
+        quantity_change: params.quantityChange,
+        balance_after: nextOnHand,
+        reference_type: params.referenceType || null,
+        reference_id: params.referenceId || null,
+        note_fa: params.noteFa || null,
+        idempotency_key: cleanIdemp || null,
+      };
+      movInsert = await supabase
+        .from('stock_movements')
+        .insert(minimalPayload)
+        .select('*')
+        .single();
+    }
+    if (movInsert.error) throw movInsert.error;
+
+    // Sync product_variants.available_stock & products.stock_count / in_stock (non-fatal if columns differ)
+    try {
+      const { data: variantStockRows } = await supabase
+        .from('warehouse_stock')
+        .select('quantity_on_hand, reserved_qty')
+        .eq('variant_id', params.variantId);
+      const totalVariantAvail = (variantStockRows || []).reduce(
+        (sum: number, r: any) =>
+          sum + Math.max(0, Number(r.quantity_on_hand ?? 0) - Number(r.reserved_qty ?? 0)),
+        0
+      );
+      await supabase
+        .from('product_variants')
+        .update({ available_stock: totalVariantAvail, updated_at: nowIso })
+        .eq('id', params.variantId);
+
+      if (productId) {
+        const { data: prodVariants } = await supabase
+          .from('product_variants')
+          .select('id, available_stock')
+          .eq('product_id', productId);
+        const totalProductStock = (prodVariants || []).reduce(
+          (sum: number, pv: any) => sum + Math.max(0, Number(pv.available_stock ?? 0)),
+          0
+        );
+        await supabase
+          .from('products')
+          .update({
+            stock_count: totalProductStock,
+            in_stock: totalProductStock > 0,
+            updated_at: nowIso,
+          })
+          .eq('id', productId);
+      }
+    } catch {
+      // Do not fail stock movement if aggregate sync encounters schema differences
+    }
+
+    const maps = await loadInventoryJoinMaps([params.warehouseId], [params.variantId]);
+    return {
+      deduplicated: false,
+      movement: mapStockMovementRow(movInsert.data, maps.whMap, maps.variantMap, maps.productMap),
+      stock: mapWarehouseStockRow(savedStockRow, maps.whMap, maps.variantMap, maps.productMap),
+    };
+  };
+
+  router.get('/warehouse-stock', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const warehouseId = typeof req.query.warehouseId === 'string' ? req.query.warehouseId.trim() : '';
+      const variantId = typeof req.query.variantId === 'string' ? req.query.variantId.trim() : '';
+      const productId = typeof req.query.productId === 'string' ? req.query.productId.trim() : '';
+      const lowStockOnly = req.query.lowStockOnly === 'true';
+
+      let variantIdsFilter: string[] | null = null;
+      if (productId) {
+        const { data: prodVars } = await supabase
+          .from('product_variants')
+          .select('id')
+          .eq('product_id', productId);
+        variantIdsFilter = (prodVars || []).map((v: any) => String(v.id));
+        if (variantIdsFilter.length === 0) {
+          res.json({ stock: [], total: 0 });
+          return;
+        }
+      }
+
+      let query = supabase.from('warehouse_stock').select('*');
+      if (warehouseId) query = query.eq('warehouse_id', warehouseId);
+      if (variantId) query = query.eq('variant_id', variantId);
+      if (variantIdsFilter) query = query.in('variant_id', variantIdsFilter);
+
+      const { data: rows, error } = await query;
+      if (error) throw error;
+      const list = rows || [];
+      const maps = await loadInventoryJoinMaps(
+        list.map((r: any) => String(r.warehouse_id || '')),
+        list.map((r: any) => String(r.variant_id || ''))
+      );
+      let mapped = list.map((r: any) =>
+        mapWarehouseStockRow(r, maps.whMap, maps.variantMap, maps.productMap)
+      );
+      if (lowStockOnly) {
+        mapped = mapped.filter((item) => item.isLowStock);
+      }
+      res.json({ stock: mapped, total: mapped.length });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/stock-movements', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const warehouseId = typeof req.query.warehouseId === 'string' ? req.query.warehouseId.trim() : '';
+      const variantId = typeof req.query.variantId === 'string' ? req.query.variantId.trim() : '';
+      const movementType =
+        typeof req.query.movementType === 'string' ? req.query.movementType.trim() : '';
+      const limit = Math.min(200, Math.max(1, Math.floor(Number(req.query.limit || 50))));
+
+      let query = supabase
+        .from('stock_movements')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (warehouseId) query = query.eq('warehouse_id', warehouseId);
+      if (variantId) query = query.eq('variant_id', variantId);
+      if (movementType && movementType !== 'all') query = query.eq('movement_type', movementType);
+
+      const { data: rows, error } = await query;
+      if (error) throw error;
+      const list = rows || [];
+      const maps = await loadInventoryJoinMaps(
+        list.map((r: any) => String(r.warehouse_id || '')),
+        list.map((r: any) => String(r.variant_id || ''))
+      );
+      const movements = list.map((r: any) =>
+        mapStockMovementRow(r, maps.whMap, maps.variantMap, maps.productMap)
+      );
+      res.json({ movements, total: movements.length });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/stock-movements', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const b = req.body || {};
+      const warehouseId = String(b.warehouseId || b.warehouse_id || '').trim();
+      const variantId = String(b.variantId || b.variant_id || '').trim();
+      const movementType = String(b.movementType || b.movement_type || '').trim();
+      const quantityChange = Math.trunc(Number(b.quantityChange ?? b.quantity_change));
+
+      if (!warehouseId || !variantId) {
+        res.status(400).json({ error: 'شناسه انبار (warehouseId) و تنوع کالا (variantId) الزامی است.' });
+        return;
+      }
+      if (!VALID_MOVEMENT_TYPES.has(movementType)) {
+        res.status(400).json({ error: 'نوع تراکنش انبار (movementType) معتبر نیست.' });
+        return;
+      }
+      if (!Number.isFinite(quantityChange) || quantityChange === 0) {
+        res.status(400).json({ error: 'مقدار تغییر موجودی (quantityChange) باید عدد صحیح غیرصفر باشد.' });
+        return;
+      }
+
+      const outcome: any = await applyStockMovementResilient({
+        warehouseId,
+        variantId,
+        movementType,
+        quantityChange,
+        shelfLocation:
+          b.shelfLocation !== undefined && b.shelfLocation !== null ? String(b.shelfLocation).trim() : null,
+        minStockAlert:
+          b.minStockAlert !== undefined && b.minStockAlert !== null && Number.isFinite(Number(b.minStockAlert))
+            ? Number(b.minStockAlert)
+            : null,
+        referenceType: b.referenceType ? String(b.referenceType).trim() : null,
+        referenceId: b.referenceId ? String(b.referenceId).trim() : null,
+        noteFa: b.noteFa ? String(b.noteFa).trim() : null,
+        idempotencyKey: b.idempotencyKey ? String(b.idempotencyKey).trim() : null,
+        adminUserId: req.authUser?.id ?? null,
+        adminEmail: req.authUser?.email ?? null,
+      });
+
+      if (outcome.errorStatus) {
+        res.status(outcome.errorStatus).json({ error: outcome.errorMessage });
+        return;
+      }
+
+      if (!outcome.deduplicated) {
+        await logAction(
+          req,
+          'inventory.stock_movement',
+          'warehouse_stock',
+          outcome.stock?.id || variantId,
+          {
+            warehouseId,
+            variantId,
+            movementType,
+            quantityChange,
+            balanceAfter: outcome.movement?.balanceAfter,
+            idempotencyKey: outcome.movement?.idempotencyKey,
+          }
+        );
+      }
+
+      res.status(outcome.deduplicated ? 200 : 201).json(outcome);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/warehouse-transfers', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const b = req.body || {};
+      const fromWarehouseId = String(b.fromWarehouseId || b.from_warehouse_id || '').trim();
+      const toWarehouseId = String(b.toWarehouseId || b.to_warehouse_id || '').trim();
+      const variantId = String(b.variantId || b.variant_id || '').trim();
+      const quantity = Math.trunc(Number(b.quantity));
+      const baseKey = b.idempotencyKey ? String(b.idempotencyKey).trim() : '';
+
+      if (!fromWarehouseId || !toWarehouseId || !variantId) {
+        res.status(400).json({ error: 'انبار مبدا، انبار مقصد و تنوع کالا الزامی است.' });
+        return;
+      }
+      if (fromWarehouseId === toWarehouseId) {
+        res.status(400).json({ error: 'انبار مبدا و مقصد نمی‌توانند یکسان باشند.' });
+        return;
+      }
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        res.status(400).json({ error: 'تعداد انتقال باید عدد صحیح بزرگ‌تر از صفر باشد.' });
+        return;
+      }
+
+      const outOutcome: any = await applyStockMovementResilient({
+        warehouseId: fromWarehouseId,
+        variantId,
+        movementType: 'transfer_out',
+        quantityChange: -quantity,
+        referenceType: 'warehouse_transfer',
+        referenceId: b.referenceId ? String(b.referenceId).trim() : null,
+        noteFa: b.noteFa ? String(b.noteFa).trim() : 'انتقال بین انبارها (خروج از مبدا)',
+        idempotencyKey: baseKey ? `${baseKey}:out` : null,
+        adminUserId: req.authUser?.id ?? null,
+        adminEmail: req.authUser?.email ?? null,
+      });
+      if (outOutcome.errorStatus) {
+        res.status(outOutcome.errorStatus).json({ error: outOutcome.errorMessage });
+        return;
+      }
+
+      const inOutcome: any = await applyStockMovementResilient({
+        warehouseId: toWarehouseId,
+        variantId,
+        movementType: 'transfer_in',
+        quantityChange: quantity,
+        referenceType: 'warehouse_transfer',
+        referenceId: b.referenceId ? String(b.referenceId).trim() : null,
+        noteFa: b.noteFa ? String(b.noteFa).trim() : 'انتقال بین انبارها (ورود به مقصد)',
+        idempotencyKey: baseKey ? `${baseKey}:in` : null,
+        adminUserId: req.authUser?.id ?? null,
+        adminEmail: req.authUser?.email ?? null,
+      });
+      if (inOutcome.errorStatus) {
+        res.status(inOutcome.errorStatus).json({ error: inOutcome.errorMessage });
+        return;
+      }
+
+      await logAction(req, 'inventory.warehouse_transfer', 'warehouse_stock', variantId, {
+        fromWarehouseId,
+        toWarehouseId,
+        variantId,
+        quantity,
+      });
+
+      res.status(201).json({
+        outboundMovementId: outOutcome.movement?.id,
+        inboundMovementId: inOutcome.movement?.id,
+        fromBalanceAfter: outOutcome.movement?.balanceAfter,
+        toBalanceAfter: inOutcome.movement?.balanceAfter,
+      });
     } catch (err) {
       next(err);
     }
