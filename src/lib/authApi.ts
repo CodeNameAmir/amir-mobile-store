@@ -234,12 +234,18 @@ export class CartSyncError extends Error {
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = String(init?.method || 'GET').toUpperCase();
+  const isBodyMethod = method !== 'GET' && method !== 'HEAD';
+  const baseHeaders: Record<string, string> = {};
+  if (isBodyMethod) {
+    baseHeaders['Content-Type'] = 'application/json';
+    baseHeaders['X-Requested-With'] = 'XMLHttpRequest';
+  }
   const res = await fetch(buildApiUrl(path), {
     ...init,
     credentials: 'include',
     headers: {
-      'Content-Type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
+      ...baseHeaders,
       ...(init?.headers || {}),
     },
   });

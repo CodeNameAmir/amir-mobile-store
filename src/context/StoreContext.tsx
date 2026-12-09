@@ -544,6 +544,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const cartMutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const wishlistMutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const checkoutIdempotencyKeyRef = useRef<string | null>(null);
+  const productsFetchInFlightRef = useRef<Promise<void> | null>(null);
+  const lastProductsFetchedAtRef = useRef<number>(0);
+  const notificationsFetchInFlightRef = useRef<Promise<void> | null>(null);
+  const lastNotificationsFetchedAtRef = useRef<number>(0);
+  const metaFetchInFlightRef = useRef<Promise<void> | null>(null);
+  const lastMetaFetchedAtRef = useRef<number>(0);
+  const configFetchInFlightRef = useRef<Promise<void> | null>(null);
+  const lastConfigFetchedAtRef = useRef<number>(0);
+  const slidesFetchInFlightRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     userRef.current = user;
@@ -611,12 +620,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const refreshProducts = useCallback(async () => {
-    try {
-      const fetched = await storeApi.getProducts();
-      setProducts(fetched.map(hydrateProduct));
-    } catch {
-      // Keep current products if backend is temporarily unreachable
+    if (productsFetchInFlightRef.current) {
+      return productsFetchInFlightRef.current;
     }
+    const run = (async () => {
+      try {
+        const fetched = await storeApi.getProducts();
+        setProducts(fetched.map(hydrateProduct));
+        lastProductsFetchedAtRef.current = Date.now();
+      } catch {
+        // Keep current products if backend is temporarily unreachable
+      } finally {
+        productsFetchInFlightRef.current = null;
+      }
+    })();
+    productsFetchInFlightRef.current = run;
+    return run;
   }, []);
 
   const syncCartWithServer = useCallback(
@@ -700,7 +719,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         localStore.saveCart(hydrated);
         localStore.setGuestCartDirty(false);
         broadcastCartSync();
-        void refreshProducts();
+        if (shouldMergeCart || isExplicitLogin) {
+          void refreshProducts();
+        }
       } catch {
         // Keep existing local cart if offline
       }
@@ -731,6 +752,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         knownNotificationIdsRef.current = new Set(list.map((n) => n.id));
         markPushIdsAsSeen(list.map((n) => n.id));
         setNotifications(list);
+        lastNotificationsFetchedAtRef.current = Date.now();
       }
       if (prefsResult.status === 'fulfilled' && prefsResult.value.preferences) {
         notificationPrefsRef.current = prefsResult.value.preferences;
@@ -750,40 +772,52 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       knownNotificationIdsRef.current = new Set();
       return;
     }
-    setNotificationsLoading(true);
-    try {
-      const res = await authApi.getNotifications();
-      const nextList = Array.isArray(res.notifications) ? res.notifications : [];
-      const prevIds = knownNotificationIdsRef.current;
-
-      if (
-        prevIds.size > 0 &&
-        notificationPrefsRef.current.channels.push &&
-        getNotificationPermission() === 'granted'
-      ) {
-        const newlyArrived = nextList.filter(
-          (n) =>
-            !prevIds.has(n.id) &&
-            !n.isRead &&
-            (!Array.isArray(n.channels) || n.channels.includes('push'))
-        );
-        for (const notif of newlyArrived.slice(0, 3)) {
-          void dispatchLocalWebNotification({
-            id: notif.id,
-            title: notif.title,
-            body: notif.message,
-            link: notif.link,
-          });
-        }
-      }
-
-      knownNotificationIdsRef.current = new Set(nextList.map((n) => n.id));
-      setNotifications(nextList);
-    } catch {
-      // Keep current notifications if offline
-    } finally {
-      setNotificationsLoading(false);
+    if (notificationsFetchInFlightRef.current) {
+      return notificationsFetchInFlightRef.current;
     }
+    if (Date.now() - lastNotificationsFetchedAtRef.current < 3_000) {
+      return;
+    }
+    const run = (async () => {
+      setNotificationsLoading(true);
+      try {
+        const res = await authApi.getNotifications();
+        const nextList = Array.isArray(res.notifications) ? res.notifications : [];
+        const prevIds = knownNotificationIdsRef.current;
+
+        if (
+          prevIds.size > 0 &&
+          notificationPrefsRef.current.channels.push &&
+          getNotificationPermission() === 'granted'
+        ) {
+          const newlyArrived = nextList.filter(
+            (n) =>
+              !prevIds.has(n.id) &&
+              !n.isRead &&
+              (!Array.isArray(n.channels) || n.channels.includes('push'))
+          );
+          for (const notif of newlyArrived.slice(0, 3)) {
+            void dispatchLocalWebNotification({
+              id: notif.id,
+              title: notif.title,
+              body: notif.message,
+              link: notif.link,
+            });
+          }
+        }
+
+        knownNotificationIdsRef.current = new Set(nextList.map((n) => n.id));
+        setNotifications(nextList);
+        lastNotificationsFetchedAtRef.current = Date.now();
+      } catch {
+        // Keep current notifications if offline
+      } finally {
+        setNotificationsLoading(false);
+        notificationsFetchInFlightRef.current = null;
+      }
+    })();
+    notificationsFetchInFlightRef.current = run;
+    return run;
   }, []);
 
   const markNotificationRead = useCallback(async (id: string) => {
@@ -886,68 +920,96 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const refreshCatalogMetadata = useCallback(async () => {
-    try {
-      const [fetchedCats, fetchedBrands] = await Promise.all([
-        storeApi.getCategories().catch(() => null),
-        storeApi.getBrands().catch(() => null),
-      ]);
-      if (Array.isArray(fetchedCats) && fetchedCats.length > 0) {
-        setCategories(fetchedCats);
-      }
-      if (Array.isArray(fetchedBrands) && fetchedBrands.length > 0) {
-        setBrands(fetchedBrands);
-      }
-    } catch {
-      // Keep current metadata
+    if (metaFetchInFlightRef.current) {
+      return metaFetchInFlightRef.current;
     }
+    const run = (async () => {
+      try {
+        const [fetchedCats, fetchedBrands] = await Promise.all([
+          storeApi.getCategories().catch(() => null),
+          storeApi.getBrands().catch(() => null),
+        ]);
+        if (Array.isArray(fetchedCats) && fetchedCats.length > 0) {
+          setCategories(fetchedCats);
+        }
+        if (Array.isArray(fetchedBrands) && fetchedBrands.length > 0) {
+          setBrands(fetchedBrands);
+        }
+        lastMetaFetchedAtRef.current = Date.now();
+      } catch {
+        // Keep current metadata
+      } finally {
+        metaFetchInFlightRef.current = null;
+      }
+    })();
+    metaFetchInFlightRef.current = run;
+    return run;
   }, []);
 
   const refreshHomeSlides = useCallback(async () => {
-    try {
-      const slides = await storeApi.getHomeSlides();
-      if (Array.isArray(slides)) {
-        setHomeSlides(slides);
-      }
-    } catch {
-      // Keep existing slides
+    if (slidesFetchInFlightRef.current) {
+      return slidesFetchInFlightRef.current;
     }
+    const run = (async () => {
+      try {
+        const slides = await storeApi.getHomeSlides();
+        if (Array.isArray(slides)) {
+          setHomeSlides(slides);
+        }
+      } catch {
+        // Keep existing slides
+      } finally {
+        slidesFetchInFlightRef.current = null;
+      }
+    })();
+    slidesFetchInFlightRef.current = run;
+    return run;
   }, []);
 
   const refreshStoreConfig = useCallback(async () => {
-    try {
-      const fetchedConfig = await storeApi.getStoreConfig();
-      if (fetchedConfig) {
-        if (Array.isArray(fetchedConfig.coupons)) {
-          setCouponRules(fetchedConfig.coupons);
-        }
-        if (fetchedConfig.settings) {
-          setStoreSettings((prev) => ({
-            ...DEFAULT_STORE_SETTINGS_FALLBACK,
-            ...prev,
-            ...fetchedConfig.settings,
-          }));
-          if (Array.isArray(fetchedConfig.settings.homeSlides)) {
-            setHomeSlides(fetchedConfig.settings.homeSlides);
-          }
-          const serverNumeral = fetchedConfig.settings.currencyAndTax?.defaultNumeralMode;
-          if (
-            (serverNumeral === 'fa' || serverNumeral === 'en') &&
-            typeof window !== 'undefined' &&
-            !window.localStorage.getItem(NUMERAL_STORAGE_KEY)
-          ) {
-            setActiveNumeralMode(serverNumeral);
-            setNumeralModeState(serverNumeral);
-          }
-        }
-      }
-    } catch {
-      // Keep existing store config
+    if (configFetchInFlightRef.current) {
+      return configFetchInFlightRef.current;
     }
+    const run = (async () => {
+      try {
+        const fetchedConfig = await storeApi.getStoreConfig();
+        if (fetchedConfig) {
+          if (Array.isArray(fetchedConfig.coupons)) {
+            setCouponRules(fetchedConfig.coupons);
+          }
+          if (fetchedConfig.settings) {
+            setStoreSettings((prev) => ({
+              ...DEFAULT_STORE_SETTINGS_FALLBACK,
+              ...prev,
+              ...fetchedConfig.settings,
+            }));
+            if (Array.isArray(fetchedConfig.settings.homeSlides)) {
+              setHomeSlides(fetchedConfig.settings.homeSlides);
+            }
+            const serverNumeral = fetchedConfig.settings.currencyAndTax?.defaultNumeralMode;
+            if (
+              (serverNumeral === 'fa' || serverNumeral === 'en') &&
+              typeof window !== 'undefined' &&
+              !window.localStorage.getItem(NUMERAL_STORAGE_KEY)
+            ) {
+              setActiveNumeralMode(serverNumeral);
+              setNumeralModeState(serverNumeral);
+            }
+          }
+          lastConfigFetchedAtRef.current = Date.now();
+        }
+      } catch {
+        // Keep existing store config
+      } finally {
+        configFetchInFlightRef.current = null;
+      }
+    })();
+    configFetchInFlightRef.current = run;
+    return run;
   }, []);
 
   useEffect(() => {
     let active = true;
-    let lastRefreshAt = Date.now();
 
     authApi
       .getStatus()
@@ -986,6 +1048,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!active) return;
       if (Array.isArray(fetchedProducts)) {
         setProducts(fetchedProducts.map(hydrateProduct));
+        lastProductsFetchedAtRef.current = Date.now();
       } else {
         // Offline / unreachable backend fallback only after the live request actually fails
         void import('../data/seedFallback')
@@ -1011,7 +1074,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (Array.isArray(fetchedBrands) && fetchedBrands.length > 0) {
         setBrands(fetchedBrands);
       }
+      if (fetchedCats || fetchedBrands) {
+        lastMetaFetchedAtRef.current = Date.now();
+      }
       if (fetchedConfig) {
+        lastConfigFetchedAtRef.current = Date.now();
         if (Array.isArray(fetchedConfig.coupons)) {
           setCouponRules(fetchedConfig.coupons);
         }
@@ -1037,51 +1104,60 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     });
 
+    const runInitialProductFetch = () => {
+      const promise = storeApi
+        .getProducts()
+        .catch(() => null)
+        .then(applyProductFetchResult)
+        .finally(() => {
+          if (productsFetchInFlightRef.current === promise) {
+            productsFetchInFlightRef.current = null;
+          }
+        });
+      productsFetchInFlightRef.current = promise;
+    };
+
     let deferredProductsTimer: number | null = null;
     if (shouldDeferFullCatalog) {
       deferredProductsTimer = window.setTimeout(() => {
         if (!active) return;
-        storeApi
-          .getProducts()
-          .catch(() => null)
-          .then(applyProductFetchResult);
+        runInitialProductFetch();
       }, 900);
     } else {
-      storeApi
-        .getProducts()
-        .catch(() => null)
-        .then(applyProductFetchResult);
+      runInitialProductFetch();
     }
 
-    let lastProductRefreshAt = Date.now();
-    let lastMetaRefreshAt = Date.now();
-    let lastNotifRefreshAt = Date.now();
+    // Only refresh stale data when returning to a tab that was hidden for >= 5 minutes.
+    // Never poll in the background or fire requests on window.focus / brief tab switches.
+    const PRODUCT_STALE_MS = 5 * 60_000;
+    const META_STALE_MS = 15 * 60_000;
+    let hiddenAt: number | null = null;
 
-    const handleLiveStockSync = () => {
-      const now = Date.now();
-      if (document.visibilityState !== 'hidden' && now - lastProductRefreshAt > 2_000) {
-        lastProductRefreshAt = now;
-        void refreshProducts();
-        if (userRef.current && now - lastNotifRefreshAt > 10_000) {
-          lastNotifRefreshAt = now;
-          void refreshNotifications();
-        }
-        if (now - lastMetaRefreshAt > 30_000) {
-          lastMetaRefreshAt = now;
-          void refreshCatalogMetadata();
-          void refreshHomeSlides();
-          void refreshStoreConfig();
-        }
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
       }
-    };
-    document.addEventListener('visibilitychange', handleLiveStockSync);
-    window.addEventListener('focus', handleLiveStockSync);
+      if (document.visibilityState !== 'visible' || hiddenAt === null) return;
+      const hiddenDuration = Date.now() - hiddenAt;
+      hiddenAt = null;
+      if (hiddenDuration < PRODUCT_STALE_MS) return;
 
-    const notifInterval = window.setInterval(() => {
-      if (userRef.current && document.visibilityState !== 'hidden') {
+      const now = Date.now();
+      if (now - lastProductsFetchedAtRef.current >= PRODUCT_STALE_MS) {
+        void refreshProducts();
+      }
+      if (userRef.current && now - lastNotificationsFetchedAtRef.current >= PRODUCT_STALE_MS) {
         void refreshNotifications();
       }
-    }, 25_000);
+      if (now - lastMetaFetchedAtRef.current >= META_STALE_MS) {
+        void refreshCatalogMetadata();
+      }
+      if (now - lastConfigFetchedAtRef.current >= META_STALE_MS) {
+        void refreshStoreConfig();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     let channel: BroadcastChannel | null = null;
     if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
@@ -1100,18 +1176,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (deferredProductsTimer !== null) {
         window.clearTimeout(deferredProductsTimer);
       }
-      window.clearInterval(notifInterval);
-      document.removeEventListener('visibilitychange', handleLiveStockSync);
-      window.removeEventListener('focus', handleLiveStockSync);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       channel?.close();
     };
   }, [
     hydrateAuthenticatedSession,
     initialParsed.route.page,
     refreshCatalogMetadata,
-    refreshHomeSlides,
     refreshNotifications,
     refreshProducts,
+    refreshStoreConfig,
     syncCartWithServer,
   ]);
 
@@ -1922,7 +1996,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       clearCart(true);
       void refreshProducts();
-      if (user) void refreshNotifications();
+      if (user) {
+        lastNotificationsFetchedAtRef.current = 0;
+        void refreshNotifications();
+      }
       showToast(`سفارش ${saved.orderCode} با موفقیت ثبت شد.`, 'success');
       return saved;
     },
@@ -1957,6 +2034,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           list: prev.list.map((o) => (o.orderCode === updated.orderCode ? updated : o)),
         }));
+        lastNotificationsFetchedAtRef.current = 0;
         void refreshNotifications();
       } else {
         setGuestOrders((prev) => {
@@ -1985,6 +2063,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           list: prev.list.map((o) => (o.orderCode === updated.orderCode ? updated : o)),
         }));
+        lastNotificationsFetchedAtRef.current = 0;
         void refreshNotifications();
       } else {
         setGuestOrders((prev) => {

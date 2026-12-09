@@ -36,7 +36,6 @@ import {
 import { storeApi } from '../lib/authApi';
 import type { BlogPostItem, BrandId, CategoryId, StoreBannerItem } from '../types/store';
 import { resolveHomeSlidesForStorefront } from '../utils/homeSlider';
-import { optimizeImageUrl } from '../utils/imageOptimize';
 import { getBrandSlug } from '../utils/seo';
 import {
   extractAvailableBrands,
@@ -153,6 +152,7 @@ export const HomePage: React.FC = () => {
   const [activeSlide, setActiveSlide] = useState(0);
   const [hasInteractedWithSlider, setHasInteractedWithSlider] = useState(false);
   const [sliderPaused, setSliderPaused] = useState(false);
+  const [mountedSlideIds, setMountedSlideIds] = useState<string[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPostItem[]>([]);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const hp = storeSettings.homepage;
@@ -209,27 +209,20 @@ export const HomePage: React.FC = () => {
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced || sliderPaused || promoSlides.length <= 1) return;
     const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       setHasInteractedWithSlider(true);
       setActiveSlide((prev) => (prev + 1) % promoSlides.length);
     }, heroAutoplayMs);
     return () => window.clearInterval(timer);
   }, [promoSlides.length, sliderPaused, heroAutoplayMs]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || promoSlides.length <= 1) return;
-    const timer = window.setTimeout(() => {
-      for (const slide of promoSlides.slice(1)) {
-        if (slide.image) {
-          const img = new Image();
-          img.src = optimizeImageUrl(slide.image, { width: 480 });
-        }
-      }
-    }, 3000);
-    return () => window.clearTimeout(timer);
-  }, [promoSlides]);
-
   const safeSlideIndex = promoSlides.length > 0 ? activeSlide % promoSlides.length : 0;
   const currentSlide = promoSlides[safeSlideIndex] || null;
+
+  useEffect(() => {
+    if (!currentSlide?.id) return;
+    setMountedSlideIds((prev) => (prev.includes(currentSlide.id) ? prev : [...prev, currentSlide.id]));
+  }, [currentSlide?.id]);
 
   const activeCategories = useMemo(
     () =>
@@ -433,37 +426,49 @@ export const HomePage: React.FC = () => {
 
               <div className="w-[104px] sm:w-[164px] lg:w-full lg:col-span-5 shrink-0 flex flex-col items-center lg:items-end">
                 <div
-                  key={`${currentSlide.id}-card`}
-                  className={`${
-                    hasInteractedWithSlider ? 'ui-pop ' : ''
-                  }relative w-[104px] sm:w-[164px] lg:w-full lg:max-w-[440px] rounded-xl overflow-hidden bg-[#1B212C] border border-white/10`}
+                  className="relative w-[104px] sm:w-[164px] lg:w-full lg:max-w-[440px] rounded-xl overflow-hidden bg-[#1B212C] border border-white/10"
                 >
                   <a
                     href={buildHref(currentSlide.ctaHref)}
                     onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
                     aria-label={currentSlide.captionTitle}
-                    className="block h-[108px] sm:h-[146px] lg:h-auto lg:aspect-[4/3] w-full overflow-hidden"
+                    className="relative block h-[108px] sm:h-[146px] lg:h-auto lg:aspect-[4/3] w-full overflow-hidden"
                   >
-                    <SmartImage
-                      src={currentSlide.image}
-                      alt={currentSlide.title}
-                      loading="eager"
-                      fetchPriority="high"
-                      optimizeWidth={640}
-                      sizes="(max-width: 640px) 104px, (max-width: 1024px) 164px, 440px"
-                      width={640}
-                      height={480}
-                      containerClassName={
-                        currentSlide.image.includes('dkstatics-public.digikala.com')
-                          ? 'w-full h-full bg-white'
-                          : 'w-full h-full bg-[#1B212C]'
-                      }
-                      className={
-                        currentSlide.image.includes('dkstatics-public.digikala.com')
-                          ? 'w-full h-full object-contain p-1.5 sm:p-2 lg:p-3'
-                          : 'w-full h-full object-cover'
-                      }
-                    />
+                    {promoSlides.map((slide, idx) => {
+                      const isActive = idx === safeSlideIndex;
+                      const isMounted = isActive || mountedSlideIds.includes(slide.id);
+                      if (!isMounted) return null;
+                      return (
+                        <div
+                          key={slide.id}
+                          aria-hidden={!isActive}
+                          className={`absolute inset-0 transition-opacity duration-300 ${
+                            isActive ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
+                          }`}
+                        >
+                          <SmartImage
+                            src={slide.image}
+                            alt={slide.title}
+                            loading={idx === 0 ? 'eager' : 'lazy'}
+                            fetchPriority={idx === 0 ? 'high' : 'auto'}
+                            optimizeWidth={640}
+                            sizes="(max-width: 640px) 104px, (max-width: 1024px) 164px, 440px"
+                            width={640}
+                            height={480}
+                            containerClassName={
+                              slide.image.includes('dkstatics-public.digikala.com')
+                                ? 'w-full h-full bg-white'
+                                : 'w-full h-full bg-[#1B212C]'
+                            }
+                            className={
+                              slide.image.includes('dkstatics-public.digikala.com')
+                                ? 'w-full h-full object-contain p-1.5 sm:p-2 lg:p-3'
+                                : 'w-full h-full object-cover'
+                            }
+                          />
+                        </div>
+                      );
+                    })}
                   </a>
                   <div className="hidden lg:flex p-3.5 bg-[#161B24] border-t border-white/10 items-center justify-between gap-3">
                     <div className="min-w-0">

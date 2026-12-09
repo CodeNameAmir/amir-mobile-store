@@ -359,6 +359,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           'Access-Control-Allow-Headers',
           'Content-Type, Authorization, X-Order-Tracking-Token, X-Requested-With, Idempotency-Key'
         );
+        res.setHeader('Access-Control-Max-Age', '86400');
       }
     }
 
@@ -2508,10 +2509,79 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // ============================================================================
   // Storefront Public Catalog, Reviews, Coupons, Config, Support & Newsletter APIs
   // ============================================================================
+  const enablePublicTtlCache = storage.mode === 'supabase' && env.NODE_ENV !== 'test';
+  const publicCacheEntries = new Map<string, { value: unknown; expiresAt: number }>();
+  const publicCacheInFlight = new Map<string, Promise<unknown>>();
+  const publicMetaCacheHeader =
+    env.NODE_ENV === 'test' ? 'no-cache' : 'public, max-age=30, stale-while-revalidate=60';
+
+  function invalidatePublicReadCache(prefix?: string): void {
+    if (!prefix) {
+      publicCacheEntries.clear();
+      return;
+    }
+    for (const key of publicCacheEntries.keys()) {
+      if (key.startsWith(prefix)) {
+        publicCacheEntries.delete(key);
+      }
+    }
+  }
+
+  async function readThroughPublicCache<T>(
+    key: string,
+    ttlMs: number,
+    loader: () => Promise<T>
+  ): Promise<T> {
+    if (enablePublicTtlCache) {
+      const cached = publicCacheEntries.get(key);
+      if (cached && cached.expiresAt > Date.now()) {
+        return cached.value as T;
+      }
+    }
+    const existingFlight = publicCacheInFlight.get(key);
+    if (existingFlight) {
+      return (await existingFlight) as T;
+    }
+    const flight = loader()
+      .then((value) => {
+        if (enablePublicTtlCache) {
+          publicCacheEntries.set(key, { value, expiresAt: Date.now() + ttlMs });
+        }
+        return value;
+      })
+      .finally(() => {
+        publicCacheInFlight.delete(key);
+      });
+    publicCacheInFlight.set(key, flight);
+    return (await flight) as T;
+  }
+
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const method = req.method.toUpperCase();
+    if (
+      method !== 'GET' &&
+      method !== 'HEAD' &&
+      method !== 'OPTIONS' &&
+      (req.path.startsWith('/admin') ||
+        req.path.startsWith('/orders') ||
+        req.path.startsWith('/products') ||
+        req.path.startsWith('/store'))
+    ) {
+      res.on('finish', () => {
+        if (res.statusCode < 400) {
+          invalidatePublicReadCache();
+        }
+      });
+    }
+    next();
+  });
+
   app.get('/api/categories', async (_req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'no-cache');
-      const categories = await storage.listCategories(false).catch(() => [...CATEGORY_ITEMS]);
+      res.setHeader('Cache-Control', publicMetaCacheHeader);
+      const categories = await readThroughPublicCache('categories:active', 30_000, () =>
+        storage.listCategories(false).catch(() => [...CATEGORY_ITEMS])
+      );
       res.json({ categories });
     } catch (err) {
       next(err);
@@ -2520,28 +2590,31 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.get('/api/brands', async (_req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'no-cache');
-      const [storedBrands, products] = await Promise.all([
-        storage.listBrands().catch(() => [...DEFAULT_DEV_BRANDS]),
-        storage.listProducts({}).catch(() => []),
-      ]);
-      const seen = new Map<string, (typeof DEFAULT_DEV_BRANDS)[number]>();
-      for (const b of storedBrands) {
-        if (b.isActive !== false) {
-          seen.set(b.name.toLowerCase(), b);
+      res.setHeader('Cache-Control', publicMetaCacheHeader);
+      const brands = await readThroughPublicCache('brands:public', 30_000, async () => {
+        const [storedBrands, products] = await Promise.all([
+          storage.listBrands().catch(() => [...DEFAULT_DEV_BRANDS]),
+          storage.listProducts({}).catch(() => []),
+        ]);
+        const seen = new Map<string, (typeof DEFAULT_DEV_BRANDS)[number]>();
+        for (const b of storedBrands) {
+          if (b.isActive !== false) {
+            seen.set(b.name.toLowerCase(), b);
+          }
         }
-      }
-      for (const p of products) {
-        const name = String(p.brand || '').trim();
-        if (name && !seen.has(name.toLowerCase())) {
-          seen.set(name.toLowerCase(), {
-            id: name.toLowerCase().replace(/\s+/g, '-'),
-            name,
-            isActive: true,
-          });
+        for (const p of products) {
+          const name = String(p.brand || '').trim();
+          if (name && !seen.has(name.toLowerCase())) {
+            seen.set(name.toLowerCase(), {
+              id: name.toLowerCase().replace(/\s+/g, '-'),
+              name,
+              isActive: true,
+            });
+          }
         }
-      }
-      res.json({ brands: [...seen.values()] });
+        return [...seen.values()];
+      });
+      res.json({ brands });
     } catch (err) {
       next(err);
     }
@@ -2549,13 +2622,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.get('/api/store/config', async (_req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'no-cache');
-      const [coupons, settings] = await Promise.all([
-        storage.listActiveCoupons(),
-        storage.getStoreSettings(),
-      ]);
-      const publicCoupons = coupons.map(({ allowedUserIds: _omit, ...rest }) => rest);
-      res.json({ coupons: publicCoupons, settings: toPublicStoreSettingsServer(settings) });
+      res.setHeader('Cache-Control', publicMetaCacheHeader);
+      const payload = await readThroughPublicCache('store:config', 30_000, async () => {
+        const [coupons, settings] = await Promise.all([
+          storage.listActiveCoupons(),
+          storage.getStoreSettings(),
+        ]);
+        const publicCoupons = coupons.map(({ allowedUserIds: _omit, ...rest }) => rest);
+        return { coupons: publicCoupons, settings: toPublicStoreSettingsServer(settings) };
+      });
+      res.json(payload);
     } catch (err) {
       next(err);
     }
@@ -2597,11 +2673,13 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.get('/api/home-slides', async (_req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'no-cache');
-      const allSlides = await storage.listHomeSlides();
-      const slides = allSlides
-        .filter((s) => s.isActive !== false)
-        .sort((a, b) => a.sortOrder - b.sortOrder);
+      res.setHeader('Cache-Control', publicMetaCacheHeader);
+      const slides = await readThroughPublicCache('home:slides', 30_000, async () => {
+        const allSlides = await storage.listHomeSlides();
+        return allSlides
+          .filter((s) => s.isActive !== false)
+          .sort((a, b) => a.sortOrder - b.sortOrder);
+      });
       res.json({ slides });
     } catch (err) {
       next(err);
@@ -2616,7 +2694,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       const categoryParam = typeof req.query.category === 'string' ? req.query.category : undefined;
       const categories =
         categoryParam && categoryParam !== 'all' && categoryParam !== 'offers'
-          ? await storage.listCategories(true).catch(() => [...CATEGORY_ITEMS])
+          ? await readThroughPublicCache('categories:all', 30_000, () =>
+              storage.listCategories(true).catch(() => [...CATEGORY_ITEMS])
+            )
           : undefined;
 
       const attributeFilters: Record<string, string> = {};
@@ -2626,12 +2706,20 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         }
       }
 
-      const allAttributes = await storage.listAttributes().catch(() => [...DEFAULT_DEV_ATTRIBUTES]);
-      const rawProducts = await storage.listProducts({
-        includeAttributes: true,
-        allAttributes,
-        categories,
-      });
+      const { allAttributes, rawProducts } = await readThroughPublicCache(
+        'products:catalog_base',
+        15_000,
+        async () => {
+          const attrs = await storage
+            .listAttributes()
+            .catch(() => [...DEFAULT_DEV_ATTRIBUTES]);
+          const prods = await storage.listProducts({
+            includeAttributes: true,
+            allAttributes: attrs,
+          });
+          return { allAttributes: attrs, rawProducts: prods };
+        }
+      );
       const holder = await resolveCartHolder(req);
       const allProducts = cartReservations.projectProductsForStorefront(
         rawProducts,
@@ -2708,8 +2796,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.get('/api/warranties', async (_req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'no-cache');
-      const warranties = await storage.listWarranties(false);
+      res.setHeader('Cache-Control', publicMetaCacheHeader);
+      const warranties = await readThroughPublicCache('warranties:active', 30_000, () =>
+        storage.listWarranties(false)
+      );
       res.json({ warranties });
     } catch (err) {
       next(err);
@@ -2718,9 +2808,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.get('/api/attributes', async (req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Cache-Control', publicMetaCacheHeader);
       const category = typeof req.query.category === 'string' ? req.query.category : undefined;
-      const attributes = await storage.listAttributes(category);
+      const cacheKey = `attributes:${category || 'all'}`;
+      const attributes = await readThroughPublicCache(cacheKey, 30_000, () =>
+        storage.listAttributes(category)
+      );
       res.json({ attributes });
     } catch (err) {
       next(err);
