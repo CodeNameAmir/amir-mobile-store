@@ -935,7 +935,9 @@ export function resolveShippingServer(
   if (activeMethods.length > 0) {
     let selected: ShippingMethodConfigDTO | undefined;
     if (requestedCarrier) {
-      const explicit = activeMethods.find((m) => m.id === requestedCarrier);
+      const explicit = activeMethods.find(
+        (m) => m.id === requestedCarrier || m.code === requestedCarrier
+      );
       if (!explicit) {
         return {
           deliverySlot: 'standard',

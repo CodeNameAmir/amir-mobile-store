@@ -1718,6 +1718,11 @@ export function createAdminPhaseRouter(deps: {
     try {
       const b = req.body || {};
       const orderCode = String(b.orderCode || `AMIR-M-${Date.now().toString().slice(-6)}`).trim();
+      const deliverySlot = b.deliverySlot === 'standard' || b.delivery_slot === 'standard' ? 'standard' : 'express';
+      const shippingCarrier = String(
+        b.shippingCarrier ?? b.shipping_carrier ?? b.shippingMethod ?? b.shipping_method ?? (deliverySlot === 'standard' ? 'pishtaz' : 'tehran_courier')
+      ).trim();
+      const paymentMethod = String(b.paymentMethod ?? b.payment_method ?? 'online_demo').trim() || 'online_demo';
       const payload = {
         order_code: orderCode,
         user_id: b.userId || null,
@@ -1726,12 +1731,16 @@ export function createAdminPhaseRouter(deps: {
         city: String(b.city || '').trim(),
         shipping_address: String(b.shippingAddress || '').trim(),
         postal_code: String(b.postalCode || '0000000000').trim(),
-        delivery_slot: b.deliverySlot === 'standard' ? 'standard' : 'express',
+        delivery_slot: deliverySlot,
+        shipping_carrier: shippingCarrier,
+        shipping_method: shippingCarrier,
+        payment_method: paymentMethod,
         coupon_code: b.couponCode || null,
         subtotal: Math.max(0, Number(b.subtotal || 0)),
         product_discount: Math.max(0, Number(b.productDiscount || 0)),
         coupon_discount: Math.max(0, Number(b.couponDiscount || 0)),
         shipping_cost: Math.max(0, Number(b.shippingCost || 0)),
+        tax_amount: Math.max(0, Number(b.taxAmount ?? b.tax_amount ?? 0)),
         total_amount: Math.max(0, Number(b.totalAmount || 0)),
         status: String(b.status || 'paid'),
         payment_status: String(b.paymentStatus || (b.status === 'pending_payment' ? 'unpaid' : 'paid')),

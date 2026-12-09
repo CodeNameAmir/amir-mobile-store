@@ -212,11 +212,13 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
     (m) => !m.tehranOnly || tehranAllowed
   );
   const matchedShippingMethod =
-    eligibleShippingMethods.find((m) => m.code === form.shippingCarrier) ||
+    eligibleShippingMethods.find(
+      (m) => m.id === form.shippingCarrier || m.code === form.shippingCarrier
+    ) ||
     eligibleShippingMethods[0] ||
     activeShippingMethods[0];
   const resolvedCarrier: ShippingCarrier =
-    (matchedShippingMethod?.code as ShippingCarrier) ||
+    ((matchedShippingMethod?.id || matchedShippingMethod?.code) as ShippingCarrier) ||
     (resolveDeliverySlot(form.city, form.deliverySlot) === 'express' ? 'tehran_courier' : 'pishtaz');
   const resolvedSlot: 'express' | 'standard' =
     matchedShippingMethod?.deliverySlot ||

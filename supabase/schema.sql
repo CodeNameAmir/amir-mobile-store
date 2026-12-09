@@ -1168,7 +1168,10 @@ revoke all on table public.notification_delivery_logs from anon;
 -- 18. General Store Settings, Tax, Shipping Methods & Promotional Banners
 -- ============================================================================
 alter table if exists public.orders
-  add column if not exists tax_amount bigint not null default 0;
+  add column if not exists tax_amount bigint not null default 0,
+  add column if not exists payment_method text,
+  add column if not exists shipping_carrier text,
+  add column if not exists shipping_method text;
 
 create table if not exists public.cms_banners (
   id uuid primary key default gen_random_uuid(),

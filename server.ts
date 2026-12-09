@@ -3478,15 +3478,22 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           };
         }
 
-        const rawPaymentMethod = String(body.paymentMethod || '').trim();
-        const paymentMethod =
+        const rawPaymentMethod = String(
+          body.paymentMethod ?? body.payment_method ?? ''
+        ).trim();
+        const configuredPaymentMethods = storeSettings.checkout?.paymentMethods;
+        const explicitPaymentMethod =
           rawPaymentMethod === 'snappay_demo' ||
           rawPaymentMethod === 'cod_demo' ||
           rawPaymentMethod === 'online_demo'
             ? rawPaymentMethod
             : undefined;
+        const defaultPaymentMethod =
+          (Array.isArray(configuredPaymentMethods)
+            ? configuredPaymentMethods.find((m) => m.isActive !== false)?.id
+            : undefined) || 'online_demo';
+        const paymentMethod = explicitPaymentMethod ?? defaultPaymentMethod;
 
-        const configuredPaymentMethods = storeSettings.checkout?.paymentMethods;
         if (paymentMethod && Array.isArray(configuredPaymentMethods)) {
           const pmCfg = configuredPaymentMethods.find((m) => m.id === paymentMethod);
           if (pmCfg && pmCfg.isActive === false) {
@@ -3498,8 +3505,20 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           }
         }
 
-        const rawCarrier = String(body.shippingCarrier || '').trim();
-        const deliverySlot = body.deliverySlot === 'standard' ? 'standard' : 'express';
+        const rawCarrier = String(
+          body.shippingCarrier ??
+            body.shipping_carrier ??
+            body.shippingMethod ??
+            body.shipping_method ??
+            ''
+        ).trim();
+        const rawDeliverySlot = String(body.deliverySlot ?? body.delivery_slot ?? '').trim();
+        const deliverySlot =
+          rawDeliverySlot === 'standard' ||
+          rawCarrier === 'tipax' ||
+          rawCarrier === 'pishtaz'
+            ? 'standard'
+            : 'express';
         const requestedCarrier: ShippingCarrierDTO | undefined =
           rawCarrier === 'tehran_courier' || rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
             ? rawCarrier
@@ -3507,7 +3526,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
         const configuredShippings = storeSettings.checkout?.shippingMethods;
         if (requestedCarrier && Array.isArray(configuredShippings)) {
-          const shCfg = configuredShippings.find((s) => s.id === requestedCarrier);
+          const shCfg = configuredShippings.find(
+            (s) => s.id === requestedCarrier || s.code === requestedCarrier
+          );
           if (shCfg && shCfg.isActive === false) {
             return {
               ok: false as const,
@@ -3610,15 +3631,13 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
         const recipientEmail = auth?.user.email || guestEmail || undefined;
 
-        const resolvedCarrier =
+        const resolvedCarrier: ShippingCarrierDTO =
           totals.shippingCarrier ??
           (totals.deliverySlot === 'express'
-            ? rawCarrier === 'tehran_courier'
-              ? 'tehran_courier'
-              : undefined
-            : rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
-            ? rawCarrier
-            : undefined);
+            ? 'tehran_courier'
+            : rawCarrier === 'tipax'
+            ? 'tipax'
+            : 'pishtaz');
 
         const orderPayload: StoredOrderRecord = {
           orderCode,
@@ -3631,8 +3650,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           shippingAddress,
           postalCode,
           deliverySlot: totals.deliverySlot,
-          ...(resolvedCarrier ? { shippingCarrier: resolvedCarrier } : {}),
-          ...(paymentMethod ? { paymentMethod } : {}),
+          shippingCarrier: resolvedCarrier,
+          paymentMethod,
           couponCode: totals.couponCode,
           subtotal: totals.subtotal,
           productDiscount: totals.productDiscount,

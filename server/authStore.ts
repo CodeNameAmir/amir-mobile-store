@@ -324,6 +324,7 @@ export interface AuthStorageAdapter {
     patch: {
       status: OrderStatus;
       paymentStatus: PaymentStatus;
+      paymentMethod?: PaymentMethodDTO;
       shaparakRef?: string;
       adminNote?: string;
     }
@@ -743,11 +744,17 @@ function mapSupabaseOrderRow(row: Record<string, unknown>): StoredOrderRecord {
     shippingAddress: String(row.shipping_address || ''),
     postalCode: String(row.postal_code || ''),
     deliverySlot: row.delivery_slot === 'standard' ? 'standard' : 'express',
-    ...(row.shipping_carrier === 'tehran_courier' ||
-    row.shipping_carrier === 'tipax' ||
-    row.shipping_carrier === 'pishtaz'
-      ? { shippingCarrier: row.shipping_carrier as ShippingCarrierDTO }
-      : {}),
+    ...((() => {
+      const rawCarrier =
+        typeof row.shipping_carrier === 'string' && row.shipping_carrier.trim()
+          ? row.shipping_carrier.trim()
+          : typeof row.shipping_method === 'string' && row.shipping_method.trim()
+          ? row.shipping_method.trim()
+          : '';
+      return rawCarrier === 'tehran_courier' || rawCarrier === 'tipax' || rawCarrier === 'pishtaz'
+        ? { shippingCarrier: rawCarrier as ShippingCarrierDTO }
+        : {};
+    })()),
     ...(row.payment_method === 'online_demo' ||
     row.payment_method === 'snappay_demo' ||
     row.payment_method === 'cod_demo'
@@ -1411,6 +1418,153 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
     }
   };
 
+  const orderMetaSettingKey = (orderCode: string) =>
+    `order_shipping_payment_${orderCode.trim().toUpperCase().replace(/^#/, '')}`;
+
+  const syncOrderDeliveryAndPaymentColumns = async (
+    orderRow: Record<string, unknown>,
+    order: StoredOrderRecord
+  ): Promise<Record<string, unknown>> => {
+    const actualCode = String(orderRow.order_code || order.orderCode || '')
+      .trim()
+      .toUpperCase()
+      .replace(/^#/, '');
+    if (!actualCode || typeof (supabase as { from?: unknown }).from !== 'function') {
+      return orderRow;
+    }
+
+    const desiredPaymentMethod: PaymentMethodDTO = order.paymentMethod ?? 'online_demo';
+    const desiredShippingCarrier: ShippingCarrierDTO =
+      order.shippingCarrier ?? (order.deliverySlot === 'standard' ? 'pishtaz' : 'tehran_courier');
+    const desiredShippingMethod = desiredShippingCarrier || order.deliverySlot;
+    const desiredTaxAmount = Math.max(0, Math.round(order.taxAmount || 0));
+
+    const alreadySynced =
+      orderRow.payment_method === desiredPaymentMethod &&
+      orderRow.shipping_carrier === desiredShippingCarrier &&
+      (orderRow.shipping_method === desiredShippingMethod || desiredShippingMethod === undefined) &&
+      Number(orderRow.tax_amount || 0) === desiredTaxAmount;
+    if (alreadySynced) {
+      return orderRow;
+    }
+
+    const candidates: Array<Record<string, unknown>> = [
+      {
+        payment_method: desiredPaymentMethod,
+        shipping_carrier: desiredShippingCarrier,
+        shipping_method: desiredShippingMethod,
+        tax_amount: desiredTaxAmount,
+      },
+      {
+        payment_method: desiredPaymentMethod,
+        shipping_carrier: desiredShippingCarrier,
+      },
+      {
+        payment_method: desiredPaymentMethod,
+        shipping_method: desiredShippingMethod,
+      },
+      {
+        payment_method: desiredPaymentMethod,
+      },
+      {
+        shipping_carrier: desiredShippingCarrier,
+      },
+    ];
+
+    let updatedRow = orderRow;
+    let persistedPayment = orderRow.payment_method === desiredPaymentMethod;
+    let persistedCarrier = orderRow.shipping_carrier === desiredShippingCarrier;
+
+    for (const candidate of candidates) {
+      try {
+        const res = await supabase
+          .from('orders')
+          .update(candidate)
+          .eq('order_code', actualCode)
+          .select('*')
+          .maybeSingle();
+        if (!res.error && res.data) {
+          updatedRow = res.data as Record<string, unknown>;
+          persistedPayment = updatedRow.payment_method === desiredPaymentMethod;
+          persistedCarrier =
+            updatedRow.shipping_carrier === desiredShippingCarrier ||
+            updatedRow.shipping_method === desiredShippingCarrier;
+          if (persistedPayment && persistedCarrier) {
+            return updatedRow;
+          }
+        } else if (res.error && !isSchemaColumnMismatch(res.error)) {
+          break;
+        }
+      } catch {
+        break;
+      }
+    }
+
+    if (!persistedPayment || !persistedCarrier) {
+      console.warn(
+        '[Supabase Schema Warning] public.orders is missing payment_method/shipping_carrier columns; run 20261209_order_shipping_payment_columns.sql.',
+        { orderCode: actualCode }
+      );
+      try {
+        await supabase.from('store_settings').upsert({
+          key: orderMetaSettingKey(actualCode),
+          value: {
+            paymentMethod: desiredPaymentMethod,
+            shippingCarrier: desiredShippingCarrier,
+            deliverySlot: order.deliverySlot,
+          },
+          updated_at: new Date().toISOString(),
+        });
+      } catch {
+        // Ignore fallback failure if store_settings is unavailable
+      }
+    }
+
+    return updatedRow;
+  };
+
+  const enrichOrdersWithDeliveryPaymentFallback = async (
+    items: StoredOrderRecord[]
+  ): Promise<StoredOrderRecord[]> => {
+    const missing = items.filter((o) => !o.paymentMethod || !o.shippingCarrier);
+    if (missing.length === 0 || typeof (supabase as { from?: unknown }).from !== 'function') {
+      return items;
+    }
+    try {
+      const keys = missing.map((o) => orderMetaSettingKey(o.orderCode));
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select('key, value')
+        .in('key', keys);
+      if (error || !Array.isArray(data) || data.length === 0) {
+        return items;
+      }
+      const metaMap = new Map<string, { paymentMethod?: PaymentMethodDTO; shippingCarrier?: ShippingCarrierDTO }>();
+      for (const row of data as Array<{ key?: unknown; value?: unknown }>) {
+        if (typeof row.key === 'string' && row.value && typeof row.value === 'object') {
+          metaMap.set(
+            row.key,
+            row.value as { paymentMethod?: PaymentMethodDTO; shippingCarrier?: ShippingCarrierDTO }
+          );
+        }
+      }
+      return items.map((ord) => {
+        if (ord.paymentMethod && ord.shippingCarrier) return ord;
+        const meta = metaMap.get(orderMetaSettingKey(ord.orderCode));
+        if (!meta) return ord;
+        return {
+          ...ord,
+          ...(!ord.paymentMethod && meta.paymentMethod ? { paymentMethod: meta.paymentMethod } : {}),
+          ...(!ord.shippingCarrier && meta.shippingCarrier
+            ? { shippingCarrier: meta.shippingCarrier }
+            : {}),
+        };
+      });
+    } catch {
+      return items;
+    }
+  };
+
   return {
     mode: 'supabase',
 
@@ -1696,7 +1850,8 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
       if (error) throw new Error(`Supabase list user orders failed: ${error.message}`);
-      return (data || []).map((row) => mapSupabaseOrderRow(row as Record<string, unknown>));
+      const mapped = (data || []).map((row) => mapSupabaseOrderRow(row as Record<string, unknown>));
+      return enrichOrdersWithDeliveryPaymentFallback(mapped);
     },
 
     async createOrder(userId: string | null, order: StoredOrderRecord) {
@@ -1724,14 +1879,18 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         imei_sample: order.imeiSample,
         items: order.items,
       };
+      const resolvedCarrier =
+        order.shippingCarrier ?? (order.deliverySlot === 'standard' ? 'pishtaz' : 'tehran_courier');
+      const resolvedPaymentMethod: PaymentMethodDTO = order.paymentMethod ?? 'online_demo';
       const extendedPayload: Record<string, unknown> = {
         ...basePayload,
         product_discount: order.productDiscount,
         coupon_discount: order.couponDiscount,
         customer_email: order.customerEmail ?? null,
         payment_status: order.paymentStatus ?? 'unpaid',
-        payment_method: order.paymentMethod ?? 'online_demo',
-        shipping_carrier: order.shippingCarrier ?? null,
+        payment_method: resolvedPaymentMethod,
+        shipping_carrier: resolvedCarrier,
+        shipping_method: resolvedCarrier,
         tax_amount: Math.max(0, Math.round(order.taxAmount || 0)),
         idempotency_key: order.idempotencyKey ?? null,
         stock_restored: Boolean(order.stockRestored),
@@ -1744,6 +1903,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         .select('*')
         .single();
       if (error && isSchemaColumnMismatch(error)) {
+        usedColumnFallback = true;
         const midPayload: Record<string, unknown> = {
           ...basePayload,
           product_discount: order.productDiscount,
@@ -1754,7 +1914,6 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         data = midTry.data;
         error = midTry.error;
         if (error && isSchemaColumnMismatch(error)) {
-          usedColumnFallback = true;
           const fb = await supabase.from('orders').insert(basePayload).select('*').single();
           data = fb.data;
           error = fb.error;
@@ -1763,9 +1922,16 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       if (error || !data) {
         throw new Error(`Supabase create order failed: ${error?.message || 'no row returned'}`);
       }
+      const syncedRow = usedColumnFallback
+        ? await syncOrderDeliveryAndPaymentColumns(data as Record<string, unknown>, {
+            ...order,
+            shippingCarrier: resolvedCarrier,
+            paymentMethod: resolvedPaymentMethod,
+          })
+        : (data as Record<string, unknown>);
       // Best-effort normalized V3 order_items sync (never fails if V3 migration hasn't run yet)
       try {
-        const orderId = String((data as Record<string, unknown>).id || '');
+        const orderId = String(syncedRow.id || '');
         if (orderId && order.items.length > 0) {
           const rows = order.items.map((item) => ({
             order_id: orderId,
@@ -1787,7 +1953,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       } catch {
         // Ignore if order_items table is not migrated yet
       }
-      const mapped = mapSupabaseOrderRow(data as Record<string, unknown>);
+      const mapped = mapSupabaseOrderRow(syncedRow);
       return {
         ...mapped,
         productDiscount: usedColumnFallback ? order.productDiscount : mapped.productDiscount,
@@ -1797,12 +1963,8 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           : {}),
         customerEmail: mapped.customerEmail || order.customerEmail,
         paymentStatus: order.paymentStatus ?? mapped.paymentStatus,
-        ...(mapped.paymentMethod || order.paymentMethod
-          ? { paymentMethod: mapped.paymentMethod ?? order.paymentMethod }
-          : {}),
-        ...(mapped.shippingCarrier || order.shippingCarrier
-          ? { shippingCarrier: mapped.shippingCarrier ?? order.shippingCarrier }
-          : {}),
+        paymentMethod: mapped.paymentMethod ?? resolvedPaymentMethod,
+        shippingCarrier: mapped.shippingCarrier ?? resolvedCarrier,
         ...(order.idempotencyKey ? { idempotencyKey: order.idempotencyKey } : {}),
       };
     },
@@ -1826,6 +1988,9 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         );
       }
 
+      const resolvedCarrier: ShippingCarrierDTO =
+        order.shippingCarrier ?? (order.deliverySlot === 'standard' ? 'pishtaz' : 'tehran_courier');
+      const resolvedPaymentMethod: PaymentMethodDTO = order.paymentMethod ?? 'online_demo';
       const normalizedAddress =
         order.city && !order.shippingAddress.startsWith(order.city)
           ? `${order.city}، ${order.shippingAddress}`
@@ -1842,6 +2007,9 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           shipping_address: normalizedAddress,
           postal_code: order.postalCode,
           delivery_slot: order.deliverySlot,
+          shipping_carrier: resolvedCarrier,
+          shipping_method: resolvedCarrier,
+          payment_method: resolvedPaymentMethod,
           shaparak_ref: order.shaparakRef,
           coupon_code: order.couponCode,
           subtotal: order.subtotal,
@@ -1849,6 +2017,7 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
           product_discount: order.productDiscount,
           coupon_discount: order.couponDiscount,
           shipping_cost: order.shippingCost,
+          tax_amount: Math.max(0, Math.round(order.taxAmount || 0)),
           total_amount: order.totalAmount,
           status: order.status,
           payment_status: order.paymentStatus ?? 'unpaid',
@@ -1915,19 +2084,25 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       }
 
       const payload = data as { deduplicated?: boolean; order: Record<string, unknown> };
-      const mapped = mapSupabaseOrderRow(payload.order);
+      const orderWithSyncedFields = payload.deduplicated
+        ? payload.order
+        : await syncOrderDeliveryAndPaymentColumns(payload.order, {
+            ...order,
+            shippingCarrier: resolvedCarrier,
+            paymentMethod: resolvedPaymentMethod,
+          });
+      const mappedRaw = mapSupabaseOrderRow(orderWithSyncedFields);
+      const [mapped] = payload.deduplicated
+        ? await enrichOrdersWithDeliveryPaymentFallback([mappedRaw])
+        : [mappedRaw];
       return {
         order: {
           ...mapped,
           ...(mapped.taxAmount || order.taxAmount
             ? { taxAmount: mapped.taxAmount ?? order.taxAmount }
             : {}),
-          ...(mapped.paymentMethod || order.paymentMethod
-            ? { paymentMethod: mapped.paymentMethod ?? order.paymentMethod }
-            : {}),
-          ...(mapped.shippingCarrier || order.shippingCarrier
-            ? { shippingCarrier: mapped.shippingCarrier ?? order.shippingCarrier }
-            : {}),
+          paymentMethod: mapped.paymentMethod ?? resolvedPaymentMethod,
+          shippingCarrier: mapped.shippingCarrier ?? resolvedCarrier,
         },
         deduplicated: Boolean(payload.deduplicated),
       };
@@ -2280,7 +2455,10 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         .eq('order_code', normalized)
         .maybeSingle();
       if (error) throw new Error(`Supabase order lookup failed: ${error.message}`);
-      return data ? mapSupabaseOrderRow(data as Record<string, unknown>) : null;
+      if (!data) return null;
+      const mapped = mapSupabaseOrderRow(data as Record<string, unknown>);
+      const [enriched] = await enrichOrdersWithDeliveryPaymentFallback([mapped]);
+      return enriched;
     },
 
     async listAllOrders(params = {}) {
@@ -2307,7 +2485,8 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
       const total = mapped.length;
       const offset = Math.max(0, Number(params.offset || 0));
       const limit = Math.min(200, Math.max(1, Number(params.limit || 50)));
-      return { orders: mapped.slice(offset, offset + limit), total };
+      const sliced = await enrichOrdersWithDeliveryPaymentFallback(mapped.slice(offset, offset + limit));
+      return { orders: sliced, total };
     },
 
     async updateOrderStatus(orderCode: string, status: OrderStatus, adminNote?: string) {
@@ -2326,7 +2505,11 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         .select('*')
         .maybeSingle();
       if (error) throw new Error(`Supabase update order failed: ${error.message}`);
-      return data ? mapSupabaseOrderRow(data as Record<string, unknown>) : null;
+      if (!data) return null;
+      const [enriched] = await enrichOrdersWithDeliveryPaymentFallback([
+        mapSupabaseOrderRow(data as Record<string, unknown>),
+      ]);
+      return enriched;
     },
 
     async updateOrderPayment(orderCode: string, paymentPatch) {
@@ -2336,20 +2519,38 @@ export function createSupabaseAuthStorage(supabase: SupabaseClient): AuthStorage
         payment_status: paymentPatch.paymentStatus,
         updated_at: new Date().toISOString(),
       };
+      if (paymentPatch.paymentMethod !== undefined) {
+        patch.payment_method = paymentPatch.paymentMethod;
+      }
       if (paymentPatch.shaparakRef !== undefined) {
         patch.shaparak_ref = paymentPatch.shaparakRef;
       }
       if (paymentPatch.adminNote !== undefined) {
         patch.admin_note = paymentPatch.adminNote;
       }
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('orders')
         .update(patch)
         .eq('order_code', normalized)
         .select('*')
         .maybeSingle();
+      if (error && isSchemaColumnMismatch(error) && patch.payment_method !== undefined) {
+        const { payment_method: _pm, ...rest } = patch;
+        const retry = await supabase
+          .from('orders')
+          .update(rest)
+          .eq('order_code', normalized)
+          .select('*')
+          .maybeSingle();
+        data = retry.data;
+        error = retry.error;
+      }
       if (error) throw new Error(`Supabase update order payment failed: ${error.message}`);
-      return data ? mapSupabaseOrderRow(data as Record<string, unknown>) : null;
+      if (!data) return null;
+      const [enriched] = await enrichOrdersWithDeliveryPaymentFallback([
+        mapSupabaseOrderRow(data as Record<string, unknown>),
+      ]);
+      return enriched;
     },
 
     async listProducts(query = {}) {
@@ -6841,6 +7042,9 @@ export function createMemoryAuthStorage(options?: {
         ...match.order,
         status: paymentPatch.status,
         paymentStatus: paymentPatch.paymentStatus,
+        ...(paymentPatch.paymentMethod !== undefined
+          ? { paymentMethod: paymentPatch.paymentMethod }
+          : {}),
         ...(paymentPatch.shaparakRef !== undefined
           ? { shaparakRef: paymentPatch.shaparakRef }
           : {}),
