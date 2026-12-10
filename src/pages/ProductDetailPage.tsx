@@ -1883,7 +1883,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       {/* Sticky Mobile Purchase Bar (replaces MobileBottomNav on PDP within 15% cap) */}
       <div
         data-testid="pdp-sticky-mobile-bar"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 no-print bg-white/95 dark:bg-[#141A24]/95 backdrop-blur-md border-t border-[#E4E8EE] dark:border-[#242E3E] shadow-[0_-4px_20px_rgba(15,23,42,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 left-0 right-0 w-full max-w-[100vw] z-40 no-print bg-white/95 dark:bg-[#141A24]/95 backdrop-blur-md border-t border-[#E4E8EE] dark:border-[#242E3E] shadow-[0_-4px_20px_rgba(15,23,42,0.08)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)] px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between gap-2.5">
           {liveStockChecking ? (
@@ -2152,7 +2152,7 @@ const ComplementaryAccessoryCard: React.FC<{
   return (
     <div
       data-testid="pdp-complementary-card"
-      className="card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A4A63] hover:shadow-sm p-4 flex flex-col justify-between gap-3.5"
+      className="relative card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A4A63] hover:shadow-sm p-4 flex flex-col justify-between gap-3.5 overflow-hidden"
     >
       <div className="flex items-start gap-3">
         <a

@@ -27,9 +27,9 @@ export const MobileBottomNav: React.FC = () => {
     <nav
       aria-label="ناوبری پایین موبایل"
       data-testid="mobile-bottom-nav"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#141A24]/95 backdrop-blur-md border-t border-[#E4E8EE] dark:border-[#242E3E] shadow-[0_-4px_20px_rgba(17,22,30,0.06)] no-print pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 w-full max-w-[100vw] z-40 bg-white/95 dark:bg-[#141A24]/95 backdrop-blur-md border-t border-[#E4E8EE] dark:border-[#242E3E] shadow-[0_-4px_20px_rgba(17,22,30,0.06)] no-print pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-4 h-[60px] max-w-lg mx-auto px-1">
+      <div className="grid grid-cols-4 h-[60px] w-full max-w-lg mx-auto px-1">
         <a
           href={buildHref('/')}
           aria-current={activeTab === 'home' ? 'page' : undefined}

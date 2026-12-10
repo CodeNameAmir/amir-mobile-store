@@ -491,7 +491,7 @@ const StoreShell: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] ${
+      className={`min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] ${
         showCompareSpacer ? 'pb-36 md:pb-20' : 'pb-[76px] md:pb-0'
       }`}
     >

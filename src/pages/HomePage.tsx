@@ -568,7 +568,7 @@ export const HomePage: React.FC = () => {
       {/* Digikala-Style Quick Category & Shortcut Icon Strip (Mobile Only) */}
       {hp?.showCategoryStrip !== false && (
       <section aria-label="دسترسی سریع دسته‌بندی‌ها" className="md:hidden px-3">
-        <div className="flex items-start gap-3 overflow-x-auto no-scrollbar py-1">
+        <div className="relative flex items-start gap-3 overflow-x-auto no-scrollbar py-1">
           <a
             href={buildHref('/catalog?cat=offers')}
             onClick={(e) => {
@@ -678,7 +678,7 @@ export const HomePage: React.FC = () => {
           <div
             data-testid={productsLoading ? 'home-deals-skeleton' : undefined}
             aria-busy={productsLoading || undefined}
-            className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
+            className="relative flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
           >
             {productsLoading
               ? Array.from({ length: 4 }).map((_, idx) => (
@@ -833,7 +833,7 @@ export const HomePage: React.FC = () => {
             </a>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-4 lg:grid-cols-8 md:gap-3 md:overflow-visible md:pb-0">
+          <div className="relative flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-4 lg:grid-cols-8 md:gap-3 md:overflow-visible md:pb-0">
             {popularBrandsList.map((brand) => {
               const brandSlug = getBrandSlug(brand);
               const brandUrl = `/brand/${encodeURIComponent(brandSlug)}`;
@@ -892,7 +892,7 @@ export const HomePage: React.FC = () => {
 
           <div
             aria-busy={productsLoading || undefined}
-            className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
+            className="relative flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
           >
             {productsLoading
               ? Array.from({ length: 4 }).map((_, idx) => (
@@ -925,7 +925,7 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="فیلتر برند گوشی‌ها">
+          <div className="relative flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="فیلتر برند گوشی‌ها">
             <button
               type="button"
               aria-pressed={popularBrand === 'ALL'}
@@ -970,7 +970,7 @@ export const HomePage: React.FC = () => {
 
         <div
           aria-busy={productsLoading || undefined}
-          className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
+          className="relative flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
         >
           {productsLoading
             ? Array.from({ length: 4 }).map((_, idx) => (
@@ -1077,7 +1077,7 @@ export const HomePage: React.FC = () => {
       {/* Why Amir Mobile (Horizontal Scroll on Mobile) */}
       {hp?.showWhyUsSection !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
+        <div className="relative flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
           <div className="w-[258px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 space-y-2 sm:space-y-2.5">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] flex items-center justify-center">
               <ShieldCheck className="w-4.5 h-4.5 sm:w-5 sm:h-5" strokeWidth={1.5} />
@@ -1136,7 +1136,7 @@ export const HomePage: React.FC = () => {
           </a>
         </div>
 
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:pb-0">
+        <div className="relative flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:pb-0">
           {(blogPosts.length > 0
             ? blogPosts.map((post) => ({
                 id: post.id,
@@ -1223,7 +1223,7 @@ export const HomePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:pb-0">
+        <div className="relative flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:pb-0">
           {CUSTOMER_TESTIMONIALS.map((item) => (
             <div
               key={item.id}
@@ -1272,7 +1272,7 @@ const RecentlyViewedHomeStrip: React.FC = () => {
           </p>
         </div>
       </div>
-      <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
+      <div className="relative flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
         {recentProducts.map((item) => (
           <ProductCard
             key={item.id}
