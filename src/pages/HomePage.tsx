@@ -356,18 +356,18 @@ export const HomePage: React.FC = () => {
         </div>
       )}
 
-      <div className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8 pt-2 sm:pt-3">
-        <h1 className="text-[13px] sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-2 sm:pt-3">
+        <h1 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
           فروشگاه موبایل امیر — خرید گوشی موبایل، تبلت و لوازم جانبی اصل
         </h1>
       </div>
 
-      {/* Promotional Hero (Reduced Width + Transactional Buy CTA beside Headline) */}
+      {/* Promotional Hero (Aligned Full Width + Clear Hierarchy + Studio Product Card) */}
       {hp?.showHeroSlider !== false && currentSlide && (
         <section
           aria-roledescription="carousel"
           aria-label="پیشنهادهای ویژه فروشگاه"
-          className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8"
+          className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8"
           onMouseEnter={() => setSliderPaused(true)}
           onMouseLeave={() => setSliderPaused(false)}
           onFocusCapture={() => setSliderPaused(true)}
@@ -385,57 +385,67 @@ export const HomePage: React.FC = () => {
             onTouchEnd={handleSliderTouchEnd}
             className="relative rounded-2xl overflow-hidden bg-[#13171F] dark:bg-[#141A24] border border-[#232936] dark:border-[#242E3E] text-white focus:outline-none"
           >
-            <div className="flex flex-row items-center justify-between gap-3 sm:gap-5 px-3.5 py-3.5 sm:px-6 sm:py-5 lg:px-7 lg:py-6">
+            <div className="flex flex-row items-center justify-between gap-4 sm:gap-7 lg:gap-10 px-4 py-4 sm:px-7 sm:py-6 lg:px-10 lg:py-7">
               <div className="flex-1 min-w-0 z-10">
                 <div
                   key={currentSlide.id}
-                  className={`${hasInteractedWithSlider ? 'ui-enter ' : ''}space-y-2 sm:space-y-2.5`}
+                  className={`${hasInteractedWithSlider ? 'ui-enter ' : ''}space-y-2.5 sm:space-y-3.5`}
                 >
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {currentSlide.badge && (
-                      <span className="inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] sm:text-xs font-medium text-[#CBD5E1] truncate max-w-full">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white/10 border border-white/10 text-[11px] sm:text-xs font-medium text-[#CBD5E1] truncate max-w-full">
                         {currentSlide.badge}
                       </span>
                     )}
                     {currentSlide.discountBadge && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#C81E1E] text-white text-[10px] sm:text-[11px] font-semibold tabular-nums-fa">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#C81E1E] text-white text-[11px] font-semibold tabular-nums-fa">
                         {formatDigits(currentSlide.discountBadge, numeralMode)}
                       </span>
                     )}
                   </div>
 
-                  {/* Headline + One Clear Buy Button beside each other */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
-                    <h2 className="text-[15px] sm:text-xl lg:text-[22px] font-semibold leading-[1.45] line-clamp-2 min-w-0">
-                      {currentSlide.title}
-                    </h2>
+                  <h2 className="text-[16px] sm:text-2xl lg:text-[26px] font-semibold leading-[1.45] line-clamp-2 max-w-3xl">
+                    {currentSlide.title}
+                  </h2>
 
+                  {currentSlide.subtitle && (
+                    <p className="hidden sm:block text-xs lg:text-sm text-[#B4BECC] max-w-2xl leading-6 lg:leading-7 line-clamp-2">
+                      {currentSlide.subtitle}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     <a
                       href={buildHref(currentSlide.ctaHref)}
                       onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
                       data-testid="promo-slider-cta"
-                      className="self-start sm:self-center inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[42px] px-4 sm:px-5 py-2 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
                     >
                       <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                       <span>{currentSlide.ctaLabel}</span>
                     </a>
-                  </div>
 
-                  {currentSlide.subtitle && (
-                    <p className="hidden md:block text-xs lg:text-[13px] text-[#B4BECC] max-w-2xl leading-6 line-clamp-2">
-                      {currentSlide.subtitle}
-                    </p>
-                  )}
+                    {currentSlide.secondaryLabel && currentSlide.secondaryHref && (
+                      <a
+                        href={buildHref(currentSlide.secondaryHref)}
+                        onClick={(e) => handleLinkClick(e, currentSlide.secondaryHref)}
+                        className="hidden sm:inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-medium text-[#E2E8F0] transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <span>{currentSlide.secondaryLabel}</span>
+                        <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <div className="w-[92px] sm:w-[144px] lg:w-[210px] shrink-0 flex flex-col items-end">
-                <div className="relative w-full rounded-xl overflow-hidden bg-[#1B212C] border border-white/10">
+              <div className="w-[108px] sm:w-[180px] lg:w-[224px] shrink-0 flex flex-col items-end">
+                <div className="relative w-full rounded-xl overflow-hidden bg-[#181E29] border border-white/10">
                   <a
                     href={buildHref(currentSlide.ctaHref)}
                     onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
                     aria-label={`مشاهده تصویر و مشخصات ${currentSlide.captionTitle}`}
-                    className="relative block h-[96px] sm:h-[124px] lg:h-[148px] w-full overflow-hidden"
+                    className="relative block aspect-square w-full overflow-hidden"
                   >
                     {promoSlides.map((slide, idx) => {
                       const isActive = idx === safeSlideIndex;
@@ -455,29 +465,23 @@ export const HomePage: React.FC = () => {
                             alt={slide.title}
                             loading={idx === 0 ? 'eager' : 'lazy'}
                             fetchPriority={idx === 0 ? 'high' : 'auto'}
-                            optimizeWidth={320}
-                            sizes="(max-width: 640px) 92px, (max-width: 1024px) 144px, 210px"
+                            optimizeWidth={420}
+                            sizes="(max-width: 640px) 108px, (max-width: 1024px) 180px, 224px"
                             width={320}
-                            height={240}
-                            containerClassName={
-                              slide.image.includes('dkstatics-public.digikala.com')
-                                ? 'w-full h-full bg-[#EAEFF5]'
-                                : 'w-full h-full bg-[#1B212C]'
-                            }
-                            className={
-                              slide.image.includes('dkstatics-public.digikala.com')
-                                ? 'w-full h-full object-contain p-1.5 sm:p-2'
-                                : 'w-full h-full object-cover'
-                            }
+                            height={320}
+                            containerClassName="w-full h-full bg-[#181E29]"
+                            className="w-full h-full object-cover"
                           />
                         </div>
                       );
                     })}
                   </a>
-                  <div className="hidden lg:flex px-3 py-2 bg-[#161B24] border-t border-white/10 items-center justify-between gap-2">
-                    <p className="text-[11px] font-medium text-white truncate">{currentSlide.captionTitle}</p>
+                  <div className="hidden lg:block px-3 py-2.5 bg-[#151A23] border-t border-white/10 space-y-0.5">
+                    <p dir="auto" className="text-[11px] font-medium text-white truncate">
+                      {currentSlide.captionTitle}
+                    </p>
                     {currentSlide.captionSub && (
-                      <p className="text-[10px] text-[#B4BECC] tabular-nums-fa truncate shrink-0">
+                      <p className="text-[11px] text-[#B4BECC] tabular-nums-fa truncate">
                         {formatDigits(currentSlide.captionSub, numeralMode)}
                       </p>
                     )}
@@ -488,8 +492,8 @@ export const HomePage: React.FC = () => {
 
             {/* Single-row Compact Navigation Controls */}
             {promoSlides.length > 1 && (
-              <div className="px-3.5 py-2 sm:px-6 lg:px-7 border-t border-white/10 bg-[#0F131A]/75 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="px-4 py-2 sm:px-7 lg:px-10 border-t border-white/10 bg-[#0F131A]/75 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1 sm:gap-2">
                   <button
                     type="button"
                     data-testid="promo-slider-prev"
@@ -498,7 +502,7 @@ export const HomePage: React.FC = () => {
                       setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
                     }}
                     aria-label="اسلاید قبلی"
-                    className="btn-tap min-w-[36px] min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
+                    className="btn-tap min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
                   </button>
@@ -510,7 +514,7 @@ export const HomePage: React.FC = () => {
                       setActiveSlide((prev) => (prev + 1) % promoSlides.length);
                     }}
                     aria-label="اسلاید بعدی"
-                    className="btn-tap min-w-[36px] min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
+                    className="btn-tap min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
                   </button>
@@ -536,7 +540,7 @@ export const HomePage: React.FC = () => {
                         setActiveSlide(idx);
                       }}
                       aria-label={`نمایش بنر ${formatDigits(idx + 1, numeralMode)}`}
-                      className="group min-h-[36px] min-w-[32px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                      className="group min-h-[44px] sm:min-h-[36px] min-w-[32px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     >
                       <span
                         className={`w-5 sm:w-6 h-1.5 rounded-full bg-white origin-center transition-[transform,opacity] duration-200 ${
@@ -566,7 +570,7 @@ export const HomePage: React.FC = () => {
       <section
         data-testid="hero-trust-strip"
         aria-label="امتیاز خریداران، ضمانت‌نامه رسمی و شرایط ارسال"
-        className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8"
+        className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3.5">
           {/* Review Strip */}

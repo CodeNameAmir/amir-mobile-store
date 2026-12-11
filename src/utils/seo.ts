@@ -719,6 +719,20 @@ export function removeJsonLdScript(id: string): void {
   }
 }
 
+function inferFaviconMimeType(url: string): string | null {
+  const lower = url.toLowerCase();
+  if (lower.startsWith('data:image/')) {
+    const match = lower.match(/^data:(image\/[a-z0-9.+-]+)[;,]/);
+    return match ? match[1] : null;
+  }
+  const cleanPath = lower.split('#')[0].split('?')[0];
+  if (cleanPath.endsWith('.svg')) return 'image/svg+xml';
+  if (cleanPath.endsWith('.png')) return 'image/png';
+  if (cleanPath.endsWith('.webp')) return 'image/webp';
+  if (cleanPath.endsWith('.ico')) return 'image/x-icon';
+  return null;
+}
+
 export function applyDocumentFavicon(faviconUrl?: string): void {
   if (typeof document === 'undefined') return;
   const clean = String(faviconUrl || '').trim();
@@ -730,7 +744,31 @@ export function applyDocumentFavicon(faviconUrl?: string): void {
   ) {
     return;
   }
+
+  const mimeType = inferFaviconMimeType(clean);
+  const existingIcons = Array.from(document.head.querySelectorAll('link[rel="icon"]'));
+  existingIcons.slice(1).forEach((node) => node.parentNode?.removeChild(node));
+
   upsertLinkTag('icon', clean);
+  const primaryIcon = document.head.querySelector('link[rel="icon"]');
+  if (primaryIcon) {
+    primaryIcon.removeAttribute('sizes');
+    if (mimeType) {
+      primaryIcon.setAttribute('type', mimeType);
+    } else {
+      primaryIcon.removeAttribute('type');
+    }
+  }
+
   upsertLinkTag('shortcut icon', clean);
+  const shortcutIcon = document.head.querySelector('link[rel="shortcut icon"]');
+  if (shortcutIcon) {
+    if (mimeType) {
+      shortcutIcon.setAttribute('type', mimeType);
+    } else {
+      shortcutIcon.removeAttribute('type');
+    }
+  }
+
   upsertLinkTag('apple-touch-icon', clean);
 }
