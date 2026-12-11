@@ -52,6 +52,8 @@ export const AuthPanel: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const googlePopupRef = useRef<Window | null>(null);
   const googlePollRef = useRef<number | null>(null);
+  const pendingGoogleCheckUntilRef = useRef<number>(0);
+  const googleSessionCheckInFlightRef = useRef<boolean>(false);
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState('');
@@ -158,22 +160,36 @@ export const AuthPanel: React.FC = () => {
     }
   }, []);
 
-  const completeGoogleLogin = useCallback(async () => {
+  const completeGoogleLogin = useCallback(async (showMissingSessionError = true) => {
+    if (googleSessionCheckInFlightRef.current) return false;
+    googleSessionCheckInFlightRef.current = true;
     try {
       const res = await authApi.getMe();
       if (res.authenticated && res.user) {
+        pendingGoogleCheckUntilRef.current = 0;
+        stopGooglePolling();
+        googlePopupRef.current = null;
+        setGoogleLoading(false);
         loginDemoUser(res.user);
-      } else {
+        return true;
+      }
+      if (showMissingSessionError) {
         setErrorMsg(
           'ورود با گوگل انجام شد اما نشست کاربری در مرورگر ذخیره نشد. لطفاً کوکی‌های مرورگر را بررسی کرده و دوباره تلاش کنید.'
         );
       }
+      return false;
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'خطا در دریافت اطلاعات حساب کاربری پس از ورود با گوگل.'
-      );
+      if (showMissingSessionError) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'خطا در دریافت اطلاعات حساب کاربری پس از ورود با گوگل.'
+        );
+      }
+      return false;
+    } finally {
+      googleSessionCheckInFlightRef.current = false;
     }
-  }, [loginDemoUser]);
+  }, [loginDemoUser, stopGooglePolling]);
 
   useEffect(() => {
     const expectedOrigin = (() => {
@@ -192,12 +208,14 @@ export const AuthPanel: React.FC = () => {
 
       const data = event.data as { type?: string; error?: string } | null;
       if (data?.type === 'GOOGLE_AUTH_SUCCESS') {
+        pendingGoogleCheckUntilRef.current = 0;
         stopGooglePolling();
         googlePopupRef.current = null;
         setGoogleLoading(false);
         setErrorMsg(null);
-        void completeGoogleLogin();
+        void completeGoogleLogin(true);
       } else if (data?.type === 'GOOGLE_AUTH_ERROR') {
+        pendingGoogleCheckUntilRef.current = 0;
         stopGooglePolling();
         googlePopupRef.current = null;
         setGoogleLoading(false);
@@ -209,9 +227,19 @@ export const AuthPanel: React.FC = () => {
       }
     };
 
+    const handleReturnFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() > pendingGoogleCheckUntilRef.current) return;
+      void completeGoogleLogin(false);
+    };
+
     window.addEventListener('message', handleMessage);
+    window.addEventListener('focus', handleReturnFocus);
+    document.addEventListener('visibilitychange', handleReturnFocus);
     return () => {
       window.removeEventListener('message', handleMessage);
+      window.removeEventListener('focus', handleReturnFocus);
+      document.removeEventListener('visibilitychange', handleReturnFocus);
       stopGooglePolling();
     };
   }, [completeGoogleLogin, stopGooglePolling]);
@@ -236,22 +264,31 @@ export const AuthPanel: React.FC = () => {
       }
 
       googlePopupRef.current = popup;
+      pendingGoogleCheckUntilRef.current = Date.now() + 3 * 60 * 1000;
       stopGooglePolling();
+      let ticks = 0;
       googlePollRef.current = window.setInterval(async () => {
-        if (!popup.closed) return;
-        stopGooglePolling();
-        googlePopupRef.current = null;
-        setGoogleLoading(false);
-        try {
-          const me = await authApi.getMe();
-          if (me.authenticated && me.user) {
-            loginDemoUser(me.user);
+        ticks += 1;
+        if (popup.closed) {
+          stopGooglePolling();
+          googlePopupRef.current = null;
+          setGoogleLoading(false);
+          await completeGoogleLogin(false);
+          return;
+        }
+        if (ticks % 4 === 0) {
+          const ok = await completeGoogleLogin(false);
+          if (ok) {
+            try {
+              popup.close();
+            } catch {
+              // Ignore cross-origin close restrictions
+            }
           }
-        } catch {
-          // Ignore transient check errors when user closes popup manually
         }
       }, 500);
     } catch (err) {
+      pendingGoogleCheckUntilRef.current = 0;
       setGoogleLoading(false);
       setErrorMsg(
         err instanceof Error ? err.message : 'امکان شروع ورود با حساب گوگل وجود ندارد.'

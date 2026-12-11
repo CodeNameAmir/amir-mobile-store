@@ -135,6 +135,12 @@ export function renderGoogleOAuthCallbackHtml(params: {
 
   const safePayloadJson = JSON.stringify(payload).replace(/</g, '\\u003c');
   const safeOriginJson = JSON.stringify(safeOrigin).replace(/</g, '\\u003c');
+  const accountHref = safeOrigin === '/' ? '/account' : `${safeOrigin}/account`;
+  const escapedAccountHref = accountHref
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
   const statusText = params.success
     ? 'ورود با حساب گوگل با موفقیت انجام شد. این پنجره به‌صورت خودکار بسته می‌شود...'
     : params.errorMessage || 'احراز هویت با گوگل ناموفق بود. می‌توانید این پنجره را ببندید و دوباره تلاش کنید.';
@@ -151,8 +157,19 @@ export function renderGoogleOAuthCallbackHtml(params: {
     <title>ورود با حساب گوگل</title>
   </head>
   <body style="font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;background:#F7F8FA;color:#11161E;text-align:center;">
-    <div style="max-width:360px;padding:24px;border-radius:16px;background:#FFFFFF;border:1px solid #E4E8EE;">
+    <div style="max-width:360px;width:100%;padding:24px;border-radius:16px;background:#FFFFFF;border:1px solid #E4E8EE;">
       <p style="margin:0;font-size:14px;line-height:1.7;">${escapedStatusText}</p>
+      <div id="fallback-actions" style="display:none;margin-top:16px;">
+        <p style="margin:0 0 12px;font-size:12px;color:#4A5464;line-height:1.6;">
+          ${params.success ? 'حساب کاربری شما در صفحه اصلی فروشگاه فعال شده است.' : 'لطفاً این پنجره را ببندید و دوباره امتحان کنید.'}
+        </p>
+        <button id="close-btn" type="button" style="width:100%;height:42px;border-radius:10px;border:none;background:#1453D6;color:#FFFFFF;font-size:13px;font-weight:600;cursor:pointer;">
+          بستن این پنجره
+        </button>
+        <a href="${escapedAccountHref}" style="display:inline-block;margin-top:12px;font-size:12px;color:#1453D6;text-decoration:none;">
+          باز کردن حساب کاربری در همین پنجره
+        </a>
+      </div>
     </div>
     <script>
       (function () {
@@ -162,10 +179,20 @@ export function renderGoogleOAuthCallbackHtml(params: {
           try {
             window.opener.postMessage(msg, targetOrigin);
           } catch (e) {}
-          window.close();
-        } else {
-          window.location.href = targetOrigin === '/' ? '/account' : targetOrigin + '/account';
         }
+        try {
+          window.close();
+        } catch (e) {}
+        var closeBtn = document.getElementById('close-btn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function () {
+            window.close();
+          });
+        }
+        setTimeout(function () {
+          var box = document.getElementById('fallback-actions');
+          if (box) box.style.display = 'block';
+        }, 350);
       })();
     </script>
   </body>
