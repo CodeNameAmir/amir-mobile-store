@@ -12,6 +12,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { formatDigits, formatToman } from '../utils/storeLogic';
 import { useDialogA11y } from '../utils/useDialogA11y';
+import { resolveFallbackProductImage } from '../data/catalog';
 import { SmartImage } from './SmartImage';
 
 export const CartDrawer: React.FC = () => {
@@ -105,7 +106,7 @@ export const CartDrawer: React.FC = () => {
             </div>
             <div className="h-1.5 w-full rounded-full bg-[#DCE1E8] dark:bg-[#242E3E] overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-300 ${
+                className={`h-full rounded-full transition-[width] duration-300 ${
                   remainingForFree === 0
                     ? 'bg-[#067647] dark:bg-[#32D583]'
                     : 'bg-[#1453D6] dark:bg-[#4D88FF]'
@@ -158,6 +159,7 @@ export const CartDrawer: React.FC = () => {
                     >
                       <SmartImage
                         src={item.image}
+                        fallbackSrc={resolveFallbackProductImage(item.nameFa, item.slug)}
                         alt={item.nameFa}
                         optimizeWidth={180}
                         sizes="80px"
@@ -210,7 +212,7 @@ export const CartDrawer: React.FC = () => {
                                 ? `حذف ${item.nameFa} از سبد خرید`
                                 : `کاهش تعداد ${item.nameFa}`
                             }
-                            className="btn-tap min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432]"
+                            className="btn-tap min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-md flex items-center justify-center text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432]"
                           >
                             {item.qty <= 1 ? (
                               <Trash2 className="w-3.5 h-3.5 text-[#B42318] dark:text-[#FDA29B]" strokeWidth={1.5} />
@@ -226,7 +228,7 @@ export const CartDrawer: React.FC = () => {
                             disabled={item.qty >= maxStock}
                             onClick={() => updateCartQty(item.key, 1)}
                             aria-label={`افزایش تعداد ${item.nameFa}`}
-                            className="btn-tap min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] disabled:opacity-40"
+                            className="btn-tap min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-md flex items-center justify-center text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] disabled:opacity-40"
                           >
                             <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                           </button>

@@ -214,13 +214,15 @@ class StoreErrorBoundary extends React.Component<
 }
 
 const ToastStack: React.FC = () => {
-  const { toasts, dismissToast, buildHref, handleLinkClick } = useStore();
+  const { toasts, dismissToast, buildHref, handleLinkClick, cartDrawerOpen, mobileMenuOpen } = useStore();
+
+  if (cartDrawerOpen || mobileMenuOpen) return null;
 
   return (
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed bottom-20 md:bottom-auto md:top-20 left-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"
+      className="fixed bottom-20 md:bottom-auto md:top-20 left-4 md:left-auto md:right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"
     >
       {toasts.slice(-2).map((toast) => (
         <div
@@ -450,7 +452,9 @@ const StoreShell: React.FC = () => {
                     href={`tel:${contactPhone.replace(/[^0-9+]/g, '')}`}
                     className="font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6]"
                   >
-                    {formatDigits(contactPhone, numeralMode)}
+                    <span dir="ltr" className="inline-block tabular-nums-fa">
+                      {formatDigits(contactPhone, numeralMode)}
+                    </span>
                   </a>
                 </p>
               )}

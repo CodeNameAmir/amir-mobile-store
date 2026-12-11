@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, Scale, Trash2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatDigits } from '../utils/storeLogic';
+import { resolveFallbackProductImage } from '../data/catalog';
 import { SmartImage } from './SmartImage';
 
 export const CompareTray: React.FC = () => {
@@ -33,6 +34,7 @@ export const CompareTray: React.FC = () => {
                 <div className="w-7 h-7 rounded-md overflow-hidden bg-white shrink-0">
                   <SmartImage
                     src={p.image}
+                    fallbackSrc={resolveFallbackProductImage(p.brand, p.category)}
                     alt={p.nameFa}
                     optimizeWidth={160}
                     sizes="28px"

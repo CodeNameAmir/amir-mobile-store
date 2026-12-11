@@ -474,7 +474,9 @@ export const MobileMenuDrawer: React.FC = () => {
             href={`tel:${supportPhone.replace(/[^0-9+]/g, '')}`}
             className="font-semibold text-[#1453D6] dark:text-[#93B4F5]"
           >
-            {formatDigits(supportPhone, numeralMode)}
+            <span dir="ltr" className="inline-block tabular-nums-fa">
+              {formatDigits(supportPhone, numeralMode)}
+            </span>
           </a>
         </div>
       </div>

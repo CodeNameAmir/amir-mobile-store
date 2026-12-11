@@ -9,11 +9,69 @@ function copyIndexTo404Plugin(): Plugin {
   return {
     name: 'copy-index-to-404',
     closeBundle() {
-      const distDir = path.resolve(import.meta.dirname, 'dist');
+      const rootDir = import.meta.dirname;
+      const distDir = path.resolve(rootDir, 'dist');
       const indexFile = path.join(distDir, 'index.html');
       const fallbackFile = path.join(distDir, '404.html');
-      if (fs.existsSync(indexFile)) {
-        fs.copyFileSync(indexFile, fallbackFile);
+      if (!fs.existsSync(indexFile)) return;
+      fs.copyFileSync(indexFile, fallbackFile);
+
+      // Materialize static HTML entry points for key crawlable routes so object-storage
+      // hosts (ArvanCloud S3 / GitHub Pages) serve HTTP 200 instead of 403/404 on direct visits.
+      const routePaths = new Set<string>([
+        'catalog',
+        'brands',
+        'compare',
+        'installments',
+        'blog',
+        'faq',
+        'about',
+        'contact',
+        'terms',
+        'privacy',
+      ]);
+
+      try {
+        const catalogSrc = fs.readFileSync(path.join(rootDir, 'src/data/catalog.ts'), 'utf8');
+        for (const m of catalogSrc.matchAll(/slug:\s*'([^']+)'/g)) {
+          if (m[1]) routePaths.add(`category/${m[1]}`);
+        }
+        const brandsBlockMatch = catalogSrc.match(/export const DEFAULT_BRANDS[\s\S]*?\];/);
+        if (brandsBlockMatch) {
+          for (const m of brandsBlockMatch[0].matchAll(/id:\s*'([^']+)'/g)) {
+            if (m[1]) routePaths.add(`brand/${m[1]}`);
+          }
+        }
+      } catch {
+        // Optional catalog seed
+      }
+
+      try {
+        const storeDataSrc = fs.readFileSync(path.join(rootDir, 'server/storeData.ts'), 'utf8');
+        const prodStart = storeDataSrc.indexOf('export const DEFAULT_DEV_PRODUCTS');
+        const prodEnd = storeDataSrc.indexOf('export const VALID_STOCK_MOVEMENT_TYPES');
+        if (prodStart >= 0 && prodEnd > prodStart) {
+          for (const m of storeDataSrc.slice(prodStart, prodEnd).matchAll(/slug:\s*'([^']+)'/g)) {
+            if (m[1]) routePaths.add(`product/${m[1]}`);
+          }
+        }
+        const blogStart = storeDataSrc.indexOf('export const DEFAULT_DEV_BLOG_POSTS');
+        if (blogStart >= 0) {
+          for (const m of storeDataSrc.slice(blogStart).matchAll(/slug:\s*'([^']+)'/g)) {
+            if (m[1]) routePaths.add(`blog/${m[1]}`);
+          }
+        }
+      } catch {
+        // Optional server seed
+      }
+
+      for (const rel of routePaths) {
+        const safeRel = rel.replace(/^\/+|\/+$/g, '');
+        if (!safeRel || safeRel.includes('..')) continue;
+        const targetDir = path.join(distDir, safeRel);
+        if (fs.existsSync(targetDir) && !fs.statSync(targetDir).isDirectory()) continue;
+        fs.mkdirSync(targetDir, { recursive: true });
+        fs.copyFileSync(indexFile, path.join(targetDir, 'index.html'));
       }
     },
   };
@@ -37,6 +95,7 @@ function generateSitemapPlugin(): Plugin {
       const staticRoutes: Array<{ path: string; changefreq: string; priority: string }> = [
         { path: '/', changefreq: 'daily', priority: '1.0' },
         { path: '/catalog', changefreq: 'daily', priority: '0.9' },
+        { path: '/brands', changefreq: 'weekly', priority: '0.8' },
         { path: '/compare', changefreq: 'weekly', priority: '0.8' },
         { path: '/installments', changefreq: 'weekly', priority: '0.8' },
         { path: '/blog', changefreq: 'daily', priority: '0.9' },
@@ -44,10 +103,32 @@ function generateSitemapPlugin(): Plugin {
         { path: '/about', changefreq: 'monthly', priority: '0.6' },
         { path: '/contact', changefreq: 'monthly', priority: '0.6' },
         { path: '/terms', changefreq: 'monthly', priority: '0.5' },
+        { path: '/privacy', changefreq: 'monthly', priority: '0.4' },
       ];
 
+      const categorySlugs = new Set<string>();
+      const brandSlugs = new Set<string>();
       const productSlugs = new Set<string>();
       const blogSlugs = new Set<string>();
+
+      try {
+        const catalogSrc = fs.readFileSync(path.join(rootDir, 'src/data/catalog.ts'), 'utf8');
+        const catStart = catalogSrc.indexOf('export const CATEGORY_ITEMS');
+        const catEnd = catalogSrc.indexOf('export const DEFAULT_BRANDS');
+        if (catStart >= 0 && catEnd > catStart) {
+          for (const m of catalogSrc.slice(catStart, catEnd).matchAll(/slug:\s*'([^']+)'/g)) {
+            if (m[1]) categorySlugs.add(m[1]);
+          }
+        }
+        const brandEnd = catalogSrc.indexOf('export function resolveBlogCoverImage');
+        if (catEnd >= 0 && brandEnd > catEnd) {
+          for (const m of catalogSrc.slice(catEnd, brandEnd).matchAll(/id:\s*'([^']+)'/g)) {
+            if (m[1]) brandSlugs.add(m[1]);
+          }
+        }
+      } catch {
+        // Optional catalog seed
+      }
 
       try {
         const storeDataSrc = fs.readFileSync(path.join(rootDir, 'server/storeData.ts'), 'utf8');
@@ -86,21 +167,30 @@ function generateSitemapPlugin(): Plugin {
         // Optional extra products seed
       }
 
+      const seenLocs = new Set<string>();
       const urls: string[] = [];
-      for (const route of staticRoutes) {
+      const pushUrl = (loc: string, changefreq: string, priority: string) => {
+        if (seenLocs.has(loc)) return;
+        seenLocs.add(loc);
         urls.push(
-          `  <url>\n    <loc>${xmlEscape(`${siteOrigin}${route.path}`)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${route.changefreq}</changefreq>\n    <priority>${route.priority}</priority>\n  </url>`
+          `  <url>\n    <loc>${xmlEscape(loc)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
         );
+      };
+
+      for (const route of staticRoutes) {
+        pushUrl(`${siteOrigin}${route.path}`, route.changefreq, route.priority);
+      }
+      for (const slug of categorySlugs) {
+        pushUrl(`${siteOrigin}/category/${encodeURIComponent(slug)}`, 'daily', '0.85');
+      }
+      for (const slug of brandSlugs) {
+        pushUrl(`${siteOrigin}/brand/${encodeURIComponent(slug)}`, 'weekly', '0.8');
       }
       for (const slug of productSlugs) {
-        urls.push(
-          `  <url>\n    <loc>${xmlEscape(`${siteOrigin}/product/${encodeURIComponent(slug)}`)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`
-        );
+        pushUrl(`${siteOrigin}/product/${encodeURIComponent(slug)}`, 'daily', '0.85');
       }
       for (const slug of blogSlugs) {
-        urls.push(
-          `  <url>\n    <loc>${xmlEscape(`${siteOrigin}/blog/${encodeURIComponent(slug)}`)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>`
-        );
+        pushUrl(`${siteOrigin}/blog/${encodeURIComponent(slug)}`, 'weekly', '0.7');
       }
 
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;

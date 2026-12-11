@@ -20,6 +20,7 @@ import {
 import { EmptyState } from '../components/StateFeedback';
 import { OrderConfirmationSkeleton } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
+import { resolveFallbackProductImage } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import type { OrderLookupResult, OrderRecord } from '../types/store';
 import {
@@ -498,6 +499,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                 <div className="w-16 h-16 rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden shrink-0">
                   <SmartImage
                     src={item.image}
+                    fallbackSrc={resolveFallbackProductImage(item.nameFa, item.slug)}
                     alt={item.nameFa}
                     optimizeWidth={160}
                     sizes="64px"

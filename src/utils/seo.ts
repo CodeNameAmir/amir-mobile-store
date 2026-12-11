@@ -77,6 +77,14 @@ export function resolveAbsoluteAssetUrl(pathOrUrl: string | undefined, origin = 
     return `${cleanOrigin}${DEFAULT_OG_IMAGE_PATH}`;
   }
   if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.hostname === 'dkstatics-public.digikala.com') {
+        return `${cleanOrigin}/api/image-proxy?url=${encodeURIComponent(trimmed)}`;
+      }
+    } catch {
+      // Fallback to raw trimmed URL
+    }
     return trimmed;
   }
   const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
@@ -234,7 +242,21 @@ export function buildRouteSeoMetadata(params: {
       ogType = 'product';
       const prod = products.find((p) => p.slug === route.slug || p.id === route.slug);
       if (prod) {
-        title = prod.seoTitle?.trim() || `${prod.nameFa} | ${siteName}`;
+        if (prod.seoTitle?.trim()) {
+          title = prod.seoTitle.trim();
+        } else {
+          const fullTitle = `${prod.nameFa} | ${siteName}`;
+          if (fullTitle.length <= 70) {
+            title = fullTitle;
+          } else {
+            const compactSuffix = 'موبایل امیر';
+            const rawCompact = `${prod.nameFa} | ${compactSuffix}`;
+            title =
+              rawCompact.length <= 72
+                ? rawCompact
+                : `${prod.nameFa.slice(0, 56).trim()}… | ${compactSuffix}`;
+          }
+        }
         description =
           prod.seoDescription?.trim() ||
           prod.descriptionFa?.trim() ||

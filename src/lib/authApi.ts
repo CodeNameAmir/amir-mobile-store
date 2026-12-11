@@ -234,6 +234,22 @@ export class CartSyncError extends Error {
   }
 }
 
+export function buildImageProxyUrl(externalUrl: string, baseUrl = API_BASE_URL): string | null {
+  const trimmed = String(externalUrl || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || parsed.hostname.toLowerCase() !== 'dkstatics-public.digikala.com') {
+      return null;
+    }
+    return buildApiUrl(`/api/image-proxy?url=${encodeURIComponent(parsed.toString())}`, baseUrl);
+  } catch {
+    return null;
+  }
+}
+
+const DEFAULT_REQUEST_TIMEOUT_MS = 12_000;
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const method = String(init?.method || 'GET').toUpperCase();
   const isBodyMethod = method !== 'GET' && method !== 'HEAD';
@@ -242,20 +258,42 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     baseHeaders['Content-Type'] = 'application/json';
     baseHeaders['X-Requested-With'] = 'XMLHttpRequest';
   }
-  const res = await fetch(buildApiUrl(path), {
-    ...init,
-    credentials: 'include',
-    headers: {
-      ...baseHeaders,
-      ...(init?.headers || {}),
-    },
-  });
 
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `خطای سرور (${res.status})`);
+  const controller = new AbortController();
+  const callerSignal = init?.signal;
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort();
+    } else {
+      callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+    }
   }
-  return data;
+  const timer =
+    typeof setTimeout === 'function'
+      ? setTimeout(() => controller.abort(), DEFAULT_REQUEST_TIMEOUT_MS)
+      : null;
+
+  try {
+    const res = await fetch(buildApiUrl(path), {
+      ...init,
+      signal: controller.signal,
+      credentials: 'include',
+      headers: {
+        ...baseHeaders,
+        ...(init?.headers || {}),
+      },
+    });
+
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+    if (!res.ok) {
+      throw new Error(data.error || `خطای سرور (${res.status})`);
+    }
+    return data;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+    if (callerSignal) callerSignal.removeEventListener('abort', onCallerAbort);
+  }
 }
 
 export const authApi = {

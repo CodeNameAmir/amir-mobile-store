@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Smartphone } from 'lucide-react';
+import { STORE_ASSETS } from '../data/assets';
+import { buildImageProxyUrl } from '../lib/authApi';
 import { buildResponsiveImageSrcSet, optimizeImageUrl } from '../utils/imageOptimize';
+
+type ImageLoadStage = 'optimized' | 'raw' | 'proxy' | 'fallback' | 'failed';
 
 interface SmartImageProps {
   src: string;
   alt: string;
+  fallbackSrc?: string;
   className?: string;
   containerClassName?: string;
   loading?: 'lazy' | 'eager';
@@ -14,11 +19,13 @@ interface SmartImageProps {
   sizes?: string;
   width?: number;
   height?: number;
+  'data-testid'?: string;
 }
 
 export const SmartImage: React.FC<SmartImageProps> = ({
   src,
   alt,
+  fallbackSrc,
   className = 'w-full h-full object-cover',
   containerClassName = '',
   loading = 'lazy',
@@ -28,31 +35,56 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   sizes,
   width,
   height,
+  'data-testid': testId,
 }) => {
-  const [failed, setFailed] = useState(false);
-  const [fallbackToRaw, setFallbackToRaw] = useState(false);
+  const rawSrc = useMemo(() => String(src || '').trim(), [src]);
 
   const optimizedSrc = useMemo(
-    () => optimizeImageUrl(src, { width: optimizeWidth, quality: optimizeQuality }),
-    [src, optimizeWidth, optimizeQuality]
+    () => optimizeImageUrl(rawSrc, { width: optimizeWidth, quality: optimizeQuality }),
+    [rawSrc, optimizeWidth, optimizeQuality]
   );
 
   const responsiveSrcSet = useMemo(
-    () => buildResponsiveImageSrcSet(src, optimizeWidth, optimizeQuality),
-    [src, optimizeWidth, optimizeQuality]
+    () => buildResponsiveImageSrcSet(rawSrc, optimizeWidth, optimizeQuality),
+    [rawSrc, optimizeWidth, optimizeQuality]
   );
 
+  const proxySrc = useMemo(() => buildImageProxyUrl(rawSrc), [rawSrc]);
+
+  const resolvedFallback = useMemo(() => {
+    const candidate = String(fallbackSrc || '').trim() || STORE_ASSETS.heroIphone;
+    return candidate === rawSrc ? '' : candidate;
+  }, [fallbackSrc, rawSrc]);
+
+  const initialStage: ImageLoadStage = rawSrc
+    ? 'optimized'
+    : resolvedFallback
+      ? 'fallback'
+      : 'failed';
+
+  const [stage, setStage] = useState<ImageLoadStage>(initialStage);
+
   useEffect(() => {
-    setFailed(false);
-    setFallbackToRaw(false);
-  }, [optimizedSrc, src]);
+    setStage(rawSrc ? 'optimized' : resolvedFallback ? 'fallback' : 'failed');
+  }, [optimizedSrc, rawSrc, resolvedFallback]);
 
-  const activeSrc = fallbackToRaw ? String(src || '').trim() : optimizedSrc;
-  const activeSrcSet = fallbackToRaw ? undefined : responsiveSrcSet;
+  const activeSrc =
+    stage === 'optimized'
+      ? optimizedSrc
+      : stage === 'raw'
+        ? rawSrc
+        : stage === 'proxy'
+          ? proxySrc || rawSrc
+          : stage === 'fallback'
+            ? resolvedFallback
+            : '';
 
-  if (failed || !activeSrc) {
+  const activeSrcSet = stage === 'optimized' ? responsiveSrcSet : undefined;
+
+  if (stage === 'failed' || !activeSrc) {
     return (
       <div
+        data-testid={testId}
         className={`flex flex-col items-center justify-center bg-[#F3F5F8] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] ${containerClassName || className}`}
         aria-label={alt}
       >
@@ -73,20 +105,49 @@ export const SmartImage: React.FC<SmartImageProps> = ({
         alt={alt}
         width={width}
         height={height}
+        data-testid={testId}
         loading={loading}
         decoding={fetchPriority === 'high' ? 'sync' : 'async'}
         fetchPriority={fetchPriority}
         referrerPolicy="no-referrer"
         onError={() => {
-          const raw = String(src || '').trim();
-          if (!fallbackToRaw && raw && raw !== optimizedSrc) {
-            setFallbackToRaw(true);
+          if (stage === 'optimized') {
+            if (rawSrc && rawSrc !== optimizedSrc) {
+              setStage('raw');
+              return;
+            }
+            if (proxySrc) {
+              setStage('proxy');
+              return;
+            }
+            if (resolvedFallback) {
+              setStage('fallback');
+              return;
+            }
+            setStage('failed');
             return;
           }
-          setFailed(true);
+          if (stage === 'raw') {
+            if (proxySrc) {
+              setStage('proxy');
+              return;
+            }
+            if (resolvedFallback) {
+              setStage('fallback');
+              return;
+            }
+            setStage('failed');
+            return;
+          }
+          if (stage === 'proxy' && resolvedFallback) {
+            setStage('fallback');
+            return;
+          }
+          setStage('failed');
         }}
         className={className}
       />
     </div>
   );
 };
+

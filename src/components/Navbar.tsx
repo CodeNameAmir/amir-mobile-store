@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { hydrateProduct } from '../data/catalog';
+import { hydrateProduct, resolveFallbackProductImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { CategoryId, Product } from '../types/store';
 import { getBrandSlug } from '../utils/seo';
@@ -227,7 +227,6 @@ export const Navbar: React.FC = () => {
         });
     }
     return [
-      { key: 'home', label: 'صفحه اصلی', href: '/' },
       {
         key: 'shop',
         label: 'فروشگاه',
@@ -245,8 +244,6 @@ export const Navbar: React.FC = () => {
       { key: 'installments', label: 'خرید اقساطی', href: '/installments', icon: 'installments' },
       { key: 'compare', label: 'مقایسه', href: '/compare', icon: 'compare' },
       { key: 'blog', label: 'مجله تخصصی', href: '/blog' },
-      { key: 'tracking', label: 'پیگیری سفارش', href: '/tracking' },
-      { key: 'faq', label: 'پرسش‌های متداول', href: '/faq' },
     ];
   }, [storeSettings.menus?.headerLinks]);
 
@@ -376,7 +373,10 @@ export const Navbar: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/contact')}
               className="py-1 inline-flex items-center hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors tabular-nums-fa"
             >
-              پشتیبانی: {formatDigits(supportPhoneDisplay, numeralMode)}
+              پشتیبانی:{' '}
+              <span dir="ltr" className="inline-block tabular-nums-fa">
+                {formatDigits(supportPhoneDisplay, numeralMode)}
+              </span>
             </a>
             <button
               type="button"
@@ -415,7 +415,7 @@ export const Navbar: React.FC = () => {
             <a
               href={buildHref('/')}
               onClick={(e) => handleLinkClick(e, '/', () => setMobileSearchFocused(false))}
-              className="flex items-center gap-2 sm:gap-2.5 min-w-0"
+              className="flex items-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-0 min-w-0"
             >
               <img
                 src={storeLogoUrl}
@@ -427,7 +427,7 @@ export const Navbar: React.FC = () => {
                 className="w-7 h-7 md:w-11 md:h-11 object-contain shrink-0"
               />
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-[13px] md:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] whitespace-nowrap truncate">
+                <span className="text-[12.5px] sm:text-[13px] md:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] whitespace-nowrap">
                   {storeName}
                 </span>
                 <span className="text-[11px] font-normal text-[#576071] dark:text-[#8E99AA] hidden sm:block truncate max-w-[210px]">
@@ -459,7 +459,7 @@ export const Navbar: React.FC = () => {
                     setSearchFocused(false);
                   }
                 }}
-                placeholder="جستجوی مدل، برند یا دسته‌بندی"
+                placeholder="جستجوی مدل یا برند"
                 aria-label="جستجوی محصولات"
                 data-testid="navbar-search-input"
                 className="w-full h-11 pr-11 pl-10 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] border border-transparent dark:border-[#242E3E] focus:border-[#1453D6] dark:focus:border-[#4D88FF] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none transition-colors"
@@ -638,7 +638,7 @@ export const Navbar: React.FC = () => {
                           className="w-full p-3 flex items-center gap-3 hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] text-right transition-colors"
                         >
                           <div className="w-11 h-11 rounded-lg bg-[#F3F5F8] dark:bg-[#F3F5F8] overflow-hidden shrink-0">
-                            <SmartImage src={item.image} alt={item.nameFa} optimizeWidth={160} sizes="44px" width={44} height={44} className="w-full h-full object-cover" />
+                            <SmartImage src={item.image} fallbackSrc={resolveFallbackProductImage(item.brand, item.category)} alt={item.nameFa} optimizeWidth={160} sizes="44px" width={44} height={44} className="w-full h-full object-cover" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">{item.nameFa}</p>
@@ -732,7 +732,7 @@ export const Navbar: React.FC = () => {
               data-testid="navbar-theme-toggle"
               aria-label={resolvedTheme === 'dark' ? 'تغییر به تم روشن' : 'تغییر به تم تاریک'}
               title={resolvedTheme === 'dark' ? 'تم روشن' : 'تم تاریک'}
-              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
+              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-[40px] md:min-h-[40px] rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
             >
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-4 h-4 text-[#F59E0B]" strokeWidth={1.75} />
@@ -749,7 +749,7 @@ export const Navbar: React.FC = () => {
                   aria-label="اعلان‌ها و پیام‌ها"
                   aria-expanded={notifPopoverOpen}
                   onClick={() => setNotifPopoverOpen((prev) => !prev)}
-                  className="relative inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
+                  className="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-[40px] md:min-h-[40px] rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
                 >
                   <Bell className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                   {unreadNotificationCount > 0 && (
@@ -887,7 +887,7 @@ export const Navbar: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchFocused(false))}
               data-testid="navbar-account-link"
               aria-label={user ? user.fullName : 'حساب کاربری'}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-1.5 sm:px-2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center sm:justify-start gap-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[40px] px-1.5 sm:px-2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {user?.avatarUrl ? (
                 <img
@@ -933,7 +933,7 @@ export const Navbar: React.FC = () => {
               }}
               data-testid="nav-cart-btn"
               aria-label={`سبد خرید (${formatDigits(cartSummary.itemCount, numeralMode)} کالا)`}
-              className={`btn-tap relative inline-flex items-center gap-1.5 px-[18px] py-[10px] rounded-[8px] bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-[13px] font-semibold leading-none transition-colors whitespace-nowrap shrink-0 ${
+              className={`btn-tap relative inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 sm:px-[18px] py-2 sm:py-[10px] rounded-[8px] bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-[13px] font-semibold leading-none transition-colors whitespace-nowrap shrink-0 ${
                 cartPulsing ? 'cart-bump ring-2 ring-[#1453D6]/30' : ''
               }`}
             >
@@ -1071,7 +1071,7 @@ export const Navbar: React.FC = () => {
                 placeholder={`جستجو در ${storeName}...`}
                 aria-label="جستجوی محصولات در موبایل"
                 data-testid="mobile-navbar-search-input"
-                className="w-full h-10 pr-10 pl-10 rounded-full bg-[#F1F3F6] dark:bg-[#10151E] text-[13px] text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] border border-[#E4E8EE] dark:border-[#242E3E] focus:border-[#1453D6] dark:focus:border-[#4D88FF] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none transition-colors"
+                className="w-full h-11 pr-10 pl-10 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] text-[13px] text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] border border-[#E4E8EE] dark:border-[#242E3E] focus:border-[#1453D6] dark:focus:border-[#4D88FF] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none transition-colors"
               />
             <button
               type="submit"
@@ -1242,6 +1242,7 @@ export const Navbar: React.FC = () => {
                               <div className="w-10 h-10 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
                                 <SmartImage
                                   src={item.image}
+                                  fallbackSrc={resolveFallbackProductImage(item.brand, item.category)}
                                   alt={item.nameFa}
                                   optimizeWidth={160}
                                   sizes="40px"
@@ -1302,7 +1303,7 @@ export const Navbar: React.FC = () => {
                 navigateToCatalog({ category: 'phones' });
               }
             }}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] inline-flex items-center px-3 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               (route.page === 'catalog' || route.page === 'category') && filters.category === 'phones'
                 ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
                 : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1313,7 +1314,7 @@ export const Navbar: React.FC = () => {
           <a
             href={buildHref('/brands')}
             onClick={(e) => handleLinkClick(e, '/brands')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] inline-flex items-center px-3 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'brands' || route.page === 'brand'
                 ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
                 : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1329,14 +1330,14 @@ export const Navbar: React.FC = () => {
                 navigateToCatalog({ category: 'offers', discountedOnly: true });
               }
             }}
-            className="px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FEF2F2] dark:bg-[#2F1517] text-[#B42318] dark:text-[#FDA29B] transition-colors"
+            className="min-h-[44px] inline-flex items-center px-3 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FEF2F2] dark:bg-[#2F1517] text-[#B42318] dark:text-[#FDA29B] transition-colors"
           >
             شگفت‌انگیزها
           </a>
           <a
             href={buildHref('/installments')}
             onClick={(e) => handleLinkClick(e, '/installments')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] inline-flex items-center px-3 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'installments'
                 ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
                 : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1347,7 +1348,7 @@ export const Navbar: React.FC = () => {
           <a
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
+            className={`min-h-[44px] px-3 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors ${
               route.page === 'compare'
                 ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
                 : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1363,7 +1364,7 @@ export const Navbar: React.FC = () => {
           <a
             href={buildHref('/tracking')}
             onClick={(e) => handleLinkClick(e, '/tracking')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] inline-flex items-center px-3 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               route.page === 'tracking'
                 ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
                 : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'

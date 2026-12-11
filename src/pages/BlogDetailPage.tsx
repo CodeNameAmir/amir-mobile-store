@@ -12,6 +12,7 @@ import { Breadcrumb } from '../components/Breadcrumb';
 import { SmartImage } from '../components/SmartImage';
 import { EmptyState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
+import { STORE_ASSETS } from '../data/assets';
 import { resolveBlogCoverImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { BlogPostItem } from '../types/store';
@@ -222,7 +223,14 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
         <div className="aspect-[16/9] rounded-xl overflow-hidden bg-[#F3F5F8] dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E]">
           <SmartImage
             src={resolveBlogCoverImage(post.coverImage)}
+            fallbackSrc={STORE_ASSETS.aboutLab}
             alt={post.title}
+            loading="eager"
+            fetchPriority="high"
+            optimizeWidth={960}
+            sizes="(max-width: 768px) 94vw, 896px"
+            width={960}
+            height={540}
             className="w-full h-full object-cover"
           />
         </div>
@@ -293,7 +301,12 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({ slug }) => {
                 >
                   <SmartImage
                     src={resolveBlogCoverImage(rel.coverImage)}
+                    fallbackSrc={STORE_ASSETS.aboutLab}
                     alt={rel.title}
+                    optimizeWidth={480}
+                    sizes="(max-width: 768px) 92vw, 280px"
+                    width={480}
+                    height={270}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </a>

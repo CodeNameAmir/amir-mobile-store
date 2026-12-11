@@ -23,7 +23,6 @@ import {
   sanitizeLinkUrl,
   toEnglishDigits,
 } from '../utils/storeLogic';
-import { TempBuildCommitSection } from './TempBuildCommitSection';
 
 export const Footer: React.FC = () => {
   const {
@@ -219,7 +218,11 @@ export const Footer: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
             <PhoneCall className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC] shrink-0" strokeWidth={1.5} />
             <span>
-              شماره تماس: {formatDigits(supportPhone, numeralMode)} ({formatDigits(workingHoursText, numeralMode)})
+              شماره تماس:{' '}
+              <span dir="ltr" className="inline-block tabular-nums-fa">
+                {formatDigits(supportPhone, numeralMode)}
+              </span>{' '}
+              ({formatDigits(workingHoursText, numeralMode)})
             </span>
           </div>
 
@@ -302,7 +305,7 @@ export const Footer: React.FC = () => {
                       isOffer
                         ? 'hover:text-[#A84500] dark:hover:text-[#FBBF24]'
                         : 'hover:text-[#1453D6] dark:hover:text-[#93B4F5]'
-                    } transition-colors inline-flex items-center py-1.5 min-h-[36px]`}
+                    } transition-colors inline-flex items-center py-1.5 min-h-[44px] sm:min-h-[36px]`}
                   >
                     {link.label}
                   </a>
@@ -333,7 +336,7 @@ export const Footer: React.FC = () => {
                         ? 'footer-faq-link'
                         : undefined
                     }
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors inline-flex items-center py-1.5 min-h-[36px]"
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors inline-flex items-center py-1.5 min-h-[44px] sm:min-h-[36px]"
                   >
                     {link.label}
                   </a>
@@ -428,9 +431,6 @@ export const Footer: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Temporary GitHub Commit Section (removable in the future) */}
-      <TempBuildCommitSection />
 
       {/* Bottom Legal Bar + Theme / Numeral Quick Preferences */}
       <div className="border-t border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]">

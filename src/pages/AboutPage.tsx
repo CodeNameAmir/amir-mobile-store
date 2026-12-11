@@ -82,7 +82,14 @@ export const AboutPage: React.FC = () => {
         <div className="lg:col-span-6 h-72 lg:h-auto lg:min-h-[400px] bg-[#F3F5F8] dark:bg-[#1C2432] border-t lg:border-t-0 lg:border-r border-[#E4E8EE] dark:border-[#242E3E]">
           <SmartImage
             src={STORE_ASSETS.aboutLab}
+            fallbackSrc={STORE_ASSETS.aboutLab}
             alt="آزمایشگاه کنترل کیفیت فروشگاه موبایل امیر"
+            loading="eager"
+            fetchPriority="high"
+            optimizeWidth={800}
+            sizes="(max-width: 1024px) 92vw, 680px"
+            width={800}
+            height={520}
             className="w-full h-full object-cover"
           />
         </div>

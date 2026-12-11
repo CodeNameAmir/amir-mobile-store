@@ -26,7 +26,10 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
-            <li key={`${item.label}-${idx}`} className="flex items-center gap-1.5 min-w-0">
+            <li
+              key={`${item.label}-${idx}`}
+              className={`flex items-center gap-1.5 ${isLast ? 'min-w-0' : 'shrink-0'}`}
+            >
               {idx > 0 && (
                 <ChevronLeft
                   className="w-3.5 h-3.5 text-[#8A94A6] dark:text-[#6E788A] shrink-0"
@@ -39,8 +42,8 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                   aria-current={isLast ? 'page' : undefined}
                   className={
                     isLast
-                      ? 'font-medium text-[#11161E] dark:text-[#F0F4F8] truncate max-w-[260px] sm:max-w-[380px]'
-                      : 'text-[#576071] dark:text-[#8E99AA]'
+                      ? 'font-medium text-[#11161E] dark:text-[#F0F4F8] truncate max-w-[200px] sm:max-w-[380px]'
+                      : 'text-[#576071] dark:text-[#8E99AA] shrink-0'
                   }
                 >
                   {item.label}

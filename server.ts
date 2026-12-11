@@ -2840,6 +2840,58 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     next();
   });
 
+  app.get('/api/image-proxy', async (req, res) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl || rawUrl.length > 2048) {
+      res.status(400).json({ error: 'نشانی تصویر نامعتبر است.' });
+      return;
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      res.status(400).json({ error: 'نشانی تصویر نامعتبر است.' });
+      return;
+    }
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.hostname.toLowerCase() !== 'dkstatics-public.digikala.com'
+    ) {
+      res.status(403).json({ error: 'دامنه تصویر مجاز نیست.' });
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const upstream = await fetch(parsed.toString(), {
+        signal: controller.signal,
+        headers: {
+          Accept: 'image/webp,image/avif,image/png,image/jpeg,image/*;q=0.8',
+          'User-Agent': 'Mozilla/5.0 (compatible; AmirMobileStore/1.0)',
+        },
+      });
+      const contentType = String(upstream.headers.get('content-type') || '').toLowerCase();
+      if (!upstream.ok || !contentType.startsWith('image/')) {
+        res.status(404).json({ error: 'تصویر از سرور مبدا در دسترس نیست.' });
+        return;
+      }
+      const arrayBuf = await upstream.arrayBuffer();
+      if (arrayBuf.byteLength === 0 || arrayBuf.byteLength > 5 * 1024 * 1024) {
+        res.status(502).json({ error: 'اندازه تصویر خارج از محدوده مجاز است.' });
+        return;
+      }
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.send(Buffer.from(arrayBuf));
+    } catch {
+      res.status(504).json({ error: 'خطا در دریافت تصویر از سرور مبدا.' });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
   app.get('/api/categories', async (_req, res, next) => {
     try {
       res.setHeader('Cache-Control', publicMetaCacheHeader);

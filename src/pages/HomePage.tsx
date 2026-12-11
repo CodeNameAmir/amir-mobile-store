@@ -122,8 +122,12 @@ const HomeBannerStrip: React.FC<HomeBannerStripProps> = ({
                 <div className="w-24 h-20 sm:w-32 sm:h-24 rounded-xl overflow-hidden bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
                   <SmartImage
                     src={safeImg}
+                    fallbackSrc={STORE_ASSETS.promoShowcase}
                     alt={banner.title}
                     optimizeWidth={320}
+                    sizes="128px"
+                    width={128}
+                    height={96}
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -328,13 +332,13 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-10 md:space-y-14 pb-4">
+    <div className="space-y-4 sm:space-y-8 md:space-y-10 pb-4">
       {holidayBannerMessage && (
         <div
           data-testid="home-holiday-notice"
-          className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-3"
+          className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-2.5"
         >
-          <div className="rounded-xl bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] px-4 py-2.5 text-xs font-medium text-[#A84500] dark:text-[#FBBF24] flex items-center gap-2">
+          <div className="rounded-xl bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] px-4 py-2 text-xs font-medium text-[#A84500] dark:text-[#FBBF24] flex items-center gap-2">
             <CalendarX2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>{holidayBannerMessage}</span>
           </div>
@@ -342,7 +346,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {topBarBanners.length > 0 && (
-        <div className="pt-2.5 sm:pt-4">
+        <div className="pt-2 sm:pt-3">
           <HomeBannerStrip
             banners={topBarBanners}
             placement="top_bar"
@@ -352,12 +356,18 @@ export const HomePage: React.FC = () => {
         </div>
       )}
 
+      <div className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8 pt-2 sm:pt-3">
+        <h1 className="text-[13px] sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+          فروشگاه موبایل امیر — خرید گوشی موبایل، تبلت و لوازم جانبی اصل
+        </h1>
+      </div>
+
       {/* Promotional Hero (Reduced Width + Transactional Buy CTA beside Headline) */}
       {hp?.showHeroSlider !== false && currentSlide && (
         <section
           aria-roledescription="carousel"
           aria-label="پیشنهادهای ویژه فروشگاه"
-          className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8 pt-2.5 sm:pt-4"
+          className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8"
           onMouseEnter={() => setSliderPaused(true)}
           onMouseLeave={() => setSliderPaused(false)}
           onFocusCapture={() => setSliderPaused(true)}
@@ -396,15 +406,15 @@ export const HomePage: React.FC = () => {
 
                   {/* Headline + One Clear Buy Button beside each other */}
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
-                    <h1 className="text-[15px] sm:text-xl lg:text-[24px] font-semibold leading-[1.45] line-clamp-2 min-w-0">
+                    <h2 className="text-[15px] sm:text-xl lg:text-[22px] font-semibold leading-[1.45] line-clamp-2 min-w-0">
                       {currentSlide.title}
-                    </h1>
+                    </h2>
 
                     <a
                       href={buildHref(currentSlide.ctaHref)}
                       onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
                       data-testid="promo-slider-cta"
-                      className="self-start sm:self-center inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                      className="self-start sm:self-center inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
                     >
                       <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                       <span>{currentSlide.ctaLabel}</span>
@@ -441,6 +451,7 @@ export const HomePage: React.FC = () => {
                         >
                           <SmartImage
                             src={slide.image}
+                            fallbackSrc={STORE_ASSETS.heroIphone}
                             alt={slide.title}
                             loading={idx === 0 ? 'eager' : 'lazy'}
                             fetchPriority={idx === 0 ? 'high' : 'auto'}
@@ -450,7 +461,7 @@ export const HomePage: React.FC = () => {
                             height={240}
                             containerClassName={
                               slide.image.includes('dkstatics-public.digikala.com')
-                                ? 'w-full h-full bg-white'
+                                ? 'w-full h-full bg-[#EAEFF5]'
                                 : 'w-full h-full bg-[#1B212C]'
                             }
                             className={
@@ -648,7 +659,7 @@ export const HomePage: React.FC = () => {
                 <Tag className="w-4 h-4 md:w-5 md:h-5" strokeWidth={1.6} />
               </div>
               <div className="min-w-0">
-                <h2 className="text-[15px] sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">
+                <h2 className="text-[15px] sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
                   {hp?.featuredDealsTitle || 'پیشنهاد شگفت‌انگیز'}
                 </h2>
                 <p className="hidden md:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-0.5">
@@ -784,8 +795,10 @@ export const HomePage: React.FC = () => {
                 <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-[#F3F5F8] dark:bg-[#10151E] overflow-hidden border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
                   <SmartImage
                     src={cat.image}
+                    fallbackSrc={STORE_ASSETS.heroIphone}
                     alt={cat.label}
                     optimizeWidth={160}
+                    sizes="56px"
                     width={56}
                     height={56}
                     className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
@@ -930,14 +943,14 @@ export const HomePage: React.FC = () => {
               type="button"
               aria-pressed={popularBrand === 'ALL'}
               onClick={() => setPopularBrand('ALL')}
-              className={`relative px-3.5 py-2 rounded-full md:rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
+              className={`relative px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[38px] ${
                 popularBrand === 'ALL'
                   ? 'text-white dark:text-[#11161E]'
                   : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
               }`}
             >
               {popularBrand === 'ALL' && (
-                <span className="absolute inset-0 rounded-full md:rounded-lg bg-[#11161E] dark:bg-[#F0F4F8]" />
+                <span className="absolute inset-0 rounded-lg bg-[#11161E] dark:bg-[#F0F4F8]" />
               )}
               <span className="relative z-10">همه برندها</span>
             </button>
@@ -950,14 +963,14 @@ export const HomePage: React.FC = () => {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setPopularBrand(bName)}
-                  className={`relative px-3.5 py-2 rounded-full md:rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
+                  className={`relative px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[38px] ${
                     active
                       ? 'text-white dark:text-[#11161E]'
                       : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
                   }`}
                 >
                   {active && (
-                    <span className="absolute inset-0 rounded-full md:rounded-lg bg-[#11161E] dark:bg-[#F0F4F8]" />
+                    <span className="absolute inset-0 rounded-lg bg-[#11161E] dark:bg-[#F0F4F8]" />
                   )}
                   <span className="relative z-10">
                     {bObj?.labelFa ? `${bObj.labelFa} (${bName})` : bName}
@@ -1027,9 +1040,12 @@ export const HomePage: React.FC = () => {
           <div className="lg:col-span-6 h-44 sm:h-64 lg:h-auto lg:min-h-[280px] bg-[#F3F5F8] dark:bg-[#10151E] border-t lg:border-t-0 lg:border-r border-[#E4E8EE] dark:border-[#242E3E]">
             <SmartImage
               src={STORE_ASSETS.ankerCharger}
+              fallbackSrc={STORE_ASSETS.ankerCharger}
               alt="شارژر و پاوربانک انکر سری GaN"
               optimizeWidth={640}
               sizes="(max-width: 1024px) 92vw, 640px"
+              width={640}
+              height={360}
               className="w-full h-full object-cover"
             />
           </div>
@@ -1168,9 +1184,12 @@ export const HomePage: React.FC = () => {
               >
                 <SmartImage
                   src={art.image}
+                  fallbackSrc={STORE_ASSETS.aboutLab}
                   alt={art.title}
                   optimizeWidth={640}
                   sizes="(max-width: 768px) 264px, 440px"
+                  width={440}
+                  height={248}
                   className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />
               </a>

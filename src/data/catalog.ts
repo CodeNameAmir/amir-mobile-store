@@ -207,15 +207,34 @@ const SEED_FALLBACK_IMAGE_BY_ID: Record<string, string> = {
 
 export function resolveFallbackProductImage(brand?: string, category?: string): string {
   const b = String(brand || '').toLowerCase();
-  if (category === 'chargers' || category === 'gaming' || b === 'anker') {
+  const c = String(category || '').toLowerCase();
+  if (
+    c === 'chargers' ||
+    c === 'gaming' ||
+    b.includes('anker') ||
+    b.includes('powerbank') ||
+    b.includes('charger') ||
+    b.includes('انکر') ||
+    b.includes('شارژر') ||
+    b.includes('پاوربانک')
+  ) {
     return STORE_ASSETS.ankerCharger;
   }
-  if (category === 'audio' || category === 'smartwatches') {
+  if (
+    c === 'audio' ||
+    c === 'smartwatches' ||
+    b.includes('watch') ||
+    b.includes('airpods') ||
+    b.includes('buds') ||
+    b.includes('ساعت') ||
+    b.includes('هدفون') ||
+    b.includes('ایرپاد')
+  ) {
     return STORE_ASSETS.audioWearables;
   }
-  if (b === 'samsung') return STORE_ASSETS.samsungUltra;
-  if (b === 'xiaomi') return STORE_ASSETS.xiaomiLeica;
-  if (b === 'huawei') return STORE_ASSETS.huaweiPura;
+  if (b.includes('samsung') || b.includes('galaxy') || b.includes('سامسونگ')) return STORE_ASSETS.samsungUltra;
+  if (b.includes('xiaomi') || b.includes('redmi') || b.includes('poco') || b.includes('شیائومی')) return STORE_ASSETS.xiaomiLeica;
+  if (b.includes('huawei') || b.includes('هواوی')) return STORE_ASSETS.huaweiPura;
   return STORE_ASSETS.heroIphone;
 }
 

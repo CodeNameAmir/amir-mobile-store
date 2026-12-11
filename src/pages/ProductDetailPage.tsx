@@ -38,7 +38,7 @@ import {
 import { SmartImage } from '../components/SmartImage';
 import { ErrorState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
-import { hydrateProduct } from '../data/catalog';
+import { hydrateProduct, resolveFallbackProductImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import { consumePrefetchedProduct } from '../lib/routePrefetch';
 import type { CategoryId, Product, ProductQuestion, ProductReview } from '../types/store';
@@ -145,7 +145,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
   }, [slug, upsertProduct, cart.length, cart.reduce((s, i) => s + i.qty, 0)]);
 
   const isCurrentSlugLookup = liveLookup.slug === slug;
-  const liveStockChecking = !isCurrentSlugLookup || liveLookup.loading;
   const liveProduct = isCurrentSlugLookup ? liveLookup.product : null;
   const baseProduct = liveProduct || (!productsLoading ? productFromList : null);
   const product = useMemo(() => {
@@ -165,6 +164,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     }
     return baseProduct;
   }, [baseProduct, productFromList]);
+  const liveStockChecking = !product && (!isCurrentSlugLookup || liveLookup.loading);
   const productId = product?.id ?? null;
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -266,8 +266,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     const activeCat = categories.find(
       (c) => c.slug === product.category || c.id === product.category
     );
-    const liveReviewCount =
-      reviews.length > 0 ? Math.max(reviews.length, product.reviewCount) : product.reviewCount;
+    const effectiveReviewCount =
+      reviewsLoading && product.reviewCount > 0 ? product.reviewCount : reviews.length;
     const seoMeta = buildRouteSeoMetadata({
       route: { page: 'product', slug: product.slug },
       categories,
@@ -282,7 +282,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       'product-jsonld',
       buildProductJsonLd(product, {
         siteOrigin: SITE_ORIGIN,
-        reviewCount: liveReviewCount,
+        reviewCount: effectiveReviewCount,
         ratingValue: product.rating,
         reviews,
       })
@@ -306,7 +306,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       removeJsonLdScript('product-jsonld');
       removeJsonLdScript('product-breadcrumb-jsonld');
     };
-  }, [brands, categories, product, reviews, storeSettings.seoSettings]);
+  }, [brands, categories, product, reviews, reviewsLoading, storeSettings.seoSettings]);
 
   const galleryImages = useMemo(() => {
     if (!product) return [];
@@ -612,6 +612,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
             >
               <SmartImage
                 src={currentGalleryImg}
+                fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
                 alt={
                   activeImageIndex === 0 && product.imageAlt?.trim()
                     ? product.imageAlt.trim()
@@ -633,13 +634,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 {formatDigits(product.discountPercent, numeralMode)}٪ تخفیف ویژه
               </span>
             )}
-            <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5">
+            <div className="absolute top-3 left-3 z-10 flex flex-row items-center gap-1.5">
               <button
                 type="button"
                 data-testid="pdp-gallery-wishlist-btn"
                 onClick={() => toggleWishlist(product.id)}
                 aria-label="افزودن به علاقه‌مندی‌ها"
-                className={`btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
+                className={`btn-tap w-11 h-11 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
                   isWishlisted
                     ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]'
                     : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#B42318]'
@@ -660,7 +661,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 onClick={() => toggleCompare(product.id)}
                 aria-label="افزودن به مقایسه"
                 title="مقایسه محصول"
-                className={`btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
+                className={`btn-tap w-11 h-11 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
                   isCompared
                     ? 'bg-[#EEF3FC] border-[#C5CEDB] text-[#1453D6]'
                     : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6]'
@@ -674,7 +675,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 onClick={handleShareProduct}
                 aria-label="اشتراک‌گذاری محصول"
                 title="اشتراک‌گذاری محصول"
-                className="btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
+                className="btn-tap w-11 h-11 sm:w-9 sm:h-9 rounded-lg bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
               >
                 <Share2 className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -686,7 +687,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               onClick={() => setLightboxOpen(true)}
               aria-label="بزرگ‌نمایی گالری تصاویر"
               title="بزرگ‌نمایی تصویر"
-              className="btn-tap absolute bottom-3 right-3 z-10 w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
+              className="btn-tap absolute bottom-3 right-3 z-10 w-11 h-11 sm:w-9 sm:h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6] flex items-center justify-center"
             >
               <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -700,7 +701,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     setActiveImageIndex((i) => (i - 1 + galleryImages.length) % galleryImages.length)
                   }
                   aria-label="تصویر قبلی"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
                 >
                   <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                 </button>
@@ -709,7 +710,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                   data-testid="pdp-gallery-next"
                   onClick={() => setActiveImageIndex((i) => (i + 1) % galleryImages.length)}
                   aria-label="تصویر بعدی"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-9 sm:h-9 rounded-lg bg-white/95 hover:bg-white border border-[#E4E8EE] text-[#11161E] flex items-center justify-center"
                 >
                   <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                 </button>
@@ -740,6 +741,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 >
                   <SmartImage
                     src={imgSrc}
+                    fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
                     alt={`${product.nameFa} ${idx + 1}`}
                     optimizeWidth={160}
                     sizes="64px"
@@ -779,8 +781,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
                 <Star className="w-4 h-4 text-[#A84500] dark:text-[#FBBF24] fill-[#A84500] dark:fill-[#FBBF24]" strokeWidth={1.5} />
                 <span className="sr-only">امتیاز محصول: </span>
-                {formatDigits(product.rating, numeralMode)} از {formatDigits(5, numeralMode)} (
-                {formatDigits(reviewsLoading && product.reviewCount > 0 ? product.reviewCount : reviews.length, numeralMode)} دیدگاه)
+                {(reviewsLoading && product.reviewCount > 0 ? product.reviewCount : reviews.length) > 0 ? (
+                  <>
+                    {formatDigits(product.rating, numeralMode)} از {formatDigits(5, numeralMode)} (
+                    {formatDigits(reviewsLoading && product.reviewCount > 0 ? product.reviewCount : reviews.length, numeralMode)} دیدگاه)
+                  </>
+                ) : (
+                  <span>بدون دیدگاه ثبت‌شده</span>
+                )}
               </span>
             </div>
 
@@ -1134,7 +1142,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                         type="button"
                         data-testid="pdp-cart-remove"
                         onClick={() => removeCartItem(matchingCartItem.key)}
-                        className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B] hover:underline inline-flex items-center gap-1"
+                        className="min-h-[44px] sm:min-h-0 px-2 -my-2 sm:my-0 text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B] hover:underline inline-flex items-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         <span>حذف از سبد</span>
@@ -1447,6 +1455,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
 
       {/* Detailed Tabs */}
       <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
+        <h2 className="sr-only">مشخصات فنی، بررسی تخصصی و دیدگاه‌های {product.nameFa}</h2>
         <div
           role="tablist"
           aria-label="بخش‌های اطلاعات محصول"
@@ -2053,10 +2062,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
               >
                 <SmartImage
                   src={currentGalleryImg}
+                  fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
                   alt={`${product.nameFa} - تصویر بزرگ ${formatDigits(activeImageIndex + 1, numeralMode)}`}
                   loading="eager"
                   optimizeWidth={1200}
                   sizes="(max-width: 768px) 94vw, 860px"
+                  width={860}
+                  height={680}
                   containerClassName="w-full h-full bg-white flex items-center justify-center"
                   className="w-full h-full object-contain p-1 sm:p-2 select-none"
                 />
@@ -2105,6 +2117,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                     >
                       <SmartImage
                         src={imgSrc}
+                        fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
                         alt={`${product.nameFa} - بندانگشتی ${idx + 1}`}
                         optimizeWidth={160}
                         sizes="56px"
@@ -2162,6 +2175,7 @@ const ComplementaryAccessoryCard: React.FC<{
         >
           <SmartImage
             src={acc.image}
+            fallbackSrc={resolveFallbackProductImage(acc.brand, acc.category)}
             alt={acc.nameFa}
             optimizeWidth={180}
             sizes="80px"
@@ -2178,7 +2192,7 @@ const ComplementaryAccessoryCard: React.FC<{
           <a
             href={buildHref(`/product/${acc.slug}`)}
             onClick={(e) => handleLinkClick(e, `/product/${acc.slug}`)}
-            className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] line-clamp-2 text-right block leading-5"
+            className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] line-clamp-2 text-right block leading-5 min-h-[2.5rem]"
           >
             {acc.nameFa}
           </a>
@@ -2238,7 +2252,7 @@ const ComplementaryAccessoryCard: React.FC<{
                 triggerAdded();
               }
             }}
-            className={`btn-tap min-h-[36px] px-3 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
+            className={`btn-tap min-h-[44px] sm:min-h-[36px] px-3 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
               recentlyAdded
                 ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
                 : 'bg-transparent border border-[#E4E8EE] dark:border-[#242E3E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'

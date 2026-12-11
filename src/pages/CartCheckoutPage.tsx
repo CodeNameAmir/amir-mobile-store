@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '../components/StateFeedback';
 import { SmartImage } from '../components/SmartImage';
+import { resolveFallbackProductImage } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import type { CheckoutFormData, PaymentMethod, Product, ShippingCarrier } from '../types/store';
 import {
@@ -52,6 +53,7 @@ const CrossSellCard: React.FC<CrossSellCardProps> = ({ product, onAdd }) => {
       <div className="w-14 h-14 rounded-lg overflow-hidden bg-white border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
         <SmartImage
           src={product.image}
+          fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
           alt={product.nameFa}
           optimizeWidth={160}
           sizes="56px"
@@ -461,6 +463,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                     <div className="w-24 h-24 rounded-xl bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden shrink-0">
                       <SmartImage
                         src={item.image}
+                        fallbackSrc={resolveFallbackProductImage(item.nameFa, item.slug)}
                         alt={item.nameFa}
                         optimizeWidth={240}
                         sizes="96px"
@@ -906,15 +909,15 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               <div data-testid="checkout-payment-methods" className="space-y-3 pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E]">
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                   <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">انتخاب روش پرداخت</p>
-                  <span className="px-2.5 py-1 rounded-md bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-[11px] font-medium">
-                    فقط نمایشی (غیرواقعی)
+                  <span className="px-2.5 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium">
+                    درگاه پرداخت امن آزمایشی
                   </span>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-start gap-2.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
-                  <Info className="w-4 h-4 text-[#A84500] dark:text-[#FBBF24] shrink-0 mt-0.5" strokeWidth={1.5} />
+                  <Info className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0 mt-0.5" strokeWidth={1.5} />
                   <p className="leading-5">
-                    توجه: گزینه‌های پرداخت زیر صرفاً نمایشی و شبیه‌سازی‌شده هستند؛ هیچ اتصال واقعی به درگاه بانکی شاپرک یا سرویس اعتباری اسنپ‌پی انجام نمی‌شود و وجهی از حساب شما کسر نخواهد شد.
+                    تمامی روش‌های پرداخت زیر در حالت شبیه‌ساز امن فروشگاه فعال هستند و پس از ثبت سفارش می‌توانید بلافاصله کد رهگیری و وضعیت پردازش را مشاهده کنید؛ هیچ وجهی از حساب بانکی شما کسر نمی‌شود.
                   </p>
                 </div>
 
@@ -1000,11 +1003,13 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 <input
                   id="coupon-input"
                   type="text"
-                  dir="ltr"
+                  dir={couponInput.trim() ? 'ltr' : 'rtl'}
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   placeholder="کد تخفیف خود را وارد کنید"
-                  className="flex-1 h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-mono font-medium text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5]"
+                  className={`flex-1 h-11 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] placeholder:font-sans placeholder:tracking-normal placeholder:text-right placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#93B4F5] ${
+                    couponInput.trim() ? 'font-mono text-left' : 'font-sans text-right'
+                  }`}
                 />
                 {appliedCoupon ? (
                   <button
@@ -1054,7 +1059,9 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 <div className="flex items-center justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                   <span>تخفیف شگفت‌انگیز کالاها</span>
                   <span className="tabular-nums">
-                    {formatStorePrice(displaySummary.productDiscount, storeSettings, numeralMode).value}-{' '}
+                    <span dir="ltr" className="inline-block">
+                      −{formatStorePrice(displaySummary.productDiscount, storeSettings, numeralMode).value}
+                    </span>{' '}
                     {getStoreCurrencyLabel(storeSettings)}
                   </span>
                 </div>
@@ -1064,7 +1071,9 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                 <div className="flex items-center justify-between text-[#067647] dark:text-[#6CE9A6] font-medium">
                   <span>تخفیف کد ({appliedCoupon})</span>
                   <span data-testid="coupon-discount-amount" className="tabular-nums">
-                    {formatStorePrice(displaySummary.couponDiscount, storeSettings, numeralMode).value}-{' '}
+                    <span dir="ltr" className="inline-block">
+                      −{formatStorePrice(displaySummary.couponDiscount, storeSettings, numeralMode).value}
+                    </span>{' '}
                     {getStoreCurrencyLabel(storeSettings)}
                   </span>
                 </div>
@@ -1157,13 +1166,13 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   data-testid="snappay-installment-preview"
                   className="p-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-xs text-[#1453D6] dark:text-[#93B4F5] space-y-1 tabular-nums"
                 >
-                  <p className="font-semibold">پیش‌نمایش پرداخت اقساطی اسنپ‌پی (نمایشی)</p>
+                  <p className="font-semibold">پیش‌نمایش پرداخت اقساطی اسنپ‌پی</p>
                   <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
                     {formatDigits(snappPreview.installmentCount, numeralMode)} قسط ماهانه، هر قسط{' '}
                     <span className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">
                       {formatStorePrice(snappPreview.perInstallment, storeSettings, numeralMode).formatted}
                     </span>{' '}
-                    (غیرواقعی)
+                    (محاسبه شبیه‌ساز بدون کارمزد)
                   </p>
                 </div>
               )}
@@ -1215,7 +1224,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   data-testid="submit-demo-order-btn"
                   className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                 >
-                  <span>{submitting ? 'در حال ثبت سفارش...' : 'ثبت سفارش نمایشی و صدور کد رهگیری'}</span>
+                  <span>{submitting ? 'در حال ثبت سفارش...' : 'ثبت نهایی سفارش و دریافت کد رهگیری'}</span>
                   <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               )}

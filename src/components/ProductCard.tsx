@@ -4,6 +4,7 @@ import { useStore } from '../context/StoreContext';
 import type { Product } from '../types/store';
 import { formatDigits, formatStorePrice } from '../utils/storeLogic';
 import { useTemporarilyAdded } from '../utils/useTemporarilyAdded';
+import { resolveFallbackProductImage } from '../data/catalog';
 import { SmartImage } from './SmartImage';
 
 interface ProductCardProps {
@@ -99,6 +100,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         >
           <SmartImage
             src={product.image}
+            fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
             alt={product.nameFa}
             optimizeWidth={isListMobile ? 320 : 360}
             sizes={
@@ -134,7 +136,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             onClick={() => toggleWishlist(product.id)}
             aria-pressed={isWishlisted}
             aria-label={isWishlisted ? 'حذف از علاقه‌مندی' : 'افزودن به علاقه‌مندی'}
-            className={`btn-tap w-9 h-9 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
+            className={`btn-tap w-11 h-11 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
               isWishlisted
                 ? 'bg-[#FEF3F2] dark:bg-[#2F1517] border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B]'
                 : 'bg-white/95 dark:bg-[#141A24]/95 border-[#E4E8EE] dark:border-[#2A3548] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#B42318] dark:hover:text-[#FDA29B]'
@@ -155,7 +157,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             aria-pressed={isCompared}
             aria-label={isCompared ? 'حذف از مقایسه' : 'افزودن به مقایسه'}
             title={isCompared ? 'در لیست مقایسه' : 'مقایسه محصول'}
-            className={`btn-tap w-9 h-9 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
+            className={`btn-tap w-11 h-11 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
               isCompared
                 ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-[#C5CEDB] dark:border-[#304A7A] text-[#1453D6] dark:text-[#93B4F5]'
                 : 'bg-white/95 dark:bg-[#141A24]/95 border-[#E4E8EE] dark:border-[#2A3548] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5]'
@@ -252,7 +254,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               data-added={recentlyAdded ? 'true' : undefined}
               className={`btn-tap ${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-10 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 sm:min-w-[78px] ${
+              } min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 sm:min-w-[78px] ${
                 recentlyAdded
                   ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
                   : 'bg-transparent hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -277,7 +279,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               onClick={(e) => handleLinkClick(e, '/cart')}
               className={`${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-10 sm:h-9 px-3 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] hover:bg-[#D1FADF] dark:hover:bg-[#09422A] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 tabular-nums-fa`}
+              } min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6] hover:bg-[#D1FADF] dark:hover:bg-[#09422A] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 tabular-nums-fa`}
             >
               <Check className="w-3.5 h-3.5" strokeWidth={2} />
               <span>در سبد ({formatDigits(inCartQty, numeralMode)})</span>
@@ -289,7 +291,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               aria-pressed={isAlerted}
               className={`btn-tap ${
                 isListMobile ? '' : 'w-full sm:w-auto'
-              } h-10 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
+              } min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
                 isAlerted
                   ? 'bg-[#13171F] dark:bg-[#253042] text-white'
                   : 'bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#4A5464] dark:text-[#B4BECC]'

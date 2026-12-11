@@ -13,6 +13,7 @@ import { Breadcrumb } from '../components/Breadcrumb';
 import { SmartImage } from '../components/SmartImage';
 import { EmptyState, ErrorState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
+import { STORE_ASSETS } from '../data/assets';
 import { resolveBlogCoverImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { BlogPostItem } from '../types/store';
@@ -279,8 +280,12 @@ export const BlogListPage: React.FC = () => {
               >
                 <SmartImage
                   src={resolveBlogCoverImage(post.coverImage)}
+                  fallbackSrc={STORE_ASSETS.aboutLab}
                   alt={post.title}
                   optimizeWidth={640}
+                  sizes="(max-width: 768px) 92vw, 440px"
+                  width={640}
+                  height={360}
                   className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />
               </a>

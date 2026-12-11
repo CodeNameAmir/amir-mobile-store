@@ -24,6 +24,7 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
+import { STORE_ASSETS } from '../data/assets';
 import { hydrateProduct } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import { buildCatalogPrefetchKey, consumePrefetchedCatalog } from '../lib/routePrefetch';
@@ -787,28 +788,40 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {/* Availability & Express Toggles */}
-      <div className="space-y-3 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
-        <label className="flex items-center justify-between gap-3 cursor-pointer py-0.5">
+      <div className="space-y-2 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
+        <label
+          htmlFor="catalog-filter-instock"
+          className="flex items-center justify-between gap-3 cursor-pointer min-h-[44px] sm:min-h-0 py-0.5"
+        >
           <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">فقط کالاهای موجود</span>
           <input
+            id="catalog-filter-instock"
             type="checkbox"
             checked={filters.inStockOnly}
             onChange={(e) => setFilters((p) => ({ ...p, inStockOnly: e.target.checked }))}
             className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
           />
         </label>
-        <label className="flex items-center justify-between gap-3 cursor-pointer py-0.5">
+        <label
+          htmlFor="catalog-filter-discounted"
+          className="flex items-center justify-between gap-3 cursor-pointer min-h-[44px] sm:min-h-0 py-0.5"
+        >
           <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">فقط کالاهای تخفیف‌دار</span>
           <input
+            id="catalog-filter-discounted"
             type="checkbox"
             checked={filters.discountedOnly}
             onChange={(e) => setFilters((p) => ({ ...p, discountedOnly: e.target.checked }))}
             className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
           />
         </label>
-        <label className="flex items-center justify-between gap-3 cursor-pointer py-0.5">
+        <label
+          htmlFor="catalog-filter-express"
+          className="flex items-center justify-between gap-3 cursor-pointer min-h-[44px] sm:min-h-0 py-0.5"
+        >
           <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">ارسال اکسپرس ۳ ساعته</span>
           <input
+            id="catalog-filter-express"
             type="checkbox"
             checked={filters.expressOnly}
             onChange={(e) => setFilters((p) => ({ ...p, expressOnly: e.target.checked }))}
@@ -831,23 +844,28 @@ export const CatalogPage: React.FC = () => {
           />
           <Search className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA] absolute right-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
         </div>
-        <div className="space-y-2 max-h-48 overflow-y-auto pl-1">
-          {visibleBrands.map((brand) => (
-            <label
-              key={brand.id}
-              className="flex items-center justify-between gap-2 cursor-pointer text-xs text-[#11161E] dark:text-[#F0F4F8] py-0.5"
-            >
-              <span className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={filters.brands.includes(brand.id)}
-                  onChange={() => toggleBrand(brand.id)}
-                  className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
-                />
-                {brand.label}
-              </span>
-            </label>
-          ))}
+        <div className="space-y-1 max-h-48 overflow-y-auto pl-1">
+          {visibleBrands.map((brand) => {
+            const inputId = `catalog-brand-${String(brand.id).toLowerCase().replace(/[^a-z0-9_-]+/g, '-')}`;
+            return (
+              <label
+                key={brand.id}
+                htmlFor={inputId}
+                className="flex items-center justify-between gap-2 cursor-pointer text-xs text-[#11161E] dark:text-[#F0F4F8] min-h-[40px] sm:min-h-0 py-0.5"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <input
+                    id={inputId}
+                    type="checkbox"
+                    checked={filters.brands.includes(brand.id)}
+                    onChange={() => toggleBrand(brand.id)}
+                    className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
+                  />
+                  {brand.label}
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
@@ -1061,10 +1079,12 @@ export const CatalogPage: React.FC = () => {
               if (attr.dataType === 'boolean') {
                 const isChecked = currentVal === 'true';
                 const boolCount = attr.options[0]?.count;
+                const attrInputId = `catalog-attr-${attr.code}`;
                 return (
                   <label
                     key={attr.id}
-                    className="flex items-center justify-between gap-2 py-2 sm:py-1.5 px-2.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                    htmlFor={attrInputId}
+                    className="flex items-center justify-between gap-2 min-h-[44px] sm:min-h-0 py-2 sm:py-1.5 px-2.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8]"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <span>{attr.nameFa}</span>
@@ -1075,6 +1095,7 @@ export const CatalogPage: React.FC = () => {
                       )}
                     </span>
                     <input
+                      id={attrInputId}
                       type="checkbox"
                       data-testid={`attr-filter-${attr.code}`}
                       checked={isChecked}
@@ -1266,8 +1287,12 @@ export const CatalogPage: React.FC = () => {
                   <div className="w-24 h-20 rounded-lg overflow-hidden bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
                     <SmartImage
                       src={safeImg}
+                      fallbackSrc={STORE_ASSETS.promoShowcase}
                       alt={banner.title}
                       optimizeWidth={240}
+                      sizes="96px"
+                      width={96}
+                      height={80}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -1359,7 +1384,7 @@ export const CatalogPage: React.FC = () => {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setFilters((p) => ({ ...p, sortBy: opt.id }))}
-                      className={`relative min-h-[38px] sm:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      className={`relative min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         active
                           ? 'text-[#1453D6] dark:text-[#93B4F5]'
                           : 'text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1392,7 +1417,7 @@ export const CatalogPage: React.FC = () => {
                         setLocalSearch(item);
                         setFilters((p) => ({ ...p, searchQuery: item }));
                       }}
-                      className="px-2.5 py-1.5 sm:py-1 hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                      className="min-h-[44px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] font-medium text-[#11161E] dark:text-[#F0F4F8]"
                     >
                       {item}
                     </button>
@@ -1400,9 +1425,9 @@ export const CatalogPage: React.FC = () => {
                       type="button"
                       aria-label={`حذف ${item} از تاریخچه`}
                       onClick={() => removeRecentSearch(item)}
-                      className="pl-2 pr-1.5 py-1.5 sm:py-1 text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B]"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:pl-2 sm:pr-1.5 sm:py-1 inline-flex items-center justify-center text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B]"
                     >
-                      <X className="w-3 h-3" strokeWidth={1.5} />
+                      <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" strokeWidth={1.5} />
                     </button>
                   </div>
                 ))}
@@ -1655,7 +1680,7 @@ export const CatalogPage: React.FC = () => {
                             setBasePage(Math.max(1, activeBasePage - 1));
                             window.scrollTo({ top: 140, behavior: 'smooth' });
                           }}
-                          className="h-10 sm:h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] disabled:opacity-40 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                          className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] disabled:opacity-40 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
                         >
                           قبلی
                         </button>
@@ -1673,7 +1698,7 @@ export const CatalogPage: React.FC = () => {
                                 setBasePage(pageNum);
                                 window.scrollTo({ top: 140, behavior: 'smooth' });
                               }}
-                              className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg text-xs font-semibold tabular-nums transition-colors ${
+                              className={`w-11 h-11 sm:w-9 sm:h-9 rounded-lg text-xs font-semibold tabular-nums transition-colors ${
                                 isCurrentEnd
                                   ? 'bg-[#1453D6] text-white'
                                   : isInLoadedRange
@@ -1692,7 +1717,7 @@ export const CatalogPage: React.FC = () => {
                             setBasePage(Math.min(activeTotalPages, activeEndPage + 1));
                             window.scrollTo({ top: 140, behavior: 'smooth' });
                           }}
-                          className="h-10 sm:h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] disabled:opacity-40 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                          className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] disabled:opacity-40 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
                         >
                           بعدی
                         </button>

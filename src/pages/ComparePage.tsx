@@ -13,7 +13,7 @@ import { ComparePageSkeleton } from '../components/Skeleton';
 import { SmartImage } from '../components/SmartImage';
 import { EmptyState } from '../components/StateFeedback';
 import { useStore } from '../context/StoreContext';
-import { hydrateProduct } from '../data/catalog';
+import { hydrateProduct, resolveFallbackProductImage } from '../data/catalog';
 import { storeApi } from '../lib/authApi';
 import type { Product } from '../types/store';
 import type { NumeralMode } from '../utils/uiPreferences';
@@ -58,7 +58,11 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
       <div className="aspect-[4/3] rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
         <SmartImage
           src={product.image}
+          fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
           alt={product.nameFa}
+          optimizeWidth={320}
+          width={320}
+          height={240}
           className="w-full h-full object-cover"
         />
       </div>
