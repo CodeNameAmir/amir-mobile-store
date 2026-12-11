@@ -890,10 +890,20 @@ export function normalizeSeoSettings(raw: unknown): SeoSettingsDTO {
   const gaRaw = String(input.googleAnalyticsId ?? defaults.googleAnalyticsId ?? '').trim();
   const googleAnalyticsId = /^[A-Z0-9-]+$/i.test(gaRaw) ? gaRaw.toUpperCase() : '';
 
+  const rawOgImage = String(input.defaultOgImage || '').trim();
+  const normalizedOgImage =
+    !rawOgImage ||
+    rawOgImage === '/icons/icon-512.png' ||
+    rawOgImage === 'https://amir-mobile-store.codenameamir.ir/icons/icon-512.png' ||
+    rawOgImage === '/assets/aistudio/logo_9d83163d.png' ||
+    rawOgImage === 'https://amir-mobile-store.codenameamir.ir/assets/aistudio/logo_9d83163d.png'
+      ? defaults.defaultOgImage
+      : rawOgImage;
+
   return {
     siteTitle: String(input.siteTitle || '').trim() || defaults.siteTitle,
     siteDescription: String(input.siteDescription || '').trim() || defaults.siteDescription,
-    defaultOgImage: String(input.defaultOgImage || '').trim() || defaults.defaultOgImage,
+    defaultOgImage: normalizedOgImage,
     googleSearchConsoleVerification: extractGoogleSiteVerificationToken(
       input.googleSearchConsoleVerification ?? defaults.googleSearchConsoleVerification
     ),

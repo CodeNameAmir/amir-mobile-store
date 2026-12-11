@@ -40,7 +40,7 @@ const DEFAULT_SEO_SETTINGS_STATE: SeoSettings = {
   siteTitle: 'فروشگاه موبایل امیر | خرید گوشی موبایل، تبلت و لوازم جانبی اصل',
   siteDescription:
     'فروشگاه اینترنتی تخصصی موبایل و لوازم جانبی اورجینال با تضمین اصالت، رجیستری قانونی همتا و گارانتی ۱۸ ماهه شرکتی معتبر.',
-  defaultOgImage: '/assets/aistudio/logo_9d83163d.png',
+  defaultOgImage: '/assets/og-logo.png',
   googleSearchConsoleVerification: '',
   googleAnalyticsId: '',
   robotsDisallowPaths: ['/account', '/cart', '/checkout', '/order-confirmed', '/api', '/admin'],

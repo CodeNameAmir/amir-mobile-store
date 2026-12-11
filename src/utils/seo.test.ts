@@ -92,7 +92,7 @@ test('resolveCanonicalUrl normalizes trailing slashes and queries', () => {
 test('resolveAbsoluteAssetUrl handles relative, absolute, and asset: tokens', () => {
   assert.equal(resolveAbsoluteAssetUrl('/images/p1.jpg'), `${SITE_ORIGIN}/images/p1.jpg`);
   assert.equal(resolveAbsoluteAssetUrl('https://cdn.example.com/a.jpg'), 'https://cdn.example.com/a.jpg');
-  assert.equal(resolveAbsoluteAssetUrl('asset:iphoneCamera'), `${SITE_ORIGIN}/assets/aistudio/logo_9d83163d.png`);
+  assert.equal(resolveAbsoluteAssetUrl('asset:iphoneCamera'), `${SITE_ORIGIN}/assets/og-logo.png`);
 });
 
 test('buildRouteSeoMetadata covers blog, category, brand, product, and noindex routes', () => {

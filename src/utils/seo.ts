@@ -12,7 +12,8 @@ export const DEFAULT_SEO_TITLE =
   'فروشگاه موبایل امیر | خرید گوشی موبایل، تبلت و لوازم جانبی اصل';
 export const DEFAULT_SEO_DESCRIPTION =
   'فروشگاه اینترنتی تخصصی موبایل و لوازم جانبی اورجینال با تضمین اصالت، رجیستری قانونی همتا و گارانتی ۱۸ ماهه شرکتی معتبر (مدیا پردازش، داریا همراه و هماهنگ).';
-export const DEFAULT_OG_IMAGE_PATH = '/assets/aistudio/logo_9d83163d.png';
+export const DEFAULT_LOGO_IMAGE_PATH = '/assets/aistudio/logo_9d83163d.png';
+export const DEFAULT_OG_IMAGE_PATH = '/assets/og-logo.png';
 export const DEFAULT_SITE_NAME = 'فروشگاه موبایل امیر';
 
 export type SeoRouteShape =
@@ -412,7 +413,7 @@ export function buildOrganizationJsonLd(
 ): Record<string, unknown> {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const org = seoSettings?.organization;
-  const logoUrl = resolveAbsoluteAssetUrl(org?.logoUrl || DEFAULT_OG_IMAGE_PATH, cleanOrigin);
+  const logoUrl = resolveAbsoluteAssetUrl(org?.logoUrl || DEFAULT_LOGO_IMAGE_PATH, cleanOrigin);
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Store',
@@ -633,7 +634,7 @@ export function buildBlogPostingJsonLd(
       name: DEFAULT_SITE_NAME,
       logo: {
         '@type': 'ImageObject',
-        url: `${origin}${DEFAULT_OG_IMAGE_PATH}`,
+        url: `${origin}${DEFAULT_LOGO_IMAGE_PATH}`,
       },
     },
     mainEntityOfPage: {

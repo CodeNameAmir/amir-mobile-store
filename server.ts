@@ -89,6 +89,11 @@ import {
   GOOGLE_OAUTH_STATE_COOKIE_NAME,
   renderGoogleOAuthCallbackHtml,
 } from './server/googleOAuth.ts';
+import {
+  buildServerRouteSeoMeta,
+  injectSeoMetaIntoHtml,
+  parseSeoRouteFromPath,
+} from './server/seoHtml.ts';
 
 const SESSION_COOKIE_NAME = 'amir_session';
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -4902,9 +4907,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   } else if (fs.existsSync(indexPath)) {
     app.use(
       express.static(distDir, {
+        index: false,
         setHeaders(res, filePath) {
           const normalized = filePath.replace(/\\/g, '/');
-          if (normalized.includes('/assets/') && !normalized.includes('/assets/aistudio/') && !normalized.endsWith('/logo-nobg-96.webp')) {
+          if (
+            normalized.includes('/assets/') &&
+            !normalized.includes('/assets/aistudio/') &&
+            !normalized.endsWith('/logo-nobg-96.webp') &&
+            !normalized.endsWith('/og-logo.png')
+          ) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           } else if (
             normalized.includes('/icons/') ||
@@ -4930,6 +4941,43 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       try {
         const seoSettings = await storage.getSeoSettings();
         let html = fs.readFileSync(indexPath, 'utf8');
+        const siteOrigin = (
+          env.VITE_SITE_URL ||
+          corsCfg.allowedOrigins.find((o) => !o.includes('admin')) ||
+          'https://amir-mobile-store.codenameamir.ir'
+        ).replace(/\/+$/, '');
+        const parsedRoute = parseSeoRouteFromPath(req.path || '/');
+        const [products, categories, brands, blogPost] = await Promise.all([
+          parsedRoute.page === 'product'
+            ? storage.listProducts({}).catch(() => [])
+            : Promise.resolve([]),
+          parsedRoute.page === 'category' || parsedRoute.page === 'catalog'
+            ? storage.listCategories(false).catch(() => [])
+            : Promise.resolve([]),
+          parsedRoute.page === 'brand' || parsedRoute.page === 'catalog'
+            ? storage.listBrands().catch(() => [])
+            : Promise.resolve([]),
+          parsedRoute.page === 'blog-detail'
+            ? storage
+                .listBlogPosts({ page: 1, limit: 200 })
+                .then((r) => r.posts.find((p) => p.slug === parsedRoute.slug) || null)
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
+        const routeMeta = buildServerRouteSeoMeta({
+          reqPath: req.path || '/',
+          queryCategory: typeof req.query.cat === 'string' ? req.query.cat : undefined,
+          queryBrand: typeof req.query.brand === 'string' ? req.query.brand : undefined,
+          querySearch: typeof req.query.q === 'string' ? req.query.q : undefined,
+          origin: siteOrigin,
+          seoSettings,
+          categories,
+          brands,
+          products,
+          blogPost,
+        });
+        html = injectSeoMetaIntoHtml(html, routeMeta);
+
         const headSnippets: string[] = [];
         const escAttr = (s: string) =>
           s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -4944,18 +4992,6 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
             `<script async src="https://www.googletagmanager.com/gtag/js?id=${gaId}"></script>`,
             `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');</script>`
           );
-        }
-        const reqPath = (req.path || '/').toLowerCase();
-        if (
-          reqPath.startsWith('/account') ||
-          reqPath === '/cart' ||
-          reqPath === '/checkout' ||
-          reqPath.startsWith('/order-confirmed') ||
-          reqPath.startsWith('/tracking') ||
-          reqPath === '/status' ||
-          (reqPath === '/catalog' && typeof req.query.q === 'string' && req.query.q.trim().length > 0)
-        ) {
-          headSnippets.push('<meta name="robots" content="noindex, nofollow" />');
         }
         if (headSnippets.length > 0) {
           html = html.replace('</head>', `    ${headSnippets.join('\n    ')}\n  </head>`);

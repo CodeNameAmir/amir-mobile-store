@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'amir-mobile-store-v3';
+const CACHE_VERSION = 'amir-mobile-store-v4';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const CORE_SHELL_ASSETS = [
   '/manifest.webmanifest',
