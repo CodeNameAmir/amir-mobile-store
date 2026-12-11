@@ -662,7 +662,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                 title="مقایسه محصول"
                 className={`btn-tap w-10 h-10 sm:w-9 sm:h-9 rounded-lg border flex items-center justify-center ${
                   isCompared
-                    ? 'bg-[#1453D6] border-[#1453D6] text-white'
+                    ? 'bg-[#EEF3FC] border-[#C5CEDB] text-[#1453D6]'
                     : 'bg-white border-[#E4E8EE] text-[#4A5464] hover:text-[#1453D6]'
                 }`}
               >
@@ -1262,10 +1262,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
                       <button
                         type="button"
                         onClick={() => handleAddToCart(true)}
-                        className="btn-tap w-full h-10 rounded-lg bg-white dark:bg-[#141A24] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#DCE1E8] dark:border-[#2A3548] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium inline-flex items-center justify-center gap-2"
+                        className="w-full py-1.5 text-xs font-medium text-[#576071] dark:text-[#8E99AA] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <span>خرید فوری و مشاهده سبد</span>
-                        <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+                        <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
                     </div>
                   </>
@@ -2241,7 +2241,7 @@ const ComplementaryAccessoryCard: React.FC<{
             className={`btn-tap min-h-[36px] px-3 rounded-lg text-xs font-medium shrink-0 inline-flex items-center gap-1 disabled:opacity-45 disabled:pointer-events-none ${
               recentlyAdded
                 ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-                : 'bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#1453D6] text-[#1453D6] dark:text-[#93B4F5] hover:text-white'
+                : 'bg-transparent border border-[#E4E8EE] dark:border-[#242E3E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
             }`}
           >
             {recentlyAdded ? (

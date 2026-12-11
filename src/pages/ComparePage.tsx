@@ -89,7 +89,7 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
         className={`btn-tap w-full h-10 sm:h-9 rounded-lg disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 ${
           recentlyAdded
             ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-            : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
+            : 'bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8]'
         }`}
       >
         {recentlyAdded ? (

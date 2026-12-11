@@ -60,19 +60,19 @@ export const AboutPage: React.FC = () => {
           <p className="text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
             {storeName} با تمرکز بر اصالت صددرصدی، شفافیت کامل رجیستری همتا، تست فنی ۱۸ مرحله‌ای و خدمات پس از فروش واقعی شکل گرفته تا تجربه خرید آنلاین پرچمداران اپل، سامسونگ و شیائومی بدون هیچ نگرانی باشد.
           </p>
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-4 pt-2">
             <a
               href={buildHref('/catalog')}
               onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="min-h-[44px] px-6 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              className="min-h-[42px] px-5 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors"
             >
               <span>مشاهده محصولات</span>
-              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+              <ArrowLeft className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
             </a>
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="min-h-[44px] px-5 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#E4E8EE] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center transition-colors"
+              className="text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center py-1.5 transition-colors"
             >
               ارتباط با کارشناسان
             </a>

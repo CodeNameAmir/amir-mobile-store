@@ -202,7 +202,7 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
           <a
             href={buildHref('/catalog')}
             onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="min-h-[44px] px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors self-start md:self-center whitespace-nowrap"
+            className="text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors self-start md:self-center whitespace-nowrap py-1.5"
           >
             <span>مشاهده همه کالاها</span>
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />

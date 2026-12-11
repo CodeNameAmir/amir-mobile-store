@@ -288,17 +288,17 @@ export const MobileMenuDrawer: React.FC = () => {
             <a
               href={buildHref('/account')}
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileMenuOpen(false))}
-              className="min-h-[44px] px-3 rounded-xl bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              className="min-h-[40px] px-3 rounded-[8px] border border-[#E4E8EE] dark:border-[#242E3E] hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
             >
-              <User className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
+              <User className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
               <span className="truncate">{user ? user.fullName : 'ورود / حساب'}</span>
             </a>
             <a
               href={buildHref('/cart')}
               onClick={(e) => handleLinkClick(e, '/cart', () => setMobileMenuOpen(false))}
-              className="min-h-[44px] px-3 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+              className="px-[18px] py-[10px] rounded-[8px] bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold leading-none inline-flex items-center justify-center gap-2 transition-colors"
             >
-              <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
+              <ShoppingBag className="w-4 h-4 text-white" strokeWidth={1.75} />
               <span className="tabular-nums-fa">
                 سبد خرید ({formatDigits(cartSummary.itemCount, numeralMode)})
               </span>
@@ -455,7 +455,7 @@ export const MobileMenuDrawer: React.FC = () => {
                   </span>
                   <span className="inline-flex items-center gap-1.5 shrink-0">
                     {item.badge && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#1453D6] text-white text-[10px] font-semibold tabular-nums-fa">
+                      <span className="px-1.5 py-0.5 rounded bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[10px] font-semibold tabular-nums-fa">
                         {item.badge}
                       </span>
                     )}

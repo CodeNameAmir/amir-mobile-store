@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Check, Heart, Plus, Scale, ShoppingBag, Star } from 'lucide-react';
+import { Bell, Check, Heart, Plus, Scale, Star } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { Product } from '../types/store';
 import { formatDigits, formatStorePrice } from '../utils/storeLogic';
@@ -157,7 +157,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             title={isCompared ? 'در لیست مقایسه' : 'مقایسه محصول'}
             className={`btn-tap w-9 h-9 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center ${
               isCompared
-                ? 'bg-[#1453D6] border-[#1453D6] text-white'
+                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-[#C5CEDB] dark:border-[#304A7A] text-[#1453D6] dark:text-[#93B4F5]'
                 : 'bg-white/95 dark:bg-[#141A24]/95 border-[#E4E8EE] dark:border-[#2A3548] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5]'
             }`}
           >
@@ -255,7 +255,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               } h-10 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 sm:min-w-[78px] ${
                 recentlyAdded
                   ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-                  : 'bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#1453D6] dark:hover:bg-[#1453D6] text-[#11161E] dark:text-[#F0F4F8] hover:text-white'
+                  : 'bg-transparent hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
               }`}
               aria-label={`افزودن ${product.nameFa} به سبد خرید`}
             >
@@ -266,10 +266,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1">
-                  <ShoppingBag className="w-4 h-4 hidden sm:inline-block" strokeWidth={1.5} />
-                  <Plus className="w-3.5 h-3.5 sm:hidden" strokeWidth={2} />
-                  <span className={isListMobile ? '' : 'hidden sm:inline'}>خرید</span>
-                  {!isListMobile && <span className="sm:hidden">افزودن به سبد</span>}
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>افزودن به سبد</span>
                 </span>
               )}
             </button>
@@ -293,7 +291,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 isListMobile ? '' : 'w-full sm:w-auto'
               } h-10 sm:h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 ${
                 isAlerted
-                  ? 'bg-[#13171F] dark:bg-[#2563EB] text-white'
+                  ? 'bg-[#13171F] dark:bg-[#253042] text-white'
                   : 'bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#4A5464] dark:text-[#B4BECC]'
               }`}
             >

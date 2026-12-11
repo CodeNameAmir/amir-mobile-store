@@ -388,7 +388,7 @@ export const Navbar: React.FC = () => {
                   : 'تغییر نمایش اعداد به فارسی'
               }
               title={numeralMode === 'fa' ? 'نمایش اعداد انگلیسی' : 'نمایش اعداد فارسی'}
-              className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-[#1A2230] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] hover:border-[#1453D6] dark:hover:border-[#4D88FF] transition-colors tabular-nums-fa"
+              className="px-1.5 py-1 text-[11px] font-medium text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors tabular-nums-fa"
             >
               {numeralMode === 'fa' ? 'اعداد: فارسی' : 'اعداد: English'}
             </button>
@@ -710,7 +710,7 @@ export const Navbar: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="nav-admin-link"
-                className="hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded-lg bg-[#FDF1E8] hover:bg-[#FAE3D1] text-[#A84500] text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1.5 text-[#A84500] dark:text-[#F59E0B] hover:underline underline-offset-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
               >
                 <Settings className="w-4 h-4" strokeWidth={1.5} />
                 <span>پنل مدیریت</span>
@@ -720,7 +720,7 @@ export const Navbar: React.FC = () => {
             <a
               href={buildHref('/tracking')}
               onClick={(e) => handleLinkClick(e, '/tracking')}
-              className="hidden xl:inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] transition-colors whitespace-nowrap shrink-0"
+              className="hidden xl:inline-flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               <PackageSearch className="w-4 h-4" strokeWidth={1.5} />
               پیگیری مرسوله
@@ -732,7 +732,7 @@ export const Navbar: React.FC = () => {
               data-testid="navbar-theme-toggle"
               aria-label={resolvedTheme === 'dark' ? 'تغییر به تم روشن' : 'تغییر به تم تاریک'}
               title={resolvedTheme === 'dark' ? 'تم روشن' : 'تم تاریک'}
-              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] transition-colors shrink-0"
+              className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] md:w-9 md:h-9 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
             >
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-4 h-4 text-[#F59E0B]" strokeWidth={1.75} />
@@ -749,7 +749,7 @@ export const Navbar: React.FC = () => {
                   aria-label="اعلان‌ها و پیام‌ها"
                   aria-expanded={notifPopoverOpen}
                   onClick={() => setNotifPopoverOpen((prev) => !prev)}
-                  className="relative inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] transition-colors shrink-0"
+                  className="relative inline-flex items-center justify-center min-w-[36px] min-h-[36px] md:w-9 md:h-9 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
                 >
                   <Bell className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                   {unreadNotificationCount > 0 && (
@@ -887,7 +887,7 @@ export const Navbar: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchFocused(false))}
               data-testid="navbar-account-link"
               aria-label={user ? user.fullName : 'حساب کاربری'}
-              className="inline-flex items-center gap-2 min-h-[40px] md:h-10 px-2.5 sm:px-3 md:px-3.5 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-1.5 sm:px-2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {user?.avatarUrl ? (
                 <img
@@ -896,14 +896,14 @@ export const Navbar: React.FC = () => {
                   className="w-5 h-5 md:w-6 md:h-6 rounded-full object-cover border border-[#DCE1E8] dark:border-[#2A3548]"
                 />
               ) : (
-                <User className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
+                <User className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
               )}
               <span className="hidden sm:inline">{user ? user.fullName : 'حساب کاربری'}</span>
               {user?.username && (
                 <span
                   dir="ltr"
                   data-testid="navbar-username-badge"
-                  className="hidden md:inline-block px-1.5 py-0.5 rounded-md bg-white dark:bg-[#141A24] text-[#1453D6] dark:text-[#93B4F5] font-mono text-[11px] font-medium border border-[#E4E8EE] dark:border-[#242E3E]"
+                  className="hidden md:inline text-[#576071] dark:text-[#8E99AA] font-mono text-[11px]"
                 >
                   @{user.username}
                 </span>
@@ -933,21 +933,25 @@ export const Navbar: React.FC = () => {
               }}
               data-testid="nav-cart-btn"
               aria-label={`سبد خرید (${formatDigits(cartSummary.itemCount, numeralMode)} کالا)`}
-              className={`btn-tap relative inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] md:h-10 px-3 sm:px-3.5 md:px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-sm font-semibold whitespace-nowrap shrink-0 ${
-                cartPulsing ? 'cart-bump ring-4 ring-[#1453D6]/25' : ''
+              className={`btn-tap relative inline-flex items-center gap-1.5 px-[18px] py-[10px] rounded-[8px] bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-[13px] font-semibold leading-none transition-colors whitespace-nowrap shrink-0 ${
+                cartPulsing ? 'cart-bump ring-2 ring-[#1453D6]/30' : ''
               }`}
             >
               <span
-                className={`inline-flex items-center justify-center ${
+                className={`inline-flex items-center justify-center text-white ${
                   cartPulsing ? 'cart-bag-tilt' : ''
                 }`}
               >
-                <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
+                <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
               </span>
               <span className="hidden sm:inline">سبد خرید</span>
               <span
                 data-testid="cart-badge-count"
-                className="min-w-[20px] h-5 px-1.5 rounded-md bg-white/15 text-white text-[11px] md:text-xs font-medium inline-flex items-center justify-center tabular-nums-fa overflow-hidden"
+                className={`min-w-[18px] h-[18px] px-1 rounded text-[11px] font-semibold inline-flex items-center justify-center tabular-nums-fa overflow-hidden ${
+                  cartSummary.itemCount > 0
+                    ? 'bg-white text-[#1453D6]'
+                    : 'bg-white/20 text-white'
+                }`}
               >
                 <span key={cartSummary.itemCount} className="ui-pop inline-block">
                   {formatDigits(cartSummary.itemCount, numeralMode)}
@@ -992,7 +996,7 @@ export const Navbar: React.FC = () => {
                         {item.icon === 'installments' && <Calculator className="w-4 h-4" strokeWidth={1.5} />}
                         <span>{item.label}</span>
                         {item.icon === 'compare' && compareIds.length > 0 && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#1453D6] text-white text-[10px] font-medium tabular-nums-fa">
+                          <span className="px-1.5 py-0.5 rounded bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[10px] font-medium tabular-nums-fa">
                             {formatDigits(compareIds.length, numeralMode)}
                           </span>
                         )}
@@ -1351,7 +1355,7 @@ export const Navbar: React.FC = () => {
           >
             <span>مقایسه</span>
             {compareIds.length > 0 && (
-              <span className="px-1 rounded bg-[#1453D6] text-white text-[10px] tabular-nums-fa">
+              <span className="px-1 rounded bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[10px] tabular-nums-fa">
                 {formatDigits(compareIds.length, numeralMode)}
               </span>
             )}
