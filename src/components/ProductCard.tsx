@@ -100,11 +100,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <SmartImage
             src={product.image}
             alt={product.nameFa}
-            optimizeWidth={isListMobile ? 280 : 360}
+            optimizeWidth={isListMobile ? 320 : 360}
             sizes={
               isListMobile
-                ? '(max-width: 640px) 120px, (max-width: 1024px) 44vw, 280px'
-                : '(max-width: 640px) 44vw, (max-width: 1024px) 32vw, 280px'
+                ? '(max-width: 640px) 120px, (max-width: 1024px) 44vw, 320px'
+                : '(max-width: 640px) 44vw, (max-width: 1024px) 32vw, 360px'
             }
             width={360}
             height={270}

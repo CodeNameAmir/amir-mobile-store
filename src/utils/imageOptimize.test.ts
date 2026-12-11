@@ -31,6 +31,15 @@ test('buildResponsiveImageSrcSet produces sorted WebP width descriptors for Digi
   assert.match(srcset, /w_480\/format,webp\/quality,q_80 480w/);
   assert.doesNotMatch(srcset, /640w/);
   assert.match(optimizeImageUrl(input, { width: 120 }), /h_160,w_160/);
+  assert.match(optimizeImageUrl(input, { width: 280 }), /h_320,w_320/);
   assert.equal(buildResponsiveImageSrcSet(input, 128), undefined);
   assert.equal(buildResponsiveImageSrcSet('/assets/hero.webp', 800), undefined);
+});
+
+test('buildResponsiveImageSrcSet snaps unsupported width like 280 to valid CDN step 320', () => {
+  const input = 'https://dkstatics-public.digikala.com/digikala-products/sample.jpg';
+  const srcset = buildResponsiveImageSrcSet(input, 280, 80);
+  assert.ok(srcset);
+  assert.doesNotMatch(srcset, /w_280/);
+  assert.match(srcset, /w_320\/format,webp\/quality,q_80 320w/);
 });

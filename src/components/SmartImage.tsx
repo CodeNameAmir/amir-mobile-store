@@ -30,6 +30,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   height,
 }) => {
   const [failed, setFailed] = useState(false);
+  const [fallbackToRaw, setFallbackToRaw] = useState(false);
 
   const optimizedSrc = useMemo(
     () => optimizeImageUrl(src, { width: optimizeWidth, quality: optimizeQuality }),
@@ -43,9 +44,13 @@ export const SmartImage: React.FC<SmartImageProps> = ({
 
   useEffect(() => {
     setFailed(false);
-  }, [optimizedSrc]);
+    setFallbackToRaw(false);
+  }, [optimizedSrc, src]);
 
-  if (failed || !optimizedSrc) {
+  const activeSrc = fallbackToRaw ? String(src || '').trim() : optimizedSrc;
+  const activeSrcSet = fallbackToRaw ? undefined : responsiveSrcSet;
+
+  if (failed || !activeSrc) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-[#F3F5F8] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] ${containerClassName || className}`}
@@ -62,9 +67,9 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   return (
     <div className={`relative overflow-hidden ${containerClassName || 'bg-[#F3F5F8] dark:bg-[#10151E] w-full h-full'}`}>
       <img
-        src={optimizedSrc}
-        srcSet={responsiveSrcSet}
-        sizes={responsiveSrcSet ? sizes || `${optimizeWidth}px` : undefined}
+        src={activeSrc}
+        srcSet={activeSrcSet}
+        sizes={activeSrcSet ? sizes || `${optimizeWidth}px` : undefined}
         alt={alt}
         width={width}
         height={height}
@@ -72,7 +77,14 @@ export const SmartImage: React.FC<SmartImageProps> = ({
         decoding={fetchPriority === 'high' ? 'sync' : 'async'}
         fetchPriority={fetchPriority}
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => {
+          const raw = String(src || '').trim();
+          if (!fallbackToRaw && raw && raw !== optimizedSrc) {
+            setFallbackToRaw(true);
+            return;
+          }
+          setFailed(true);
+        }}
         className={className}
       />
     </div>
