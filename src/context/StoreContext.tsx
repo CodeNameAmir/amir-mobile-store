@@ -72,8 +72,6 @@ import {
   SITE_ORIGIN,
   upsertJsonLdScript,
 } from '../utils/seo';
-import { initGoogleAnalytics, trackEcommerceEvent, trackPageView } from '../utils/analytics';
-import { startWebVitalsReporting } from '../utils/webVitals';
 
 export type AppRoute =
   | { page: 'home' }
@@ -1160,7 +1158,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     let channel: BroadcastChannel | null = null;
-    if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
+    const openBroadcastChannel = () => {
+      if (channel || typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') {
+        return;
+      }
       try {
         channel = new BroadcastChannel('amir_cart_sync');
         channel.onmessage = () => {
@@ -1169,7 +1170,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } catch {
         channel = null;
       }
-    }
+    };
+    const closeBroadcastChannel = () => {
+      if (!channel) return;
+      try {
+        channel.close();
+      } catch {
+        // Ignore close errors
+      }
+      channel = null;
+    };
+    const handlePageHide = () => {
+      closeBroadcastChannel();
+    };
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        openBroadcastChannel();
+      }
+    };
+    openBroadcastChannel();
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
 
     return () => {
       active = false;
@@ -1177,7 +1198,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         window.clearTimeout(deferredProductsTimer);
       }
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      channel?.close();
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('pageshow', handlePageShow);
+      closeBroadcastChannel();
     };
   }, [
     hydrateAuthenticatedSession,
@@ -1255,7 +1278,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   useEffect(() => {
-    startWebVitalsReporting();
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      void import('../utils/webVitals')
+        .then((m) => {
+          if (!cancelled) m.startWebVitalsReporting();
+        })
+        .catch(() => undefined);
+    }, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -1307,9 +1342,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       'org-jsonld',
       buildOrganizationJsonLd(SITE_ORIGIN, storeSettings.seoSettings)
     );
-    initGoogleAnalytics(storeSettings.seoSettings?.googleAnalyticsId);
-    if (typeof window !== 'undefined') {
-      trackPageView(`${window.location.pathname}${window.location.search}`, seoMeta.title);
+    const gaId = storeSettings.seoSettings?.googleAnalyticsId?.trim();
+    if (gaId) {
+      const currentPath =
+        typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/';
+      void import('../utils/analytics')
+        .then((m) => {
+          m.initGoogleAnalytics(gaId);
+          m.trackPageView(currentPath, seoMeta.title);
+        })
+        .catch(() => undefined);
     }
   }, [
     brands,
@@ -1522,19 +1564,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       setCartPulseTick((n) => n + 1);
-      trackEcommerceEvent('add_to_cart', {
-        currency: 'IRR',
-        value: unitPrice * Math.min(remainingShelfStock, addQty) * 10,
-        items: [
-          {
-            item_id: product.id,
-            item_name: product.nameFa,
-            item_brand: product.brand,
-            price: unitPrice * 10,
-            quantity: Math.min(remainingShelfStock, addQty),
-          },
-        ],
-      });
+      if (typeof window !== 'undefined' && typeof (window as unknown as { gtag?: unknown }).gtag === 'function') {
+        void import('../utils/analytics')
+          .then((m) => {
+            m.trackEcommerceEvent('add_to_cart', {
+              currency: 'IRR',
+              value: unitPrice * Math.min(remainingShelfStock, addQty) * 10,
+              items: [
+                {
+                  item_id: product.id,
+                  item_name: product.nameFa,
+                  item_brand: product.brand,
+                  price: unitPrice * 10,
+                  quantity: Math.min(remainingShelfStock, addQty),
+                },
+              ],
+            });
+          })
+          .catch(() => undefined);
+      }
       showToast(`«${product.nameFa}» به سبد خرید اضافه شد.`, 'success', {
         image: product.image,
         actionLabel: 'مشاهده سبد',

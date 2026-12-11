@@ -4852,16 +4852,18 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       express.static(distDir, {
         setHeaders(res, filePath) {
           const normalized = filePath.replace(/\\/g, '/');
-          if (normalized.includes('/assets/')) {
+          if (normalized.includes('/assets/') && !normalized.includes('/assets/aistudio/') && !normalized.endsWith('/logo-nobg-96.webp')) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           } else if (
             normalized.includes('/icons/') ||
+            normalized.includes('/assets/') ||
             normalized.endsWith('/favicon.svg') ||
-            normalized.endsWith('/apple-touch-icon.png')
+            normalized.endsWith('/apple-touch-icon.png') ||
+            normalized.endsWith('/manifest.webmanifest')
           ) {
             res.setHeader(
               'Cache-Control',
-              'public, max-age=604800, stale-while-revalidate=86400'
+              'public, max-age=2592000, stale-while-revalidate=86400'
             );
           } else if (normalized.endsWith('/index.html')) {
             res.setHeader('Cache-Control', 'no-cache');

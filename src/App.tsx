@@ -12,12 +12,8 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { BackToTopButton } from './components/BackToTopButton';
-import { CartDrawer } from './components/CartDrawer';
-import { CompareTray } from './components/CompareTray';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import { MobileMenuDrawer } from './components/MobileMenuDrawer';
 import { Navbar } from './components/Navbar';
 import { RouteTransitionBar } from './components/RouteTransitionBar';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -88,6 +84,18 @@ const ServerStatusPage = lazyWithRetry(() =>
 );
 const TermsPage = lazyWithRetry(() =>
   import('./pages/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const BackToTopButton = lazyWithRetry(() =>
+  import('./components/BackToTopButton').then((m) => ({ default: m.BackToTopButton }))
+);
+const CartDrawer = lazyWithRetry(() =>
+  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
+const CompareTray = lazyWithRetry(() =>
+  import('./components/CompareTray').then((m) => ({ default: m.CompareTray }))
+);
+const MobileMenuDrawer = lazyWithRetry(() =>
+  import('./components/MobileMenuDrawer').then((m) => ({ default: m.MobileMenuDrawer }))
 );
 
 const PageRouteFallback: React.FC = () => (
@@ -285,8 +293,17 @@ const ToastStack: React.FC = () => {
 };
 
 const StoreShell: React.FC = () => {
-  const { route, compareIds, storeSettings, user, buildHref, handleLinkClick, numeralMode } =
-    useStore();
+  const {
+    route,
+    compareIds,
+    storeSettings,
+    user,
+    buildHref,
+    handleLinkClick,
+    numeralMode,
+    cartDrawerOpen,
+    mobileMenuOpen,
+  } = useStore();
   const showCompareSpacer = compareIds.length > 0 && route.page !== 'compare';
 
   const maintenance = storeSettings.maintenance;
@@ -530,11 +547,25 @@ const StoreShell: React.FC = () => {
         </div>
       </main>
       <Footer />
-      <CompareTray />
+      {compareIds.length > 0 && (
+        <Suspense fallback={null}>
+          <CompareTray />
+        </Suspense>
+      )}
       <MobileBottomNav />
-      <MobileMenuDrawer />
-      <CartDrawer />
-      <BackToTopButton />
+      {mobileMenuOpen && (
+        <Suspense fallback={null}>
+          <MobileMenuDrawer />
+        </Suspense>
+      )}
+      {cartDrawerOpen && (
+        <Suspense fallback={null}>
+          <CartDrawer />
+        </Suspense>
+      )}
+      <Suspense fallback={null}>
+        <BackToTopButton />
+      </Suspense>
       <ToastStack />
     </div>
   );

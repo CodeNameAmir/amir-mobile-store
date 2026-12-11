@@ -703,7 +703,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Left side: Admin Link, Tracking, Mobile Search, Account & Cart CTA */}
-          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
             {user?.role === 'admin' && (
               <a
                 href="https://admin-panel-ams.codenameamir.ir/#/"
@@ -732,7 +732,7 @@ export const Navbar: React.FC = () => {
               data-testid="navbar-theme-toggle"
               aria-label={resolvedTheme === 'dark' ? 'تغییر به تم روشن' : 'تغییر به تم تاریک'}
               title={resolvedTheme === 'dark' ? 'تم روشن' : 'تم تاریک'}
-              className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] md:w-9 md:h-9 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
+              className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
             >
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-4 h-4 text-[#F59E0B]" strokeWidth={1.75} />
@@ -749,7 +749,7 @@ export const Navbar: React.FC = () => {
                   aria-label="اعلان‌ها و پیام‌ها"
                   aria-expanded={notifPopoverOpen}
                   onClick={() => setNotifPopoverOpen((prev) => !prev)}
-                  className="relative inline-flex items-center justify-center min-w-[36px] min-h-[36px] md:w-9 md:h-9 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
+                  className="relative inline-flex items-center justify-center min-w-[40px] min-h-[40px] md:w-10 md:h-10 rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
                 >
                   <Bell className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
                   {unreadNotificationCount > 0 && (
@@ -887,7 +887,7 @@ export const Navbar: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchFocused(false))}
               data-testid="navbar-account-link"
               aria-label={user ? user.fullName : 'حساب کاربری'}
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-1.5 sm:px-2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-1.5 sm:px-2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {user?.avatarUrl ? (
                 <img
@@ -1329,7 +1329,7 @@ export const Navbar: React.FC = () => {
                 navigateToCatalog({ category: 'offers', discountedOnly: true });
               }
             }}
-            className="px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FEF2F2] dark:bg-[#2F1517] text-[#D92D20] dark:text-[#FDA29B] transition-colors"
+            className="px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-[#FEF2F2] dark:bg-[#2F1517] text-[#B42318] dark:text-[#FDA29B] transition-colors"
           >
             شگفت‌انگیزها
           </a>

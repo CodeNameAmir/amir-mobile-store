@@ -54,7 +54,6 @@
     letter-spacing: 0;
     overflow-x: clip;
     max-width: 100%;
-    transition: background-color 180ms var(--ease-ui), color 180ms var(--ease-ui);
   }
 
   [lang="fa"],
@@ -437,8 +436,7 @@
 }
 
 .card-lift {
-  transition: transform 200ms var(--ease-ui), border-color 200ms var(--ease-ui),
-    box-shadow 220ms var(--ease-ui);
+  transition: transform 200ms var(--ease-ui), border-color 200ms var(--ease-ui);
 }
 
 .card-lift:hover {

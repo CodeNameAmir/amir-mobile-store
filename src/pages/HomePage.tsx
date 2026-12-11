@@ -13,7 +13,9 @@ import {
   Quote,
   Shield,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
+  Star,
   Tablet,
   Tag,
   Truck,
@@ -350,12 +352,12 @@ export const HomePage: React.FC = () => {
         </div>
       )}
 
-      {/* Promotional Banner Slider (Compact Single-Row on Mobile, Full Hero on Desktop) */}
+      {/* Promotional Hero (Reduced Width + Transactional Buy CTA beside Headline) */}
       {hp?.showHeroSlider !== false && currentSlide && (
         <section
           aria-roledescription="carousel"
           aria-label="پیشنهادهای ویژه فروشگاه"
-          className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-2.5 sm:pt-5 md:pt-7"
+          className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8 pt-2.5 sm:pt-4"
           onMouseEnter={() => setSliderPaused(true)}
           onMouseLeave={() => setSliderPaused(false)}
           onFocusCapture={() => setSliderPaused(true)}
@@ -373,58 +375,57 @@ export const HomePage: React.FC = () => {
             onTouchEnd={handleSliderTouchEnd}
             className="relative rounded-2xl overflow-hidden bg-[#13171F] dark:bg-[#141A24] border border-[#232936] dark:border-[#242E3E] text-white focus:outline-none"
           >
-            <div className="flex flex-row items-center justify-between gap-3 px-3.5 py-3 min-h-[144px] sm:min-h-[188px] sm:px-6 sm:py-5 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8 lg:p-12">
-              <div className="flex-1 min-w-0 lg:col-span-7 space-y-2 sm:space-y-3.5 lg:space-y-5 z-10">
+            <div className="flex flex-row items-center justify-between gap-3 sm:gap-5 px-3.5 py-3.5 sm:px-6 sm:py-5 lg:px-7 lg:py-6">
+              <div className="flex-1 min-w-0 z-10">
                 <div
                   key={currentSlide.id}
-                  className={`${hasInteractedWithSlider ? 'ui-enter ' : ''}space-y-1.5 sm:space-y-3 lg:space-y-5`}
+                  className={`${hasInteractedWithSlider ? 'ui-enter ' : ''}space-y-2 sm:space-y-2.5`}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     {currentSlide.badge && (
-                      <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-md sm:rounded-lg bg-white/10 border border-white/10 text-[10px] sm:text-xs font-medium text-[#CBD5E1] truncate max-w-full">
+                      <span className="inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-md bg-white/10 border border-white/10 text-[10px] sm:text-xs font-medium text-[#CBD5E1] truncate max-w-full">
                         {currentSlide.badge}
                       </span>
                     )}
                     {currentSlide.discountBadge && (
-                      <span className="lg:hidden inline-flex items-center px-2 py-0.5 rounded-md bg-[#D92D20] text-white text-[10px] font-semibold tabular-nums-fa">
-                        {currentSlide.discountBadge}
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#C81E1E] text-white text-[10px] sm:text-[11px] font-semibold tabular-nums-fa">
+                        {formatDigits(currentSlide.discountBadge, numeralMode)}
                       </span>
                     )}
                   </div>
 
-                  <h1 className="text-[15px] sm:text-2xl lg:text-[38px] font-semibold leading-[1.42] line-clamp-2 lg:line-clamp-none">
-                    {currentSlide.title}
-                  </h1>
+                  {/* Headline + One Clear Buy Button beside each other */}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+                    <h1 className="text-[15px] sm:text-xl lg:text-[24px] font-semibold leading-[1.45] line-clamp-2 min-w-0">
+                      {currentSlide.title}
+                    </h1>
 
-                  {currentSlide.subtitle && (
-                    <p className="hidden sm:block text-xs sm:text-sm lg:text-base text-[#A3B0C2] max-w-xl leading-6 sm:leading-7 font-normal line-clamp-2 lg:line-clamp-none">
-                      {currentSlide.subtitle}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-3 sm:gap-5 pt-1 sm:pt-2">
                     <a
                       href={buildHref(currentSlide.ctaHref)}
                       onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
                       data-testid="promo-slider-cta"
-                      className="inline-flex items-center gap-1.5 py-1.5 text-xs sm:text-sm font-medium text-white hover:text-[#CBD5E1] underline underline-offset-8 decoration-white/35 hover:decoration-white transition-colors whitespace-nowrap"
+                      className="self-start sm:self-center inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
                     >
+                      <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                       <span>{currentSlide.ctaLabel}</span>
-                      <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" strokeWidth={1.6} />
                     </a>
                   </div>
+
+                  {currentSlide.subtitle && (
+                    <p className="hidden md:block text-xs lg:text-[13px] text-[#B4BECC] max-w-2xl leading-6 line-clamp-2">
+                      {currentSlide.subtitle}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="w-[104px] sm:w-[164px] lg:w-full lg:col-span-5 shrink-0 flex flex-col items-center lg:items-end">
-                <div
-                  className="relative w-[104px] sm:w-[164px] lg:w-full lg:max-w-[440px] rounded-xl overflow-hidden bg-[#1B212C] border border-white/10"
-                >
+              <div className="w-[92px] sm:w-[144px] lg:w-[210px] shrink-0 flex flex-col items-end">
+                <div className="relative w-full rounded-xl overflow-hidden bg-[#1B212C] border border-white/10">
                   <a
                     href={buildHref(currentSlide.ctaHref)}
                     onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
-                    aria-label={currentSlide.captionTitle}
-                    className="relative block h-[108px] sm:h-[146px] lg:h-auto lg:aspect-[4/3] w-full overflow-hidden"
+                    aria-label={`مشاهده تصویر و مشخصات ${currentSlide.captionTitle}`}
+                    className="relative block h-[96px] sm:h-[124px] lg:h-[148px] w-full overflow-hidden"
                   >
                     {promoSlides.map((slide, idx) => {
                       const isActive = idx === safeSlideIndex;
@@ -443,10 +444,10 @@ export const HomePage: React.FC = () => {
                             alt={slide.title}
                             loading={idx === 0 ? 'eager' : 'lazy'}
                             fetchPriority={idx === 0 ? 'high' : 'auto'}
-                            optimizeWidth={640}
-                            sizes="(max-width: 640px) 104px, (max-width: 1024px) 164px, 440px"
-                            width={640}
-                            height={480}
+                            optimizeWidth={320}
+                            sizes="(max-width: 640px) 92px, (max-width: 1024px) 144px, 210px"
+                            width={320}
+                            height={240}
                             containerClassName={
                               slide.image.includes('dkstatics-public.digikala.com')
                                 ? 'w-full h-full bg-white'
@@ -454,7 +455,7 @@ export const HomePage: React.FC = () => {
                             }
                             className={
                               slide.image.includes('dkstatics-public.digikala.com')
-                                ? 'w-full h-full object-contain p-1.5 sm:p-2 lg:p-3'
+                                ? 'w-full h-full object-contain p-1.5 sm:p-2'
                                 : 'w-full h-full object-cover'
                             }
                           />
@@ -462,28 +463,21 @@ export const HomePage: React.FC = () => {
                       );
                     })}
                   </a>
-                  <div className="hidden lg:flex p-3.5 bg-[#161B24] border-t border-white/10 items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-white truncate">{currentSlide.captionTitle}</p>
-                      {currentSlide.captionSub && (
-                        <p className="text-[11px] text-[#94A3B8] tabular-nums-fa mt-0.5 truncate">
-                          {formatDigits(currentSlide.captionSub, numeralMode)}
-                        </p>
-                      )}
-                    </div>
-                    {currentSlide.discountBadge && (
-                      <span className="px-2.5 py-1 rounded-md bg-[#A84500] text-white text-[11px] font-medium tabular-nums-fa shrink-0">
-                        {formatDigits(currentSlide.discountBadge, numeralMode)}
-                      </span>
+                  <div className="hidden lg:flex px-3 py-2 bg-[#161B24] border-t border-white/10 items-center justify-between gap-2">
+                    <p className="text-[11px] font-medium text-white truncate">{currentSlide.captionTitle}</p>
+                    {currentSlide.captionSub && (
+                      <p className="text-[10px] text-[#B4BECC] tabular-nums-fa truncate shrink-0">
+                        {formatDigits(currentSlide.captionSub, numeralMode)}
+                      </p>
                     )}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Single-row Compact Navigation Controls (shared across Mobile & Desktop) */}
+            {/* Single-row Compact Navigation Controls */}
             {promoSlides.length > 1 && (
-              <div className="px-3.5 py-2 sm:px-6 sm:py-2.5 lg:px-12 lg:py-3 border-t border-white/10 bg-[#0F131A]/75 flex items-center justify-between gap-3">
+              <div className="px-3.5 py-2 sm:px-6 lg:px-7 border-t border-white/10 bg-[#0F131A]/75 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5 sm:gap-2">
                   <button
                     type="button"
@@ -493,7 +487,7 @@ export const HomePage: React.FC = () => {
                       setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
                     }}
                     aria-label="اسلاید قبلی"
-                    className="btn-tap w-8 h-8 rounded-lg text-white/75 hover:text-white flex items-center justify-center transition-colors"
+                    className="btn-tap min-w-[36px] min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
                   </button>
@@ -505,7 +499,7 @@ export const HomePage: React.FC = () => {
                       setActiveSlide((prev) => (prev + 1) % promoSlides.length);
                     }}
                     aria-label="اسلاید بعدی"
-                    className="btn-tap w-8 h-8 rounded-lg text-white/75 hover:text-white flex items-center justify-center transition-colors"
+                    className="btn-tap min-w-[36px] min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
                   </button>
@@ -531,7 +525,7 @@ export const HomePage: React.FC = () => {
                         setActiveSlide(idx);
                       }}
                       aria-label={`نمایش بنر ${formatDigits(idx + 1, numeralMode)}`}
-                      className="group h-8 min-w-[26px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                      className="group min-h-[36px] min-w-[32px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     >
                       <span
                         className={`w-5 sm:w-6 h-1.5 rounded-full bg-white origin-center transition-[transform,opacity] duration-200 ${
@@ -557,62 +551,87 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Digikala-Style Quick Category & Shortcut Icon Strip (Mobile Only) */}
-      {hp?.showCategoryStrip !== false && (
-      <section aria-label="دسترسی سریع دسته‌بندی‌ها" className="md:hidden px-3">
-        <div className="relative flex items-start gap-3 overflow-x-auto no-scrollbar py-1">
-          <a
-            href={buildHref('/catalog?cat=offers')}
-            onClick={(e) => {
-              if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-                e.preventDefault();
-                navigateToCatalog({ category: 'offers', discountedOnly: true });
-              }
-            }}
-            className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 text-center"
-          >
-            <span className="w-12 h-12 rounded-full bg-[#FEF2F2] dark:bg-[#2F1517] border-2 border-[#D92D20]/25 dark:border-[#7A271A] text-[#D92D20] dark:text-[#FDA29B] flex items-center justify-center">
-              <Percent className="w-5 h-5" strokeWidth={1.8} />
-            </span>
-            <span className="text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] leading-tight line-clamp-2">
-              شگفت‌انگیز
-            </span>
-          </a>
+      {/* Trust Proof Strip Directly Under Hero (Review Strip, Warranty Badge, Delivery Promise) */}
+      <section
+        data-testid="hero-trust-strip"
+        aria-label="امتیاز خریداران، ضمانت‌نامه رسمی و شرایط ارسال"
+        className="max-w-[1080px] mx-auto px-3 sm:px-4 lg:px-8"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3.5">
+          {/* Review Strip */}
+          <div className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] px-4 py-3 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#FDF1E8] dark:bg-[#2C1E10] text-[#A84500] dark:text-[#FBBF24] flex items-center justify-center shrink-0 mt-0.5">
+              <Star className="w-4 h-4 fill-current" strokeWidth={1.6} />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                  امتیاز {formatDigits('۴.۹', numeralMode)} از {formatDigits('۵', numeralMode)} ({formatDigits('۱,۲۴۰', numeralMode)}+ نظر)
+                </p>
+                <a
+                  href="#customer-reviews"
+                  className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline whitespace-nowrap shrink-0"
+                >
+                  دیدگاه‌ها
+                </a>
+              </div>
+              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1">
+                «تحویل {formatDigits('۲', numeralMode)} ساعته در تهران با پلمپ اصلی شرکتی»
+              </p>
+            </div>
+          </div>
 
-          {activeCategories.map((cat) => (
-            <a
-              key={`mob-strip-${cat.id}`}
-              href={buildHref(`/category/${encodeURIComponent(cat.slug)}`)}
-              onClick={(e) => {
-                if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-                  e.preventDefault();
-                  navigateToCatalog({ category: cat.slug as CategoryId });
-                }
-              }}
-              className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 text-center"
-            >
-              {cat.image ? (
-                <span className="w-12 h-12 rounded-full bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-1 overflow-hidden flex items-center justify-center shadow-xs">
-                  <SmartImage
-                    src={cat.image}
-                    alt={cat.label}
-                    optimizeWidth={120}
-                    width={44}
-                    height={44}
-                    className="w-full h-full object-cover rounded-full"
-                  />
-                </span>
-              ) : (
-                <span className="w-12 h-12 rounded-full bg-[#F1F3F6] dark:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center">
-                  {CATEGORY_ICONS[cat.slug] ?? <Smartphone className="w-5 h-5" strokeWidth={1.5} />}
-                </span>
-              )}
-              <span className="text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] leading-tight line-clamp-2">
-                {cat.label}
-              </span>
-            </a>
-          ))}
+          {/* Warranty Badge */}
+          <div className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] px-4 py-3 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] text-[#067647] dark:text-[#6CE9A6] flex items-center justify-center shrink-0 mt-0.5">
+              <ShieldCheck className="w-4 h-4" strokeWidth={1.7} />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                گارانتی {formatDigits('۱۸', numeralMode)} ماهه و رجیستری همتا
+              </p>
+              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1 tabular-nums-fa">
+                درج شناسه IMEI در فاکتور رسمی + {formatDigits('۷', numeralMode)} روز مهلت بازگشت
+              </p>
+            </div>
+          </div>
+
+          {/* Delivery Promise */}
+          <div className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] px-4 py-3 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center shrink-0 mt-0.5">
+              <Truck className="w-4 h-4" strokeWidth={1.7} />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                ارسال اکسپرس {formatDigits('۳', numeralMode)} ساعته در تهران
+              </p>
+              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1 tabular-nums-fa">
+                تحویل بیمه‌شده {formatDigits('۱', numeralMode)} تا {formatDigits('۲', numeralMode)} روز کاری به سراسر کشور
+              </p>
+            </div>
+          </div>
         </div>
+      </section>
+
+      {/* Mobile Compact Offers Shortcut */}
+      {hp?.showCategoryStrip !== false && (
+      <section aria-label="پیشنهادهای شگفت‌انگیز موبایل" className="md:hidden px-3">
+        <a
+          href={buildHref('/catalog?cat=offers')}
+          onClick={(e) => {
+            if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+              e.preventDefault();
+              navigateToCatalog({ category: 'offers', discountedOnly: true });
+            }
+          }}
+          className="rounded-xl bg-[#FEF2F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-[#B42318] dark:text-[#FDA29B]"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Percent className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+            <span>مشاهده کالاهای شگفت‌انگیز و تخفیف‌های روز</span>
+          </span>
+          <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+        </a>
       </section>
       )}
 
@@ -646,10 +665,10 @@ export const HomePage: React.FC = () => {
                   navigateToCatalog({ category: 'offers', discountedOnly: true });
                 }
               }}
+              aria-label="مشاهده همه تخفیف‌های شگفت‌انگیز"
               className="inline-flex items-center gap-1 py-1.5 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors shrink-0 whitespace-nowrap"
             >
-              <span className="md:hidden">مشاهده همه</span>
-              <span className="hidden md:inline">مشاهده همه تخفیف‌ها</span>
+              <span>مشاهده همه تخفیف‌ها</span>
               <ArrowLeft className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={1.6} />
             </a>
           </div>
@@ -726,12 +745,12 @@ export const HomePage: React.FC = () => {
         handleLinkClick={handleLinkClick}
       />
 
-      {/* Dynamic Category Grid (Desktop & Tablet — mobile uses compact icon strip above) */}
+      {/* Dynamic Category Grid (Visible on Mobile & Desktop for SEO Structure + Navigation) */}
       {hp?.showCategoryStrip !== false && (
-      <section className="hidden md:block max-w-[1440px] mx-auto px-4 lg:px-8 space-y-6">
+      <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-4 sm:space-y-6">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
               دسته‌بندی‌های تخصصی فروشگاه
             </h2>
             <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
@@ -741,14 +760,14 @@ export const HomePage: React.FC = () => {
           <a
             href={buildHref('/catalog')}
             onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5"
+            className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0 whitespace-nowrap"
           >
             <span>همه محصولات</span>
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
           </a>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 sm:gap-4">
           {activeCategories.map((cat) => (
             <a
               key={cat.id}
@@ -759,10 +778,10 @@ export const HomePage: React.FC = () => {
                   navigateToCatalog({ category: cat.slug as CategoryId });
                 }
               }}
-              className="group card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:shadow-sm p-4 text-center flex flex-col items-center gap-3"
+              className="group card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:shadow-sm p-3 sm:p-4 text-center flex flex-col items-center gap-2 sm:gap-3"
             >
               {cat.image ? (
-                <div className="w-14 h-14 rounded-lg bg-[#F3F5F8] dark:bg-[#10151E] overflow-hidden border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-[#F3F5F8] dark:bg-[#10151E] overflow-hidden border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
                   <SmartImage
                     src={cat.image}
                     alt={cat.label}
@@ -773,12 +792,14 @@ export const HomePage: React.FC = () => {
                   />
                 </div>
               ) : (
-                <div className="w-12 h-12 rounded-lg bg-[#F3F5F8] dark:bg-[#10151E] group-hover:bg-[#EAECEF] dark:group-hover:bg-[#253042] text-[#4A5464] dark:text-[#B4BECC] group-hover:text-[#11161E] dark:group-hover:text-[#F0F4F8] flex items-center justify-center transition-colors">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-[#F3F5F8] dark:bg-[#10151E] group-hover:bg-[#EAECEF] dark:group-hover:bg-[#253042] text-[#4A5464] dark:text-[#B4BECC] group-hover:text-[#11161E] dark:group-hover:text-[#F0F4F8] flex items-center justify-center transition-colors">
                   {CATEGORY_ICONS[cat.slug] ?? <Smartphone className="w-5 h-5" strokeWidth={1.5} />}
                 </div>
               )}
               <div>
-                <p className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] group-hover:text-[#1453D6] dark:group-hover:text-[#93B4F5] transition-colors">{cat.label}</p>
+                <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] group-hover:text-[#1453D6] dark:group-hover:text-[#93B4F5] transition-colors">
+                  {cat.label}
+                </h3>
                 <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] mt-0.5 line-clamp-1">{cat.subtitle}</p>
               </div>
             </a>
@@ -807,7 +828,7 @@ export const HomePage: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/brands')}
               className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0"
             >
-              <span>مشاهده همه</span>
+              <span>مشاهده همه برندها</span>
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
             </a>
           </div>
@@ -864,7 +885,7 @@ export const HomePage: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/catalog')}
               className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0"
             >
-              <span>مشاهده همه</span>
+              <span>مشاهده همه محصولات</span>
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
             </a>
           </div>
@@ -1110,7 +1131,7 @@ export const HomePage: React.FC = () => {
             onClick={(e) => handleLinkClick(e, '/blog')}
             className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0"
           >
-            <span>مشاهده همه</span>
+            <span>مشاهده همه مقالات</span>
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
           </a>
         </div>
@@ -1194,7 +1215,10 @@ export const HomePage: React.FC = () => {
 
       {/* Customer Testimonials (Horizontal Scroll on Mobile) */}
       {hp?.showTestimonials !== false && (
-      <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
+      <section
+        id="customer-reviews"
+        className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6 scroll-mt-24"
+      >
         <div>
           <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">تجربه خرید مشتریان ما</h2>
           <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
@@ -1224,6 +1248,154 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
       )}
+
+      {/* SEO Structured Directory, Buying Guide & Internal Category Links */}
+      <section
+        data-testid="home-seo-overview"
+        aria-labelledby="home-seo-heading"
+        className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8"
+      >
+        <div className="rounded-2xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-5 sm:p-8 space-y-5">
+          <div className="space-y-2.5 max-w-4xl">
+            <h2
+              id="home-seo-heading"
+              className="text-base sm:text-lg md:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]"
+            >
+              خرید گوشی هوشمند، تبلت و لوازم جانبی اورجینال از فروشگاه موبایل امیر
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6 sm:leading-7">
+              فروشگاه تخصصی موبایل امیر مرجع فروش گوشی‌های هوشمند اپل، سامسونگ، شیائومی و هواوی،
+              تبلت‌های حرفه‌ای، ساعت‌های هوشمند، هدفون‌های بی‌سیم و تجهیزات شارژ سریع GaN با تضمین اصالت
+              پلمپ و گارانتی ۱۸ ماهه شرکتی است. تمامی گوشی‌ها با شفافیت کامل درباره پارت‌نامبر،
+              وضعیت کد رجیستری سامانه همتا و فاکتور رسمی عرضه می‌شوند.
+            </p>
+            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6 sm:leading-7">
+              پیش از ثبت سفارش می‌توانید قیمت به‌روز گوشی‌ها را مقایسه کنید، شرایط خرید اقساطی یا تعویض
+              گوشی کارکرده را محاسبه نمایید و از ارسال اکسپرس ۳ ساعته در تهران یا ارسال بیمه‌شده ۱ تا ۲
+              روزه در سراسر کشور بهره‌مند شوید.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-4 border-t border-[#E4E8EE] dark:border-[#242E3E]">
+            <nav aria-label="لینک دسته‌بندی‌های فروشگاه" className="space-y-2">
+              <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                دسته‌بندی‌های تخصصی محصولات
+              </h3>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+                {activeCategories.map((cat) => (
+                  <li key={`seo-cat-${cat.id}`}>
+                    <a
+                      href={buildHref(`/category/${encodeURIComponent(cat.slug)}`)}
+                      onClick={(e) => {
+                        if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                          e.preventDefault();
+                          navigateToCatalog({ category: cat.slug as CategoryId });
+                        }
+                      }}
+                      className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    >
+                      {cat.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <nav aria-label="ابزارها و خدمات خرید موبایل" className="space-y-2">
+              <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                خدمات خرید، اقساط و مقایسه
+              </h3>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+                <li>
+                  <a
+                    href={buildHref('/catalog')}
+                    onClick={(e) => handleLinkClick(e, '/catalog')}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    کاتالوگ کامل کالاها
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={buildHref('/catalog?cat=offers')}
+                    onClick={(e) => {
+                      if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                        e.preventDefault();
+                        navigateToCatalog({ category: 'offers', discountedOnly: true });
+                      }
+                    }}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    فروش ویژه و تخفیف‌ها
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={buildHref('/installments')}
+                    onClick={(e) => handleLinkClick(e, '/installments')}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    خرید اقساطی و تعویض
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={buildHref('/compare')}
+                    onClick={(e) => handleLinkClick(e, '/compare')}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    مقایسه مشخصات فنی
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            <nav aria-label="برندها و راهنمای مشتریان" className="space-y-2">
+              <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                برندها، مجله و پشتیبانی
+              </h3>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+                <li>
+                  <a
+                    href={buildHref('/brands')}
+                    onClick={(e) => handleLinkClick(e, '/brands')}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    فهرست برندهای رسمی
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={buildHref('/blog')}
+                    onClick={(e) => handleLinkClick(e, '/blog')}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    مجله و بررسی تخصصی
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={buildHref('/tracking')}
+                    onClick={(e) => handleLinkClick(e, '/tracking')}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    پیگیری وضعیت سفارش
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={buildHref('/terms')}
+                    onClick={(e) => handleLinkClick(e, '/terms')}
+                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                  >
+                    شرایط گارانتی ۱۸ ماهه
+                  </a>
+                </li>
+              </ul>
+            </nav>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
