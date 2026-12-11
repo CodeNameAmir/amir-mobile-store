@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   AtSign,
@@ -13,7 +13,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { authApi, type PasswordLoginResponse, type SendOtpResponse } from '../../lib/authApi';
+import { API_BASE_URL, authApi, type PasswordLoginResponse, type SendOtpResponse } from '../../lib/authApi';
 import type { OtpPurpose } from '../../types/store';
 import {
   generateUsernameSuggestions,
@@ -42,13 +42,16 @@ interface OtpPendingState {
 }
 
 export const AuthPanel: React.FC = () => {
-  const { numeralMode, setAuthenticatedUser, showToast } = useStore();
+  const { numeralMode, setAuthenticatedUser, loginDemoUser, showToast } = useStore();
 
   const [tab, setTab] = useState<AuthTab>('password-login');
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [offerSignupEmail, setOfferSignupEmail] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const googlePopupRef = useRef<Window | null>(null);
+  const googlePollRef = useRef<number | null>(null);
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState('');
@@ -147,6 +150,114 @@ export const AuthPanel: React.FC = () => {
     if (!signupName.trim() && !signupEmail.trim()) return [];
     return generateUsernameSuggestions(signupEmail || signupName);
   }, [signupEmail, signupName, usernameStatus.suggestions]);
+
+  const stopGooglePolling = useCallback(() => {
+    if (googlePollRef.current !== null) {
+      window.clearInterval(googlePollRef.current);
+      googlePollRef.current = null;
+    }
+  }, []);
+
+  const completeGoogleLogin = useCallback(async () => {
+    try {
+      const res = await authApi.getMe();
+      if (res.authenticated && res.user) {
+        loginDemoUser(res.user);
+      } else {
+        setErrorMsg(
+          'ورود با گوگل انجام شد اما نشست کاربری در مرورگر ذخیره نشد. لطفاً کوکی‌های مرورگر را بررسی کرده و دوباره تلاش کنید.'
+        );
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'خطا در دریافت اطلاعات حساب کاربری پس از ورود با گوگل.'
+      );
+    }
+  }, [loginDemoUser]);
+
+  useEffect(() => {
+    const expectedOrigin = (() => {
+      if (typeof window === 'undefined') return '';
+      if (!API_BASE_URL) return window.location.origin;
+      try {
+        return new URL(API_BASE_URL, window.location.origin).origin;
+      } catch {
+        return window.location.origin;
+      }
+    })();
+
+    const handleMessage = (event: MessageEvent) => {
+      if (!expectedOrigin || event.origin !== expectedOrigin) return;
+      if (!googlePopupRef.current || event.source !== googlePopupRef.current) return;
+
+      const data = event.data as { type?: string; error?: string } | null;
+      if (data?.type === 'GOOGLE_AUTH_SUCCESS') {
+        stopGooglePolling();
+        googlePopupRef.current = null;
+        setGoogleLoading(false);
+        setErrorMsg(null);
+        void completeGoogleLogin();
+      } else if (data?.type === 'GOOGLE_AUTH_ERROR') {
+        stopGooglePolling();
+        googlePopupRef.current = null;
+        setGoogleLoading(false);
+        setErrorMsg(
+          typeof data.error === 'string' && data.error.trim()
+            ? data.error
+            : 'ورود با حساب گوگل ناموفق بود.'
+        );
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => {
+      window.removeEventListener('message', handleMessage);
+      stopGooglePolling();
+    };
+  }, [completeGoogleLogin, stopGooglePolling]);
+
+  const handleGoogleLogin = async () => {
+    setErrorMsg(null);
+    setOfferSignupEmail(null);
+    setGoogleLoading(true);
+    try {
+      const { url } = await authApi.getGoogleAuthUrl();
+      const popup = window.open(
+        url,
+        'amir_google_oauth',
+        'width=520,height=660,scrollbars=yes,resizable=yes'
+      );
+      if (!popup) {
+        setGoogleLoading(false);
+        setErrorMsg(
+          'پنجره بازشو (Popup) توسط مرورگر مسدود شد. لطفاً اجازه باز شدن پنجره را فعال کرده و دوباره تلاش کنید.'
+        );
+        return;
+      }
+
+      googlePopupRef.current = popup;
+      stopGooglePolling();
+      googlePollRef.current = window.setInterval(async () => {
+        if (!popup.closed) return;
+        stopGooglePolling();
+        googlePopupRef.current = null;
+        setGoogleLoading(false);
+        try {
+          const me = await authApi.getMe();
+          if (me.authenticated && me.user) {
+            loginDemoUser(me.user);
+          }
+        } catch {
+          // Ignore transient check errors when user closes popup manually
+        }
+      }, 500);
+    } catch (err) {
+      setGoogleLoading(false);
+      setErrorMsg(
+        err instanceof Error ? err.message : 'امکان شروع ورود با حساب گوگل وجود ندارد.'
+      );
+    }
+  };
 
   const switchTab = (next: AuthTab) => {
     setTab(next);
@@ -1112,6 +1223,54 @@ export const AuthPanel: React.FC = () => {
                 <span>{submitting ? 'در حال ارسال کد تایید...' : 'ایجاد حساب و ارسال کد تایید'}</span>
               </button>
             </form>
+          )}
+
+          {/* Google OAuth Sign-In */}
+          {!otpPending && tab !== 'reset-password' && (
+            <div className="space-y-4">
+              <div className="relative flex items-center gap-3">
+                <span className="h-px flex-1 bg-[#E4E8EE] dark:bg-[#242E3E]" />
+                <span className="text-[11px] font-medium text-[#576071] dark:text-[#8E99AA]">یا</span>
+                <span className="h-px flex-1 bg-[#E4E8EE] dark:bg-[#242E3E]" />
+              </div>
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={submitting || googleLoading}
+                data-testid="google-login-btn"
+                className="btn-tap w-full h-11 px-5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] disabled:opacity-60 border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors"
+              >
+                <svg
+                  className="w-4 h-4 shrink-0"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.27 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"
+                  />
+                </svg>
+                <span>
+                  {googleLoading
+                    ? 'در حال اتصال به گوگل...'
+                    : tab === 'signup'
+                    ? 'ثبت‌نام سریع با حساب گوگل'
+                    : 'ورود با حساب گوگل'}
+                </span>
+              </button>
+            </div>
           )}
 
           {/* Subtle Footer Switch Link */}

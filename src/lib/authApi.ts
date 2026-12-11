@@ -91,6 +91,7 @@ export interface UsernameAvailabilityResponse {
 export interface AuthStatusResponse extends ResendServiceStatus {
   authenticated: boolean;
   user: DemoUser | null;
+  googleAuthConfigured?: boolean;
   storageMode?: 'supabase' | 'dev-memory';
   sessionExpiresAt?: number;
 }
@@ -306,6 +307,10 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  },
+
+  async getGoogleAuthUrl(): Promise<{ url: string }> {
+    return requestJson<{ url: string }>('/api/auth/google/url');
   },
 
   async checkUsernameAvailability(

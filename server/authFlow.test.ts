@@ -1292,3 +1292,234 @@ test('HTTP Security Hardening: Helmet headers, password policy, SVG avatar XSS r
     );
   }
 });
+
+test('Google OAuth popup flow: state binding, PKCE, user creation, existing user login, and CSRF guards', async () => {
+  const unconfiguredApp = await createServerApp({
+    env: {
+      NODE_ENV: 'test',
+      AUTH_SESSION_SECRET: TEST_SECRET,
+      APP_URL: 'https://preview.run.app',
+    },
+    storage: createMemoryAuthStorage(),
+    disableVite: true,
+    sendEmail: async () => ({ sent: true, provider: 'resend', emailId: 'mock_unconf' }),
+  });
+  const unconfServer = http.createServer(unconfiguredApp);
+  await new Promise<void>((resolve) => unconfServer.listen(0, '127.0.0.1', resolve));
+  const unconfAddr = unconfServer.address() as { port: number };
+  const unconfBase = `http://127.0.0.1:${unconfAddr.port}`;
+  try {
+    const statusRes = await fetch(`${unconfBase}/api/auth/status`);
+    assert.equal(statusRes.status, 200);
+    const statusBody = (await statusRes.json()) as { googleAuthConfigured?: boolean };
+    assert.equal(statusBody.googleAuthConfigured, false);
+
+    const urlRes = await fetch(`${unconfBase}/api/auth/google/url`);
+    assert.equal(urlRes.status, 503);
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      unconfServer.close((err) => (err ? reject(err) : resolve()))
+    );
+  }
+
+  const storage = createMemoryAuthStorage();
+  let mockProfile = {
+    sub: 'google-sub-1',
+    email: 'google.buyer@example.com',
+    emailVerified: true,
+    name: 'سارا کریمی',
+    picture: 'https://lh3.googleusercontent.com/a/default-user',
+  };
+
+  const app = await createServerApp({
+    env: {
+      NODE_ENV: 'production',
+      AUTH_SESSION_SECRET: TEST_SECRET,
+      CORS_ORIGIN: ALLOWED_ORIGIN,
+      APP_URL: 'https://api-preview.run.app',
+      GOOGLE_CLIENT_ID: 'test-google-client-id.apps.googleusercontent.com',
+      GOOGLE_CLIENT_SECRET: 'test-google-client-secret',
+    },
+    storage,
+    disableVite: true,
+    sendEmail: async () => ({ sent: true, provider: 'resend', emailId: 'mock_google' }),
+    googleOAuthExchange: async (params) => {
+      assert.equal(params.redirectUri, 'https://api-preview.run.app/auth/google/callback');
+      assert.equal(params.clientId, 'test-google-client-id.apps.googleusercontent.com');
+      assert.equal(params.clientSecret, 'test-google-client-secret');
+      assert.ok(params.codeVerifier.length >= 32);
+      return mockProfile;
+    },
+  });
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address() as { port: number };
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    const statusRes = await fetch(`${baseUrl}/api/auth/status`, {
+      headers: {
+        Origin: ALLOWED_ORIGIN,
+        'X-Forwarded-Proto': 'https',
+      },
+    });
+    assert.equal(statusRes.status, 200);
+    const statusData = (await statusRes.json()) as { googleAuthConfigured?: boolean };
+    assert.equal(statusData.googleAuthConfigured, true);
+
+    // 1. Fetch Google Auth URL and capture browser-bound nonce cookie
+    const urlJar = createCookieJar();
+    const urlRes = await fetch(`${baseUrl}/api/auth/google/url`, {
+      headers: {
+        Origin: ALLOWED_ORIGIN,
+        'X-Forwarded-Proto': 'https',
+      },
+    });
+    assert.equal(urlRes.status, 200);
+    const setCookies = urlJar.capture(urlRes);
+    const stateCookieRaw = setCookies.find((c) => c.startsWith('google_oauth_state_nonce='));
+    assert.ok(stateCookieRaw, 'Expected google_oauth_state_nonce cookie');
+    assert.match(stateCookieRaw!, /HttpOnly/i);
+    assert.match(stateCookieRaw!, /SameSite=None/i);
+    assert.match(stateCookieRaw!, /Secure/i);
+    assert.doesNotMatch(stateCookieRaw!, /Partitioned/i);
+
+    const { url } = (await urlRes.json()) as { url: string };
+    const parsedGoogleUrl = new URL(url);
+    assert.equal(parsedGoogleUrl.origin, 'https://accounts.google.com');
+    assert.equal(
+      parsedGoogleUrl.searchParams.get('redirect_uri'),
+      'https://api-preview.run.app/auth/google/callback'
+    );
+    assert.equal(parsedGoogleUrl.searchParams.get('code_challenge_method'), 'S256');
+    const state = parsedGoogleUrl.searchParams.get('state') || '';
+    assert.ok(state.length >= 32);
+
+    // 2. Callback without cookie must fail with 400 (CSRF protection)
+    const missingCookieCb = await fetch(
+      `${baseUrl}/auth/google/callback?code=auth-code-1&state=${encodeURIComponent(state)}`,
+      { headers: { 'X-Forwarded-Proto': 'https' } }
+    );
+    assert.equal(missingCookieCb.status, 400);
+    const missingCookieHtml = await missingCookieCb.text();
+    assert.match(missingCookieHtml, /GOOGLE_AUTH_ERROR/);
+
+    // 3. Issue fresh state and complete callback -> creates new user & sets amir_session
+    const freshJar = createCookieJar();
+    const urlRes2 = await fetch(`${baseUrl}/api/auth/google/url`, {
+      headers: {
+        Origin: ALLOWED_ORIGIN,
+        'X-Forwarded-Proto': 'https',
+      },
+    });
+    freshJar.capture(urlRes2);
+    const { url: url2 } = (await urlRes2.json()) as { url: string };
+    const state2 = new URL(url2).searchParams.get('state') || '';
+
+    const cbRes = await fetch(
+      `${baseUrl}/auth/google/callback?code=auth-code-2&state=${encodeURIComponent(state2)}`,
+      {
+        headers: {
+          Cookie: freshJar.header(),
+          'X-Forwarded-Proto': 'https',
+        },
+      }
+    );
+    assert.equal(cbRes.status, 200);
+    freshJar.capture(cbRes);
+    const cbHtml = await cbRes.text();
+    assert.match(cbHtml, /GOOGLE_AUTH_SUCCESS/);
+    assert.ok(cbHtml.includes(ALLOWED_ORIGIN));
+    assert.ok(freshJar.get('amir_session'), 'Expected amir_session cookie after Google login');
+
+    // Replaying the same state must fail
+    const replayRes = await fetch(
+      `${baseUrl}/auth/google/callback?code=auth-code-2&state=${encodeURIComponent(state2)}`,
+      {
+        headers: {
+          Cookie: freshJar.header(),
+          'X-Forwarded-Proto': 'https',
+        },
+      }
+    );
+    assert.equal(replayRes.status, 400);
+
+    // 4. Verify /api/auth/me returns the created Google user
+    const meRes = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: {
+        Origin: ALLOWED_ORIGIN,
+        Cookie: freshJar.header(),
+        'X-Forwarded-Proto': 'https',
+      },
+    });
+    assert.equal(meRes.status, 200);
+    const meBody = (await meRes.json()) as {
+      authenticated: boolean;
+      user: { email: string; fullName: string; emailVerified: boolean; avatarUrl?: string } | null;
+    };
+    assert.equal(meBody.authenticated, true);
+    assert.equal(meBody.user?.email, 'google.buyer@example.com');
+    assert.equal(meBody.user?.fullName, 'سارا کریمی');
+    assert.equal(meBody.user?.emailVerified, true);
+    assert.equal(meBody.user?.avatarUrl, 'https://lh3.googleusercontent.com/a/default-user');
+
+    // 5. Trailing slash callback (/auth/google/callback/) logs into existing user
+    const jar3 = createCookieJar();
+    const urlRes3 = await fetch(`${baseUrl}/api/auth/google/url`, {
+      headers: { Origin: ALLOWED_ORIGIN, 'X-Forwarded-Proto': 'https' },
+    });
+    jar3.capture(urlRes3);
+    const state3 = new URL(((await urlRes3.json()) as { url: string }).url).searchParams.get('state') || '';
+    const trailingCbRes = await fetch(
+      `${baseUrl}/auth/google/callback/?code=auth-code-3&state=${encodeURIComponent(state3)}`,
+      {
+        headers: { Cookie: jar3.header(), 'X-Forwarded-Proto': 'https' },
+      }
+    );
+    assert.equal(trailingCbRes.status, 200);
+    jar3.capture(trailingCbRes);
+    assert.ok(jar3.get('amir_session'));
+
+    // 6. Unverified email is rejected
+    mockProfile = { ...mockProfile, emailVerified: false };
+    const jar4 = createCookieJar();
+    const urlRes4 = await fetch(`${baseUrl}/api/auth/google/url`, {
+      headers: { Origin: ALLOWED_ORIGIN, 'X-Forwarded-Proto': 'https' },
+    });
+    jar4.capture(urlRes4);
+    const state4 = new URL(((await urlRes4.json()) as { url: string }).url).searchParams.get('state') || '';
+    const unverifiedCbRes = await fetch(
+      `${baseUrl}/auth/google/callback?code=auth-code-4&state=${encodeURIComponent(state4)}`,
+      {
+        headers: { Cookie: jar4.header(), 'X-Forwarded-Proto': 'https' },
+      }
+    );
+    assert.equal(unverifiedCbRes.status, 400);
+
+    // 7. Blocked user is rejected with 403
+    mockProfile = { ...mockProfile, emailVerified: true };
+    const existingUser = await storage.findUserByEmail('google.buyer@example.com');
+    assert.ok(existingUser);
+    await storage.updateUser(existingUser!.id, (prev) => ({ ...prev, isBlocked: true }));
+
+    const jar5 = createCookieJar();
+    const urlRes5 = await fetch(`${baseUrl}/api/auth/google/url`, {
+      headers: { Origin: ALLOWED_ORIGIN, 'X-Forwarded-Proto': 'https' },
+    });
+    jar5.capture(urlRes5);
+    const state5 = new URL(((await urlRes5.json()) as { url: string }).url).searchParams.get('state') || '';
+    const blockedCbRes = await fetch(
+      `${baseUrl}/auth/google/callback?code=auth-code-5&state=${encodeURIComponent(state5)}`,
+      {
+        headers: { Cookie: jar5.header(), 'X-Forwarded-Proto': 'https' },
+      }
+    );
+    assert.equal(blockedCbRes.status, 403);
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      server.close((err) => (err ? reject(err) : resolve()))
+    );
+  }
+});
+

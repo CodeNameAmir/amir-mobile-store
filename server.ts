@@ -78,6 +78,17 @@ import {
   createAdminPhaseRouter,
   apiNotFoundJsonHandler,
 } from './server/express-admin-phase-routes.ts';
+import {
+  consumeGoogleOAuthState,
+  createGoogleOAuthState,
+  exchangeGoogleCodeForUser,
+  getGoogleOAuthAppUrl,
+  getGoogleOAuthCredentials,
+  getGoogleOAuthRedirectUri,
+  GOOGLE_AUTHORIZE_URL,
+  GOOGLE_OAUTH_STATE_COOKIE_NAME,
+  renderGoogleOAuthCallbackHtml,
+} from './server/googleOAuth.ts';
 
 const SESSION_COOKIE_NAME = 'amir_session';
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -129,6 +140,7 @@ export interface CreateServerAppOptions {
   disableVite?: boolean;
   sendEmail?: typeof sendEmailWithResend;
   onOtpIssued?: (info: { email: string; purpose: OtpPurpose; code: string }) => void;
+  googleOAuthExchange?: typeof exchangeGoogleCodeForUser;
 }
 
 export async function createServerApp(options: CreateServerAppOptions = {}) {
@@ -667,6 +679,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       }
       res.json({
         ...getResendProviderStatus(),
+        googleAuthConfigured: getGoogleOAuthCredentials(configEnv).configured,
         storageMode: authService.storageMode,
         authenticated: Boolean(auth),
         user: auth ? toPublicUser(auth.user) : null,
@@ -1614,6 +1627,257 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       res.json({ ok: true });
     } catch (err) {
       next(err);
+    }
+  });
+
+  app.get('/api/auth/google/url', moderateWriteLimiter, (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const creds = getGoogleOAuthCredentials(configEnv);
+    if (!creds.configured) {
+      res.status(503).json({
+        error: 'ورود با حساب گوگل هنوز روی سرور پیکربندی نشده است.',
+      });
+      return;
+    }
+
+    const appOrigin = (() => {
+      try {
+        return new URL(getGoogleOAuthAppUrl(configEnv)).origin;
+      } catch {
+        return 'http://localhost:3000';
+      }
+    })();
+
+    let openerOrigin = appOrigin;
+    if (typeof req.headers.origin === 'string' && req.headers.origin.trim()) {
+      try {
+        openerOrigin = new URL(req.headers.origin.trim()).origin;
+      } catch {
+        openerOrigin = appOrigin;
+      }
+    } else if (typeof req.headers.referer === 'string' && req.headers.referer.trim()) {
+      try {
+        const refOrigin = new URL(req.headers.referer.trim()).origin;
+        if (isOriginAllowed(refOrigin, corsCfg.allowedOrigins, isProd && !isAiStudioPreview, appOrigin)) {
+          openerOrigin = refOrigin;
+        }
+      } catch {
+        openerOrigin = appOrigin;
+      }
+    }
+
+    const { state, nonce, codeChallenge } = createGoogleOAuthState(openerOrigin);
+    const useSecureStateCookie =
+      (isProd || isHttpsRequest(req)) && configEnv.ALLOW_INSECURE_COOKIE !== 'true';
+
+    res.cookie(GOOGLE_OAUTH_STATE_COOKIE_NAME, nonce, {
+      httpOnly: true,
+      secure: useSecureStateCookie,
+      sameSite: useSecureStateCookie ? 'none' : 'lax',
+      path: '/auth/google/callback',
+      maxAge: 10 * 60 * 1000,
+    });
+
+    const params = new URLSearchParams({
+      client_id: creds.clientId,
+      redirect_uri: getGoogleOAuthRedirectUri(configEnv),
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+      prompt: 'select_account',
+    });
+
+    res.json({ url: `${GOOGLE_AUTHORIZE_URL}?${params.toString()}` });
+  });
+
+  app.get(['/auth/google/callback', '/auth/google/callback/'], async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const errorParam = typeof req.query.error === 'string' ? req.query.error : undefined;
+    const code = typeof req.query.code === 'string' ? req.query.code : undefined;
+    const state = typeof req.query.state === 'string' ? req.query.state : undefined;
+    const cookies = parseCookies(req.headers.cookie);
+    const stateNonce = cookies[GOOGLE_OAUTH_STATE_COOKIE_NAME];
+
+    const useSecureStateCookie =
+      (isProd || isHttpsRequest(req)) && configEnv.ALLOW_INSECURE_COOKIE !== 'true';
+    res.clearCookie(GOOGLE_OAUTH_STATE_COOKIE_NAME, {
+      httpOnly: true,
+      secure: useSecureStateCookie,
+      sameSite: useSecureStateCookie ? 'none' : 'lax',
+      path: '/auth/google/callback',
+    });
+
+    const fallbackOrigin = (() => {
+      try {
+        return new URL(getGoogleOAuthAppUrl(configEnv)).origin;
+      } catch {
+        return 'http://localhost:3000';
+      }
+    })();
+
+    const consumed = consumeGoogleOAuthState(state, stateNonce);
+    const targetOrigin = consumed?.openerOrigin || fallbackOrigin;
+
+    if (errorParam) {
+      res.status(400).type('html').send(
+        renderGoogleOAuthCallbackHtml({
+          success: false,
+          targetOrigin,
+          errorMessage:
+            errorParam === 'access_denied'
+              ? 'ورود با حساب گوگل توسط شما لغو شد.'
+              : 'احراز هویت با گوگل تکمیل نشد.',
+        })
+      );
+      return;
+    }
+
+    if (!code || !consumed) {
+      res.status(400).type('html').send(
+        renderGoogleOAuthCallbackHtml({
+          success: false,
+          targetOrigin,
+          errorMessage: 'نشست ورود گوگل منقضی یا نامعتبر است. لطفاً دوباره تلاش کنید.',
+        })
+      );
+      return;
+    }
+
+    const creds = getGoogleOAuthCredentials(configEnv);
+    if (!creds.configured) {
+      res.status(500).type('html').send(
+        renderGoogleOAuthCallbackHtml({
+          success: false,
+          targetOrigin,
+          errorMessage: 'پیکربندی ورود با گوگل روی سرور کامل نیست.',
+        })
+      );
+      return;
+    }
+
+    try {
+      const exchangeFn = options.googleOAuthExchange || exchangeGoogleCodeForUser;
+      const profile = await exchangeFn({
+        code,
+        codeVerifier: consumed.codeVerifier,
+        redirectUri: getGoogleOAuthRedirectUri(configEnv),
+        clientId: creds.clientId,
+        clientSecret: creds.clientSecret,
+      });
+
+      const email = normalizeEmail(profile.email);
+      if (!isValidEmail(email) || !profile.emailVerified) {
+        res.status(400).type('html').send(
+          renderGoogleOAuthCallbackHtml({
+            success: false,
+            targetOrigin,
+            errorMessage: 'ایمیل حساب گوگل شما تایید نشده است و امکان ورود با آن وجود ندارد.',
+          })
+        );
+        return;
+      }
+
+      const avatarCheck = validateAvatarUrlServer(profile.picture);
+      const validAvatarUrl = avatarCheck.ok ? avatarCheck.value : undefined;
+
+      let user = await authService.findUserByEmail(email);
+      if (user) {
+        if (user.isBlocked || user.isActive === false) {
+          res.status(403).type('html').send(
+            renderGoogleOAuthCallbackHtml({
+              success: false,
+              targetOrigin,
+              errorMessage: 'حساب کاربری شما مسدود یا غیرفعال شده است.',
+            })
+          );
+          return;
+        }
+        const updated = await authService.updateUserRecord(user.id, (prev) => ({
+          ...prev,
+          emailVerified: true,
+          ...(prev.fullName.trim().length < 2 && profile.name
+            ? { fullName: profile.name.slice(0, 80) }
+            : {}),
+          ...(!prev.avatarUrl && validAvatarUrl ? { avatarUrl: validAvatarUrl } : {}),
+        }));
+        if (updated) {
+          user = updated;
+        }
+      } else {
+        const displayName =
+          profile.name && profile.name.trim().length >= 2
+            ? profile.name.trim().slice(0, 80)
+            : email.split('@')[0] || 'کاربر گوگل';
+
+        user = await authService.createUserAccount({
+          email,
+          fullName: displayName,
+          phone: '',
+        });
+
+        if (validAvatarUrl) {
+          const withAvatar = await authService.updateUserRecord(user.id, (prev) => ({
+            ...prev,
+            avatarUrl: validAvatarUrl,
+          }));
+          if (withAvatar) {
+            user = withAvatar;
+          }
+        }
+
+        const welcome = buildWelcomeEmailContent({ fullName: user.fullName });
+        void dispatchEmail({
+          to: user.email,
+          subject: welcome.subject,
+          html: welcome.html,
+          idempotencyKey: `welcome-${user.id}`,
+          tags: [{ name: 'category', value: 'welcome' }],
+        }).catch(() => undefined);
+      }
+
+      const session = await authService.issueSessionToken(user.id);
+      if (!session) {
+        res.status(500).type('html').send(
+          renderGoogleOAuthCallbackHtml({
+            success: false,
+            targetOrigin,
+            errorMessage: 'خطا در ایجاد نشست کاربری.',
+          })
+        );
+        return;
+      }
+
+      if (normalizeRole(user.role) === 'admin') {
+        void storage
+          .createAuditLog({
+            adminUserId: user.id,
+            adminEmail: user.email,
+            action: 'security.admin_login',
+            entityType: 'user',
+            entityId: user.id,
+            details: { method: 'google_oauth', ip: req.ip || '' },
+          })
+          .catch(() => undefined);
+      }
+
+      setSessionCookie(req, res, session.token);
+      res.status(200).type('html').send(
+        renderGoogleOAuthCallbackHtml({
+          success: true,
+          targetOrigin,
+        })
+      );
+    } catch (err) {
+      console.error('Google OAuth callback error:', err);
+      res.status(500).type('html').send(
+        renderGoogleOAuthCallbackHtml({
+          success: false,
+          targetOrigin,
+          errorMessage: 'خطا در برقراری ارتباط با سرویس احراز هویت گوگل.',
+        })
+      );
     }
   });
 
