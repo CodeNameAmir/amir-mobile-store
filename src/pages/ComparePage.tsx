@@ -55,15 +55,16 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
       >
         <X className="w-4 h-4" strokeWidth={1.5} />
       </button>
-      <div className="aspect-[4/3] rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
+      <div className="h-36 sm:h-40 w-full max-w-[180px] mx-auto rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden p-2">
         <SmartImage
           src={product.image}
           fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
           alt={product.nameFa}
-          optimizeWidth={320}
-          width={320}
-          height={240}
-          className="w-full h-full object-cover"
+          optimizeWidth={240}
+          width={180}
+          height={160}
+          containerClassName="w-full h-full bg-white"
+          className="w-full h-full object-contain"
         />
       </div>
       <a

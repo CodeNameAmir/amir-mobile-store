@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatDigits, formatToman } from '../utils/storeLogic';
+import { formatCartItemDisplayTitle, formatDigits, formatToman } from '../utils/storeLogic';
 import { useDialogA11y } from '../utils/useDialogA11y';
 import { resolveFallbackProductImage } from '../data/catalog';
 import { SmartImage } from './SmartImage';
@@ -145,6 +145,7 @@ export const CartDrawer: React.FC = () => {
             <ul className="space-y-3" aria-label="اقلام داخل سبد خرید">
               {cart.map((item) => {
                 const maxStock = Math.max(item.qty, item.stockCount || 0);
+                const displayTitle = formatCartItemDisplayTitle(item.nameFa, item.storageLabel);
                 return (
                   <li
                     key={item.key}
@@ -160,7 +161,7 @@ export const CartDrawer: React.FC = () => {
                       <SmartImage
                         src={item.image}
                         fallbackSrc={resolveFallbackProductImage(item.nameFa, item.slug)}
-                        alt={item.nameFa}
+                        alt={displayTitle}
                         optimizeWidth={180}
                         sizes="80px"
                         width={80}
@@ -180,7 +181,7 @@ export const CartDrawer: React.FC = () => {
                           }
                           className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] line-clamp-2 block leading-5"
                         >
-                          {item.nameFa}
+                          {displayTitle}
                         </a>
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
                           <span className="inline-flex items-center gap-1">

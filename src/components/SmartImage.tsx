@@ -38,6 +38,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   'data-testid': testId,
 }) => {
   const rawSrc = useMemo(() => String(src || '').trim(), [src]);
+  const safeAlt = useMemo(() => String(alt || '').trim() || 'تصویر محصول', [alt]);
 
   const optimizedSrc = useMemo(
     () => optimizeImageUrl(rawSrc, { width: optimizeWidth, quality: optimizeQuality }),
@@ -81,20 +82,22 @@ export const SmartImage: React.FC<SmartImageProps> = ({
 
   const activeSrcSet = stage === 'optimized' ? responsiveSrcSet : undefined;
 
-  if (stage === 'failed' || !activeSrc) {
+  if (stage === 'failed' || !activeSrc || !activeSrc.trim()) {
     return (
       <div
         data-testid={testId}
         className={`flex flex-col items-center justify-center bg-[#F3F5F8] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] ${containerClassName || className}`}
-        aria-label={alt}
+        aria-label={safeAlt}
       >
         <Smartphone className="w-10 h-10 text-[#576071] dark:text-[#8E99AA] mb-2" strokeWidth={1.5} />
         <span className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] px-2 text-center line-clamp-1">
-          {alt}
+          {safeAlt}
         </span>
       </div>
     );
   }
+
+  const isDigikalaCdn = rawSrc.includes('dkstatics-public.digikala.com');
 
   return (
     <div className={`relative overflow-hidden ${containerClassName || 'bg-[#F3F5F8] dark:bg-[#10151E] w-full h-full'}`}>
@@ -102,7 +105,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
         src={activeSrc}
         srcSet={activeSrcSet}
         sizes={activeSrcSet ? sizes || `${optimizeWidth}px` : undefined}
-        alt={alt}
+        alt={safeAlt}
         width={width}
         height={height}
         data-testid={testId}
@@ -112,12 +115,16 @@ export const SmartImage: React.FC<SmartImageProps> = ({
         referrerPolicy="no-referrer"
         onError={() => {
           if (stage === 'optimized') {
-            if (rawSrc && rawSrc !== optimizedSrc) {
+            if (!isDigikalaCdn && rawSrc && rawSrc !== optimizedSrc) {
               setStage('raw');
               return;
             }
             if (proxySrc) {
               setStage('proxy');
+              return;
+            }
+            if (rawSrc && rawSrc !== optimizedSrc) {
+              setStage('raw');
               return;
             }
             if (resolvedFallback) {

@@ -2899,13 +2899,13 @@ export function normalizePhone(raw: unknown): string {
 }
 
 const PERSIAN_SEARCH_ALIASES: Record<string, string> = {
-  آیفون: 'iphone',
   ایفون: 'iphone',
   اپل: 'apple',
-  آیپد: 'ipad',
   ایپد: 'ipad',
   ایرپاد: 'airpods',
+  ایرپادز: 'airpods',
   واچ: 'watch',
+  ساعت: 'watch',
   سامسونگ: 'samsung',
   گلکسی: 'galaxy',
   شیائومی: 'xiaomi',
@@ -2915,7 +2915,6 @@ const PERSIAN_SEARCH_ALIASES: Record<string, string> = {
   پورا: 'pura',
   میت: 'mate',
   انر: 'honor',
-  آنر: 'honor',
   موتورولا: 'motorola',
   انکر: 'anker',
   اولترا: 'ultra',
@@ -2923,9 +2922,72 @@ const PERSIAN_SEARCH_ALIASES: Record<string, string> = {
   مکس: 'max',
   پرومکس: 'pro max',
   پرمکس: 'pro max',
+  پلاس: 'plus',
   پاوربانک: 'power bank',
   شارژر: 'charger',
+  هدفون: 'headphone',
+  قاب: 'case',
 };
+
+function normalizeSearchTextServer(raw: string): string {
+  return toEnglishDigitsServer(raw)
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/آ/g, 'ا')
+    .replace(/أ|إ/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/\u200c/g, ' ')
+    .toLowerCase()
+    .trim();
+}
+
+function isFlagshipPhoneProductServer(p: ProductDTO): boolean {
+  const cat = String(p.category || '').trim().toLowerCase();
+  if (cat === 'flagship-phones') return true;
+  if (cat !== 'phones') return false;
+  const text = normalizeSearchTextServer(`${p.nameFa || ''} ${p.nameEn || ''} ${p.slug || ''}`);
+  if (
+    /(pro\s*max|ultra|pura|\bpro\b|fold|flip|پرومکس|پرو\s*مکس|اولترا|پورا|پرچمدار)/.test(text)
+  ) {
+    return true;
+  }
+  return Number.isFinite(p.price) && p.price >= 55_000_000;
+}
+
+function scoreProductSearchMatchServer(p: ProductDTO, queryRaw: string): number {
+  const normalizedQuery = normalizeSearchTextServer(queryRaw);
+  if (!normalizedQuery) return 0;
+
+  const titleText = normalizeSearchTextServer(`${p.nameFa} ${p.nameEn} ${p.slug}`);
+  const brandText = normalizeSearchTextServer(p.brand);
+  const customText = (p.customSpecs || []).map((s) => `${s.label} ${s.value}`).join(' ');
+  const fullText = normalizeSearchTextServer(
+    `${p.nameFa} ${p.nameEn} ${p.slug} ${p.brand} ${p.specs.chipset} ${p.specs.storageDefault} ${customText}`
+  );
+
+  let score = 0;
+  if (titleText.includes(normalizedQuery)) score += 120;
+  else if (fullText.includes(normalizedQuery)) score += 50;
+
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  for (const token of tokens) {
+    const alias = PERSIAN_SEARCH_ALIASES[token];
+    const terms = alias ? alias.split(/\s+/).filter(Boolean) : [token];
+    if (terms.every((t) => brandText === t || brandText.includes(t))) score += 45;
+    if (terms.every((t) => titleText.includes(t))) score += 35;
+    else if (terms.every((t) => fullText.includes(t))) score += 12;
+  }
+
+  const queryMentionsAccessory = /(قاب|گلس|کیس|شارژر|کابل|محافظ|هدفون|هندزفری|پاوربانک|case|charger|cable|audio|headphone)/.test(
+    normalizedQuery
+  );
+  const catLow = String(p.category || '').trim().toLowerCase();
+  if (!queryMentionsAccessory && (catLow === 'phones' || catLow === 'flagship-phones' || catLow === 'tablets')) {
+    score += 25;
+  }
+  if (p.inStock && p.stockCount > 0) score += 10;
+  return score;
+}
 
 function levenshteinDistanceServer(a: string, b: string): number {
   const m = a.length;
@@ -2950,19 +3012,39 @@ function levenshteinDistanceServer(a: string, b: string): number {
   return dp[n];
 }
 
-function fuzzyWordMatchServer(token: string, haystack: string, words: string[]): boolean {
+function fuzzyWordMatchServer(tokenRaw: string, haystack: string, words: string[]): boolean {
+  const token = normalizeSearchTextServer(tokenRaw);
+  if (!token) return true;
   if (haystack.includes(token)) return true;
-  const alias = PERSIAN_SEARCH_ALIASES[token];
-  if (alias && haystack.includes(alias)) return true;
 
-  const candidates = [token, ...(alias ? alias.split(/\s+/) : [])];
-  for (const cand of candidates) {
-    if (cand.length < 3) continue;
-    const maxDist = cand.length <= 4 ? 1 : 2;
-    for (const w of words) {
-      if (Math.abs(w.length - cand.length) > maxDist) continue;
-      if (levenshteinDistanceServer(cand, w) <= maxDist) return true;
+  const alias = PERSIAN_SEARCH_ALIASES[token];
+  if (alias) {
+    const aliasParts = alias.split(/\s+/).filter(Boolean);
+    if (aliasParts.length > 0 && aliasParts.every((part) => haystack.includes(part))) {
+      return true;
     }
+    return false;
+  }
+
+  const isPersian = /[\u0600-\u06FF]/.test(token);
+  if (isPersian) {
+    if (token.length < 5) return false;
+    for (const w of words) {
+      if (!/[\u0600-\u06FF]/.test(w)) continue;
+      if (w[0] !== token[0]) continue;
+      if (Math.abs(w.length - token.length) > 1) continue;
+      if (levenshteinDistanceServer(token, w) <= 1) return true;
+    }
+    return false;
+  }
+
+  if (token.length < 4) return false;
+  const maxDist = token.length <= 4 ? 1 : 2;
+  for (const w of words) {
+    if (/[\u0600-\u06FF]/.test(w)) continue;
+    if (w[0] !== token[0]) continue;
+    if (Math.abs(w.length - token.length) > maxDist) continue;
+    if (levenshteinDistanceServer(token, w) <= maxDist) return true;
   }
   return false;
 }
@@ -3102,7 +3184,7 @@ export function filterAndSortProducts(
     category && category !== 'all' && category !== 'offers'
       ? getDescendantCategoryIdsServer(query.categories ?? DEFAULT_DEV_CATEGORIES, category)
       : null;
-  const searchRaw = toEnglishDigitsServer(query.q || '').trim().toLowerCase();
+  const searchRaw = normalizeSearchTextServer(query.q || '');
   const brandFilter = (query.brand || '')
     .split(',')
     .map((b) => b.trim().toLowerCase())
@@ -3119,6 +3201,9 @@ export function filterAndSortProducts(
     const prodCategory = String(p.category || '').trim().toLowerCase();
     if (category === 'offers') {
       if (!p.discountPercent || p.discountPercent <= 0) return false;
+    } else if (category === 'flagship-phones') {
+      const catMatch = allowedCategories ? allowedCategories.has(prodCategory) : false;
+      if (!catMatch && !isFlagshipPhoneProductServer(p)) return false;
     } else if (allowedCategories && !allowedCategories.has(prodCategory)) {
       return false;
     }
@@ -3186,9 +3271,9 @@ export function filterAndSortProducts(
 
     if (searchRaw) {
       const customText = (p.customSpecs || []).map((s) => `${s.label} ${s.value}`).join(' ');
-      const haystack = toEnglishDigitsServer(
-        `${p.nameFa} ${p.nameEn} ${p.slug} ${p.brand} ${p.category} ${p.specs.chipset} ${p.specs.storageDefault} ${customText}`
-      ).toLowerCase();
+      const haystack = normalizeSearchTextServer(
+        `${p.nameFa} ${p.nameEn} ${p.slug} ${p.brand} ${p.specs.chipset} ${p.specs.storageDefault} ${customText}`
+      );
       if (!haystack.includes(searchRaw)) {
         const words = haystack.split(/[\s\-_/.,·،()]+/).filter(Boolean);
         const tokens = searchRaw.split(/\s+/).filter(Boolean);
@@ -3236,7 +3321,17 @@ export function filterAndSortProducts(
       break;
     case 'newest':
     default:
-      sorted.sort((a, b) => stockOrder(a) - stockOrder(b) || compareNewestProductsServer(a, b));
+      if (searchRaw) {
+        sorted.sort(
+          (a, b) =>
+            scoreProductSearchMatchServer(b, searchRaw) -
+              scoreProductSearchMatchServer(a, searchRaw) ||
+            stockOrder(a) - stockOrder(b) ||
+            compareNewestProductsServer(a, b)
+        );
+      } else {
+        sorted.sort((a, b) => stockOrder(a) - stockOrder(b) || compareNewestProductsServer(a, b));
+      }
       break;
   }
 

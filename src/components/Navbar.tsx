@@ -336,7 +336,7 @@ export const Navbar: React.FC = () => {
   return (
     <>
       {/* Top quiet utility strip */}
-      <div className="bg-[#F1F3F6] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] text-xs py-2 hidden md:block no-print">
+      <div className="bg-[#F1F3F6] dark:bg-[#10151E] border-b border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] text-xs py-2 hidden lg:block no-print">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6 whitespace-nowrap min-w-0">
             {announcementActive && announcementText ? (
@@ -371,7 +371,7 @@ export const Navbar: React.FC = () => {
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="py-1 inline-flex items-center hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors tabular-nums-fa"
+              className="min-h-[44px] -my-2 inline-flex items-center hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors tabular-nums-fa"
             >
               پشتیبانی:{' '}
               <span dir="ltr" className="inline-block tabular-nums-fa">
@@ -388,7 +388,7 @@ export const Navbar: React.FC = () => {
                   : 'تغییر نمایش اعداد به فارسی'
               }
               title={numeralMode === 'fa' ? 'نمایش اعداد انگلیسی' : 'نمایش اعداد فارسی'}
-              className="px-1.5 py-1 text-[11px] font-medium text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors tabular-nums-fa"
+              className="min-h-[44px] -my-2 px-1.5 text-[11px] font-medium text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] inline-flex items-center transition-colors tabular-nums-fa"
             >
               {numeralMode === 'fa' ? 'اعداد: فارسی' : 'اعداد: English'}
             </button>
@@ -398,16 +398,16 @@ export const Navbar: React.FC = () => {
 
       {/* Main Sticky Header */}
       <header className="sticky top-0 z-40 bg-white dark:bg-[#141A24] border-b border-[#E4E8EE] dark:border-[#242E3E] no-print">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-14 md:h-[72px] flex items-center justify-between gap-2 sm:gap-3 md:gap-6">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 h-14 lg:h-[72px] flex items-center justify-between gap-1.5 sm:gap-3 lg:gap-6">
           {/* Right side: Mobile Menu Button + Brand */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <div className="flex flex-1 lg:flex-initial items-center gap-1 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="باز کردن منوی ناوبری"
               aria-expanded={mobileMenuOpen}
               data-testid="mobile-menu-open-btn"
-              className="md:hidden min-w-[44px] min-h-[44px] -mr-1 rounded-xl text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] inline-flex items-center justify-center transition-colors shrink-0"
+              className="lg:hidden min-w-[44px] min-h-[44px] -mr-1 rounded-xl text-[#11161E] dark:text-[#F0F4F8] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] inline-flex items-center justify-center transition-colors shrink-0"
             >
               <Menu className="w-5 h-5" strokeWidth={1.75} />
             </button>
@@ -415,7 +415,7 @@ export const Navbar: React.FC = () => {
             <a
               href={buildHref('/')}
               onClick={(e) => handleLinkClick(e, '/', () => setMobileSearchFocused(false))}
-              className="flex items-center gap-1.5 sm:gap-2.5 min-h-[44px] sm:min-h-0 min-w-0"
+              className="flex items-center gap-1.5 sm:gap-2.5 min-h-[44px] lg:min-h-0 min-w-0 max-w-full"
             >
               <img
                 src={storeLogoUrl}
@@ -424,10 +424,10 @@ export const Navbar: React.FC = () => {
                 height={44}
                 decoding="async"
                 fetchPriority="high"
-                className="w-7 h-7 md:w-11 md:h-11 object-contain shrink-0"
+                className="w-7 h-7 lg:w-11 lg:h-11 object-contain shrink-0"
               />
               <div className="flex flex-col leading-tight min-w-0">
-                <span className="text-[12.5px] sm:text-[13px] md:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] whitespace-nowrap">
+                <span className="text-[12px] sm:text-[13px] lg:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate lg:whitespace-nowrap">
                   {storeName}
                 </span>
                 <span className="text-[11px] font-normal text-[#576071] dark:text-[#8E99AA] hidden sm:block truncate max-w-[210px]">
@@ -438,7 +438,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Center: Search bar with smart autocomplete & recent searches */}
-          <div className="hidden md:block flex-1 max-w-xl relative">
+          <div className="hidden lg:block flex-1 max-w-xl relative">
             <form onSubmit={handleSearchSubmit} role="search">
               <input
                 type="search"
@@ -637,8 +637,19 @@ export const Navbar: React.FC = () => {
                           }}
                           className="w-full p-3 flex items-center gap-3 hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] text-right transition-colors"
                         >
-                          <div className="w-11 h-11 rounded-lg bg-[#F3F5F8] dark:bg-[#F3F5F8] overflow-hidden shrink-0">
-                            <SmartImage src={item.image} fallbackSrc={resolveFallbackProductImage(item.brand, item.category)} alt={item.nameFa} optimizeWidth={160} sizes="44px" width={44} height={44} className="w-full h-full object-cover" />
+                          <div className="w-11 h-11 rounded-lg bg-white border border-[#E4E8EE] overflow-hidden shrink-0">
+                            <SmartImage
+                              src={item.image}
+                              fallbackSrc={resolveFallbackProductImage(item.brand, item.category)}
+                              alt={item.nameFa}
+                              loading="eager"
+                              optimizeWidth={160}
+                              sizes="44px"
+                              width={44}
+                              height={44}
+                              containerClassName="w-full h-full bg-white"
+                              className="w-full h-full object-contain p-0.5"
+                            />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">{item.nameFa}</p>
@@ -703,14 +714,14 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Left side: Admin Link, Tracking, Mobile Search, Account & Cart CTA */}
-          <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 lg:gap-2.5 shrink-0">
             {user?.role === 'admin' && (
               <a
                 href="https://admin-panel-ams.codenameamir.ir/#/"
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="nav-admin-link"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-1.5 text-[#A84500] dark:text-[#F59E0B] hover:underline underline-offset-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
+                className="hidden md:inline-flex items-center gap-1.5 min-h-[44px] px-2 text-[#A84500] dark:text-[#F59E0B] hover:underline underline-offset-4 text-xs font-medium transition-colors whitespace-nowrap shrink-0"
               >
                 <Settings className="w-4 h-4" strokeWidth={1.5} />
                 <span>پنل مدیریت</span>
@@ -720,7 +731,7 @@ export const Navbar: React.FC = () => {
             <a
               href={buildHref('/tracking')}
               onClick={(e) => handleLinkClick(e, '/tracking')}
-              className="hidden xl:inline-flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+              className="hidden xl:inline-flex items-center gap-1.5 min-h-[44px] px-2 text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               <PackageSearch className="w-4 h-4" strokeWidth={1.5} />
               پیگیری مرسوله
@@ -732,7 +743,7 @@ export const Navbar: React.FC = () => {
               data-testid="navbar-theme-toggle"
               aria-label={resolvedTheme === 'dark' ? 'تغییر به تم روشن' : 'تغییر به تم تاریک'}
               title={resolvedTheme === 'dark' ? 'تم روشن' : 'تم تاریک'}
-              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] md:min-w-[40px] md:min-h-[40px] rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
+              className="hidden sm:inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] transition-colors shrink-0"
             >
               {resolvedTheme === 'dark' ? (
                 <Sun className="w-4 h-4 text-[#F59E0B]" strokeWidth={1.75} />
@@ -887,13 +898,13 @@ export const Navbar: React.FC = () => {
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileSearchFocused(false))}
               data-testid="navbar-account-link"
               aria-label={user ? user.fullName : 'حساب کاربری'}
-              className="inline-flex items-center justify-center sm:justify-start gap-1.5 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-[40px] px-1.5 sm:px-2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center sm:justify-start gap-1.5 min-w-[44px] min-h-[44px] px-1.5 sm:px-2 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8] hover:underline underline-offset-4 text-xs lg:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
             >
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
                   alt={user.fullName}
-                  className="w-5 h-5 md:w-6 md:h-6 rounded-full object-cover border border-[#DCE1E8] dark:border-[#2A3548]"
+                  className="w-5 h-5 lg:w-6 lg:h-6 rounded-full object-cover border border-[#DCE1E8] dark:border-[#2A3548]"
                 />
               ) : (
                 <User className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
@@ -903,7 +914,7 @@ export const Navbar: React.FC = () => {
                 <span
                   dir="ltr"
                   data-testid="navbar-username-badge"
-                  className="hidden md:inline text-[#576071] dark:text-[#8E99AA] font-mono text-[11px]"
+                  className="hidden lg:inline text-[#576071] dark:text-[#8E99AA] font-mono text-[11px]"
                 >
                   @{user.username}
                 </span>
@@ -933,7 +944,7 @@ export const Navbar: React.FC = () => {
               }}
               data-testid="nav-cart-btn"
               aria-label={`سبد خرید (${formatDigits(cartSummary.itemCount, numeralMode)} کالا)`}
-              className={`btn-tap relative inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 sm:px-[18px] py-2 sm:py-[10px] rounded-[8px] bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs md:text-[13px] font-semibold leading-none transition-colors whitespace-nowrap shrink-0 ${
+              className={`btn-tap relative inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 sm:px-[18px] py-2 rounded-[8px] bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs lg:text-[13px] font-semibold leading-none transition-colors whitespace-nowrap shrink-0 ${
                 cartPulsing ? 'cart-bump ring-2 ring-[#1453D6]/30' : ''
               }`}
             >
@@ -961,10 +972,10 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Desktop & Tablet Category Strip */}
+        {/* Desktop Category Strip */}
         <nav
           aria-label="دسته‌بندی محصولات"
-          className="hidden md:block border-t border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24]"
+          className="hidden lg:block border-t border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24]"
         >
           <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-11 flex items-center justify-between gap-3">
             <ul className="flex items-center gap-0.5 overflow-x-auto no-scrollbar">
@@ -980,7 +991,7 @@ export const Navbar: React.FC = () => {
                       rel={item.openInNewTab || isExternal ? 'noopener noreferrer' : undefined}
                       aria-current={active ? 'page' : undefined}
                       onClick={(e) => handleNavClick(e, item)}
-                      className={`relative px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                      className={`relative min-h-[44px] px-2.5 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                         active
                           ? 'text-[#1453D6] dark:text-[#93B4F5]'
                           : item.accent
@@ -989,7 +1000,7 @@ export const Navbar: React.FC = () => {
                       }`}
                     >
                       {active && (
-                        <span className="absolute inset-0 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] -z-0" />
+                        <span className="absolute inset-x-0 inset-y-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] -z-0" />
                       )}
                       <span className="relative z-10 inline-flex items-center gap-1.5">
                         {item.icon === 'compare' && <Scale className="w-4 h-4" strokeWidth={1.5} />}
@@ -1011,7 +1022,7 @@ export const Navbar: React.FC = () => {
               <a
                 href={buildHref('/terms')}
                 onClick={(e) => handleLinkClick(e, '/terms')}
-                className={`py-1.5 px-1 inline-flex items-center transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] px-1.5 inline-flex items-center transition-colors whitespace-nowrap ${
                   route.page === 'terms'
                     ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
                     : 'hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1022,7 +1033,7 @@ export const Navbar: React.FC = () => {
               <a
                 href={buildHref('/about')}
                 onClick={(e) => handleLinkClick(e, '/about')}
-                className={`py-1.5 px-1 inline-flex items-center transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] px-1.5 inline-flex items-center transition-colors whitespace-nowrap ${
                   route.page === 'about'
                     ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
                     : 'hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1033,7 +1044,7 @@ export const Navbar: React.FC = () => {
               <a
                 href={buildHref('/contact')}
                 onClick={(e) => handleLinkClick(e, '/contact')}
-                className={`py-1.5 px-1 inline-flex items-center transition-colors whitespace-nowrap ${
+                className={`min-h-[44px] px-1.5 inline-flex items-center transition-colors whitespace-nowrap ${
                   route.page === 'contact'
                     ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
                     : 'hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
@@ -1046,10 +1057,10 @@ export const Navbar: React.FC = () => {
         </nav>
       </header>
 
-      {/* Mobile Dedicated Search & Quick Navigation Strip */}
+      {/* Mobile & Tablet Dedicated Search & Quick Navigation Strip */}
       <div
         data-testid="mobile-search-quick-strip"
-        className="md:hidden bg-white dark:bg-[#141A24] border-b border-[#E4E8EE] dark:border-[#242E3E] px-3 py-2 space-y-2 relative z-30 no-print"
+        className="lg:hidden bg-white dark:bg-[#141A24] border-b border-[#E4E8EE] dark:border-[#242E3E] px-3 py-2 space-y-2 relative z-30 no-print"
       >
         <div className="relative">
           <form onSubmit={handleSearchSubmit} role="search" className="relative">
@@ -1239,16 +1250,18 @@ export const Navbar: React.FC = () => {
                               }}
                               className="w-full p-2.5 flex items-center gap-2.5 hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] text-right transition-colors"
                             >
-                              <div className="w-10 h-10 rounded-lg bg-[#F3F5F8] overflow-hidden shrink-0">
+                              <div className="w-10 h-10 rounded-lg bg-white border border-[#E4E8EE] overflow-hidden shrink-0">
                                 <SmartImage
                                   src={item.image}
                                   fallbackSrc={resolveFallbackProductImage(item.brand, item.category)}
                                   alt={item.nameFa}
+                                  loading="eager"
                                   optimizeWidth={160}
                                   sizes="40px"
                                   width={40}
                                   height={40}
-                                  className="w-full h-full object-cover"
+                                  containerClassName="w-full h-full bg-white"
+                                  className="w-full h-full object-contain p-0.5"
                                 />
                               </div>
                               <div className="flex-1 min-w-0">

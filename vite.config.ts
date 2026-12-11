@@ -29,6 +29,10 @@ function copyIndexTo404Plugin(): Plugin {
         'contact',
         'terms',
         'privacy',
+        'cart',
+        'checkout',
+        'tracking',
+        'account',
       ]);
 
       try {

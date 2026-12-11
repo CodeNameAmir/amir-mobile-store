@@ -278,6 +278,32 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
     });
     applyDocumentSeoMeta(seoMeta);
 
+    const colorList = Array.isArray(product.colors) ? product.colors : [];
+    const currentColor = colorList.find((c) => c.id === selectedColorId) ?? colorList[0];
+    const publishedVariants = (product.variants || []).filter((v) => v.isPublished !== false);
+    const variantPool = publishedVariants.length > 0 ? publishedVariants : product.variants || [];
+    const colorHexLow = (currentColor?.hex || '').toLowerCase();
+    const matchedVariants = variantPool.filter(
+      (v) =>
+        (!v.storage || !selectedStorage || v.storage === selectedStorage) &&
+        (v.colorId === currentColor?.id ||
+          v.colorNameFa === (currentColor?.name || '') ||
+          (v.colorHex || '').toLowerCase() === colorHexLow)
+    );
+    const currentVariant =
+      matchedVariants.find((v) => v.id === selectedVariantId) ??
+      matchedVariants[0] ??
+      variantPool.find((v) => v.storage === selectedStorage) ??
+      null;
+    const offerPriceToman = currentVariant
+      ? currentVariant.priceToman
+      : getVariantPrice(product, selectedStorage).price;
+    const offerInStock =
+      product.inStock &&
+      (typeof currentVariant?.availableStock === 'number'
+        ? currentVariant.availableStock > 0
+        : product.stockCount > 0);
+
     upsertJsonLdScript(
       'product-jsonld',
       buildProductJsonLd(product, {
@@ -285,6 +311,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
         reviewCount: effectiveReviewCount,
         ratingValue: product.rating,
         reviews,
+        priceToman: offerPriceToman,
+        inStock: offerInStock,
       })
     );
     upsertJsonLdScript(
@@ -306,7 +334,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ slug }) =>
       removeJsonLdScript('product-jsonld');
       removeJsonLdScript('product-breadcrumb-jsonld');
     };
-  }, [brands, categories, product, reviews, reviewsLoading, storeSettings.seoSettings]);
+  }, [
+    brands,
+    categories,
+    product,
+    reviews,
+    reviewsLoading,
+    selectedColorId,
+    selectedStorage,
+    selectedVariantId,
+    storeSettings.seoSettings,
+  ]);
 
   const galleryImages = useMemo(() => {
     if (!product) return [];

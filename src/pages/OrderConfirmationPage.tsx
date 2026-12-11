@@ -24,6 +24,7 @@ import { resolveFallbackProductImage } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
 import type { OrderLookupResult, OrderRecord } from '../types/store';
 import {
+  formatCartItemDisplayTitle,
   formatDigits,
   formatPersianDate,
   formatStorePrice,
@@ -491,7 +492,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           </div>
 
           <div className="space-y-3">
-            {order.items.map((item) => (
+            {order.items.map((item) => {
+              const displayTitle = formatCartItemDisplayTitle(item.nameFa, item.storageLabel);
+              return (
               <div
                 key={item.key}
                 className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center gap-3.5"
@@ -500,7 +503,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                   <SmartImage
                     src={item.image}
                     fallbackSrc={resolveFallbackProductImage(item.nameFa, item.slug)}
-                    alt={item.nameFa}
+                    alt={displayTitle}
                     optimizeWidth={160}
                     sizes="64px"
                     width={64}
@@ -514,7 +517,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                     onClick={(e) => handleLinkClick(e, `/product/${item.slug}`)}
                     className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] line-clamp-1 transition-colors"
                   >
-                    {item.nameFa}
+                    {displayTitle}
                   </a>
                   <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
                     {item.colorName} · {item.storageLabel} · {formatDigits(item.qty, numeralMode)} عدد
@@ -524,7 +527,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                   {formatStorePrice(item.unitPrice * item.qty, storeSettings, numeralMode).formatted}
                 </p>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4 space-y-2.5 text-xs">

@@ -460,13 +460,13 @@ export function calculateInstallmentPlan(
 }
 
 const PERSIAN_SEARCH_ALIASES: Record<string, string> = {
-  آیفون: 'iphone',
   ایفون: 'iphone',
   اپل: 'apple',
-  آیپد: 'ipad',
   ایپد: 'ipad',
   ایرپاد: 'airpods',
+  ایرپادز: 'airpods',
   واچ: 'watch',
+  ساعت: 'watch',
   سامسونگ: 'samsung',
   گلکسی: 'galaxy',
   شیائومی: 'xiaomi',
@@ -476,7 +476,6 @@ const PERSIAN_SEARCH_ALIASES: Record<string, string> = {
   پورا: 'pura',
   میت: 'mate',
   انر: 'honor',
-  آنر: 'honor',
   موتورولا: 'motorola',
   انکر: 'anker',
   اولترا: 'ultra',
@@ -484,9 +483,24 @@ const PERSIAN_SEARCH_ALIASES: Record<string, string> = {
   مکس: 'max',
   پرومکس: 'pro max',
   پرمکس: 'pro max',
+  پلاس: 'plus',
   پاوربانک: 'power bank',
   شارژر: 'charger',
+  هدفون: 'headphone',
+  قاب: 'case',
 };
+
+function normalizeSearchText(raw: string): string {
+  return toEnglishDigits(raw)
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/آ/g, 'ا')
+    .replace(/أ|إ/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/\u200c/g, ' ')
+    .toLowerCase()
+    .trim();
+}
 
 export function levenshteinDistance(a: string, b: string): number {
   const m = a.length;
@@ -511,19 +525,40 @@ export function levenshteinDistance(a: string, b: string): number {
   return dp[n];
 }
 
-function fuzzyWordMatch(token: string, haystack: string, words: string[]): boolean {
+function fuzzyWordMatch(tokenRaw: string, haystack: string, words: string[]): boolean {
+  const token = normalizeSearchText(tokenRaw);
+  if (!token) return true;
   if (haystack.includes(token)) return true;
-  const alias = PERSIAN_SEARCH_ALIASES[token];
-  if (alias && haystack.includes(alias)) return true;
 
-  const candidates = [token, ...(alias ? alias.split(/\s+/) : [])];
-  for (const cand of candidates) {
-    if (cand.length < 3) continue;
-    const maxDist = cand.length <= 4 ? 1 : 2;
-    for (const w of words) {
-      if (Math.abs(w.length - cand.length) > maxDist) continue;
-      if (levenshteinDistance(cand, w) <= maxDist) return true;
+  const alias = PERSIAN_SEARCH_ALIASES[token];
+  if (alias) {
+    const aliasParts = alias.split(/\s+/).filter(Boolean);
+    if (aliasParts.length > 0 && aliasParts.every((part) => haystack.includes(part))) {
+      return true;
     }
+    // Intentional Persian term -> alias lookup should never trigger fuzzy Levenshtein typo matching on the English alias
+    return false;
+  }
+
+  const isPersian = /[\u0600-\u06FF]/.test(token);
+  if (isPersian) {
+    if (token.length < 5) return false;
+    for (const w of words) {
+      if (!/[\u0600-\u06FF]/.test(w)) continue;
+      if (w[0] !== token[0]) continue;
+      if (Math.abs(w.length - token.length) > 1) continue;
+      if (levenshteinDistance(token, w) <= 1) return true;
+    }
+    return false;
+  }
+
+  if (token.length < 4) return false;
+  const maxDist = token.length <= 4 ? 1 : 2;
+  for (const w of words) {
+    if (/[\u0600-\u06FF]/.test(w)) continue;
+    if (w[0] !== token[0]) continue;
+    if (Math.abs(w.length - token.length) > maxDist) continue;
+    if (levenshteinDistance(token, w) <= maxDist) return true;
   }
   return false;
 }
@@ -619,14 +654,64 @@ function compareNewestProducts(a: Product, b: Product): number {
   return a.releaseOrder - b.releaseOrder;
 }
 
+export function isFlagshipPhoneProduct(
+  p: Pick<Product, 'category' | 'nameFa' | 'nameEn' | 'slug' | 'price'>
+): boolean {
+  const cat = String(p.category || '').trim().toLowerCase();
+  if (cat === 'flagship-phones') return true;
+  if (cat !== 'phones') return false;
+  const text = normalizeSearchText(`${p.nameFa || ''} ${p.nameEn || ''} ${p.slug || ''}`);
+  if (
+    /(pro\s*max|ultra|pura|\bpro\b|fold|flip|پرومکس|پرو\s*مکس|اولترا|پورا|پرچمدار)/.test(text)
+  ) {
+    return true;
+  }
+  return Number.isFinite(p.price) && p.price >= 55_000_000;
+}
+
+export function scoreProductSearchMatch(product: Product, queryRaw: string): number {
+  const normalizedQuery = normalizeSearchText(queryRaw);
+  if (!normalizedQuery) return 0;
+
+  const titleText = normalizeSearchText(`${product.nameFa} ${product.nameEn} ${product.slug}`);
+  const brandText = normalizeSearchText(product.brand);
+  const customText = (product.customSpecs || []).map((s) => `${s.label} ${s.value}`).join(' ');
+  const fullText = normalizeSearchText(
+    `${product.nameFa} ${product.nameEn} ${product.slug} ${product.brand} ${product.specs.chipset} ${product.specs.storageDefault} ${customText}`
+  );
+
+  let score = 0;
+  if (titleText.includes(normalizedQuery)) score += 120;
+  else if (fullText.includes(normalizedQuery)) score += 50;
+
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  for (const token of tokens) {
+    const alias = PERSIAN_SEARCH_ALIASES[token];
+    const terms = alias ? alias.split(/\s+/).filter(Boolean) : [token];
+    if (terms.every((t) => brandText === t || brandText.includes(t))) score += 45;
+    if (terms.every((t) => titleText.includes(t))) score += 35;
+    else if (terms.every((t) => fullText.includes(t))) score += 12;
+  }
+
+  const queryMentionsAccessory = /(قاب|گلس|کیس|شارژر|کابل|محافظ|هدفون|هندزفری|پاوربانک|case|charger|cable|audio|headphone)/.test(
+    normalizedQuery
+  );
+  const catLow = String(product.category || '').trim().toLowerCase();
+  if (!queryMentionsAccessory && (catLow === 'phones' || catLow === 'flagship-phones' || catLow === 'tablets')) {
+    score += 25;
+  }
+  if (product.inStock && product.stockCount > 0) score += 10;
+  return score;
+}
+
 export function matchesProductSearch(product: Product, queryRaw: string): boolean {
-  const normalizedQuery = toEnglishDigits(queryRaw.trim().toLowerCase());
+  const normalizedQuery = normalizeSearchText(queryRaw);
   if (!normalizedQuery) return true;
 
   const customText = (product.customSpecs || []).map((s) => `${s.label} ${s.value}`).join(' ');
-  const haystack = toEnglishDigits(
-    `${product.nameFa} ${product.nameEn} ${product.slug} ${product.brand} ${product.category} ${product.specs.chipset} ${product.specs.storageDefault} ${customText}`
-  ).toLowerCase();
+  const haystack = normalizeSearchText(
+    `${product.nameFa} ${product.nameEn} ${product.slug} ${product.brand} ${product.specs.chipset} ${product.specs.storageDefault} ${customText}`
+  );
 
   if (haystack.includes(normalizedQuery)) return true;
 
@@ -642,16 +727,20 @@ export function filterAndSortProducts(
   filters: FilterState,
   categories: CategoryItem[] = []
 ): Product[] {
+  const categoryKey = String(filters.category || 'all').trim().toLowerCase();
   const allowedCategories =
-    filters.category !== 'all' && filters.category !== 'offers'
+    categoryKey !== 'all' && categoryKey !== 'offers'
       ? categories.length > 0
-        ? getDescendantCategoryIds(categories, filters.category)
-        : new Set([String(filters.category).toLowerCase()])
+        ? getDescendantCategoryIds(categories, categoryKey)
+        : new Set([categoryKey])
       : null;
 
   const filtered = products.filter((p) => {
-    if (filters.category === 'offers') {
+    if (categoryKey === 'offers') {
       if (!p.discountPercent || p.discountPercent <= 0) return false;
+    } else if (categoryKey === 'flagship-phones') {
+      const catMatch = allowedCategories ? allowedCategories.has(String(p.category).toLowerCase()) : false;
+      if (!catMatch && !isFlagshipPhoneProduct(p)) return false;
     } else if (allowedCategories && !allowedCategories.has(String(p.category).toLowerCase())) {
       return false;
     }
@@ -784,7 +873,17 @@ export function filterAndSortProducts(
       break;
     case 'newest':
     default:
-      sorted.sort((a, b) => stockOrder(a) - stockOrder(b) || compareNewestProducts(a, b));
+      if (filters.searchQuery.trim()) {
+        sorted.sort(
+          (a, b) =>
+            scoreProductSearchMatch(b, filters.searchQuery) -
+              scoreProductSearchMatch(a, filters.searchQuery) ||
+            stockOrder(a) - stockOrder(b) ||
+            compareNewestProducts(a, b)
+        );
+      } else {
+        sorted.sort((a, b) => stockOrder(a) - stockOrder(b) || compareNewestProducts(a, b));
+      }
       break;
   }
 
@@ -865,19 +964,27 @@ export function buildSearchSuggestions(
   categories: CategoryItem[] = [],
   brands: BrandItem[] = []
 ): SearchSuggestionsResult {
-  const clean = toEnglishDigits(queryRaw.trim().toLowerCase());
+  const clean = normalizeSearchText(queryRaw);
   if (!clean) {
     return { products: [], brands: [], categories: [] };
   }
 
-  const matchedProducts = products.filter((p) => matchesProductSearch(p, clean)).slice(0, 5);
+  const matchedProducts = products
+    .filter((p) => matchesProductSearch(p, clean))
+    .sort(
+      (a, b) =>
+        scoreProductSearchMatch(b, clean) - scoreProductSearchMatch(a, clean) ||
+        Number(b.inStock && b.stockCount > 0) - Number(a.inStock && a.stockCount > 0) ||
+        a.salesRank - b.salesRank
+    )
+    .slice(0, 5);
 
   const tokens = clean.split(/\s+/).filter(Boolean);
   const matchedBrands = brands
     .filter((b) => {
       if (b.isActive === false) return false;
-      const hay = `${b.name} ${b.labelFa || ''}`.toLowerCase();
-      const words = hay.split(/\s+/).filter(Boolean);
+      const hay = normalizeSearchText(`${b.name} ${b.labelFa || ''}`);
+      const words = hay.split(/[\s\-_/.,·،()]+/).filter(Boolean);
       return tokens.some((t) => fuzzyWordMatch(t, hay, words));
     })
     .slice(0, 3);
@@ -885,7 +992,7 @@ export function buildSearchSuggestions(
   const matchedCategories = categories
     .filter((c) => {
       if (c.isActive === false) return false;
-      const hay = `${c.label} ${c.subtitle} ${c.slug}`.toLowerCase();
+      const hay = normalizeSearchText(`${c.label} ${c.subtitle} ${c.slug}`);
       return hay.includes(clean) || tokens.some((t) => hay.includes(t));
     })
     .slice(0, 3);
@@ -1753,4 +1860,46 @@ export function selectComplementaryProducts(
   return selected;
 }
 
+export function formatCartItemDisplayTitle(
+  nameFa: string,
+  storageLabel?: string | null
+): string {
+  const rawTitle = String(nameFa || '').trim();
+  const cleanStorage = String(storageLabel || '').trim();
+  if (!rawTitle || !cleanStorage) return rawTitle;
+  if (!/(گیگابایت|گیگ|ترابایت|gb|tb)/i.test(cleanStorage)) {
+    return rawTitle;
+  }
 
+  let replaced = false;
+  const storageRegex =
+    /(ظرفیت\s+|حافظه\s+داخلی\s+|حافظه\s+)?([0-9۰-۹]+)\s*(گیگابایت|گیگ|ترابایت|GB|TB)/gi;
+
+  const updated = rawTitle.replace(
+    storageRegex,
+    (match, prefix: string | undefined, numRaw: string, unit: string, offset: number, fullStr: string) => {
+      if (replaced) return match;
+      const before = toEnglishDigits(fullStr.slice(Math.max(0, offset - 16), offset))
+        .replace(/ي/g, 'ی')
+        .toLowerCase();
+      if (/(?:رم|ram|حافظه\s*موقت)\s*[:\-]?\s*$/.test(before)) {
+        return match;
+      }
+      const numVal = Number(toEnglishDigits(numRaw));
+      const isTb = /tb|ترابایت/i.test(unit);
+      if (!isTb && (!Number.isFinite(numVal) || numVal < 32)) {
+        return match;
+      }
+      replaced = true;
+      const normalizedTarget = normalizeCapacityKey(cleanStorage);
+      const currentNorm = normalizeCapacityKey(`${numRaw} ${unit}`);
+      if (normalizedTarget === currentNorm) {
+        return match;
+      }
+      const formattedStorage = formatDigits(cleanStorage);
+      return prefix ? `${prefix.replace(/\s+$/, '')} ${formattedStorage}` : formattedStorage;
+    }
+  );
+
+  return updated;
+}

@@ -21,6 +21,7 @@ import {
   extractFirstNumericSpec,
   filterAndSortProducts,
   findMatchingCartItem,
+  formatCartItemDisplayTitle,
   formatToman,
   getDescendantCategoryIds,
   getOrderFlowStage,
@@ -1014,4 +1015,88 @@ test('selectComplementaryProducts picks compatible in-stock accessories for phon
   assert.equal(forCharger[1].category, 'audio');
 });
 
+test('matchesProductSearch prevents iPhone/آیفون from matching headphones or Samsung phones via category slug', () => {
+  const galaxyPhone: Product = {
+    ...sampleProducts[0],
+    id: 'p-s25',
+    slug: 'galaxy-s25-ultra',
+    nameFa: 'گوشی موبایل سامسونگ مدل Galaxy S25 Ultra ظرفیت 256 گیگابایت',
+    nameEn: 'Samsung Galaxy S25 Ultra',
+    brand: 'Samsung',
+    category: 'phones',
+    specs: { ...sampleProducts[0].specs, chipset: 'Snapdragon 8 Elite' },
+  };
+  const headphone: Product = {
+    ...sampleProducts[0],
+    id: 'p-anker-hp',
+    slug: 'anker-r50i',
+    nameFa: 'هدفون بلوتوثی انکر مدل Soundcore R50i',
+    nameEn: 'Anker Soundcore R50i',
+    brand: 'Anker',
+    category: 'audio',
+    price: 1_500_000,
+    specs: { ...sampleProducts[0].specs, chipset: 'Bluetooth 5.3', storageDefault: 'ندارد' },
+  };
+  const iphonePhone: Product = sampleProducts[0];
 
+  assert.equal(matchesProductSearch(iphonePhone, 'آیفون'), true);
+  assert.equal(matchesProductSearch(iphonePhone, 'iPhone'), true);
+  assert.equal(matchesProductSearch(galaxyPhone, 'آیفون'), false);
+  assert.equal(matchesProductSearch(galaxyPhone, 'iPhone'), false);
+  assert.equal(matchesProductSearch(headphone, 'آیفون'), false);
+  assert.equal(matchesProductSearch(headphone, 'هدفون'), true);
+});
+
+test('filterAndSortProducts resolves flagship-phones category from flagship phone entries', () => {
+  const flagshipSam: Product = {
+    ...sampleProducts[0],
+    id: 'p-flag-s25',
+    slug: 'galaxy-s25-ultra',
+    nameFa: 'گوشی موبایل سامسونگ مدل Galaxy S25 Ultra',
+    nameEn: 'Samsung Galaxy S25 Ultra',
+    brand: 'Samsung',
+    category: 'phones',
+    price: 89_000_000,
+  };
+  const budgetPhone: Product = {
+    ...sampleProducts[0],
+    id: 'p-budget-a16',
+    slug: 'galaxy-a16',
+    nameFa: 'گوشی موبایل سامسونگ مدل Galaxy A16',
+    nameEn: 'Samsung Galaxy A16',
+    brand: 'Samsung',
+    category: 'phones',
+    price: 14_500_000,
+  };
+  const result = filterAndSortProducts([flagshipSam, budgetPhone], {
+    category: 'flagship-phones',
+    brands: [],
+    storage: null,
+    ram: null,
+    colorId: null,
+    inStockOnly: false,
+    discountedOnly: false,
+    expressOnly: false,
+    minPrice: 0,
+    maxPrice: Number.POSITIVE_INFINITY,
+    searchQuery: '',
+    sortBy: 'newest',
+  });
+  assert.deepEqual(
+    result.map((p) => p.id),
+    ['p-flag-s25']
+  );
+});
+
+test('formatCartItemDisplayTitle updates embedded storage capacity without touching RAM', () => {
+  const title =
+    'گوشی موبایل اپل مدل iPhone 17 Pro Max ZAA ظرفیت 256 گیگابایت و رم 12 گیگابایت';
+  assert.equal(
+    formatCartItemDisplayTitle(title, '512 گیگابایت'),
+    'گوشی موبایل اپل مدل iPhone 17 Pro Max ZAA ظرفیت ۵۱۲ گیگابایت و رم 12 گیگابایت'
+  );
+  assert.equal(
+    formatCartItemDisplayTitle(title, 'ندارد'),
+    title
+  );
+});

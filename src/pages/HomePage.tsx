@@ -357,7 +357,7 @@ export const HomePage: React.FC = () => {
       )}
 
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-2 sm:pt-3">
-        <h1 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+        <h1 className="text-base sm:text-xl lg:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
           فروشگاه موبایل امیر — خرید گوشی موبایل، تبلت و لوازم جانبی اصل
         </h1>
       </div>
@@ -502,7 +502,7 @@ export const HomePage: React.FC = () => {
                       setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
                     }}
                     aria-label="اسلاید قبلی"
-                    className="btn-tap min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
+                    className="btn-tap min-w-[44px] min-h-[44px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
                   </button>
@@ -514,7 +514,7 @@ export const HomePage: React.FC = () => {
                       setActiveSlide((prev) => (prev + 1) % promoSlides.length);
                     }}
                     aria-label="اسلاید بعدی"
-                    className="btn-tap min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
+                    className="btn-tap min-w-[44px] min-h-[44px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
                   </button>
@@ -528,7 +528,7 @@ export const HomePage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1" role="tablist" aria-label="انتخاب اسلاید بنر">
+                <div className="flex items-center gap-0.5 sm:gap-1" role="tablist" aria-label="انتخاب اسلاید بنر">
                   {promoSlides.map((slide, idx) => (
                     <button
                       key={slide.id}
@@ -540,7 +540,7 @@ export const HomePage: React.FC = () => {
                         setActiveSlide(idx);
                       }}
                       aria-label={`نمایش بنر ${formatDigits(idx + 1, numeralMode)}`}
-                      className="group min-h-[44px] sm:min-h-[36px] min-w-[32px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                      className="group min-h-[44px] min-w-[44px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                     >
                       <span
                         className={`w-5 sm:w-6 h-1.5 rounded-full bg-white origin-center transition-[transform,opacity] duration-200 ${
@@ -585,7 +585,7 @@ export const HomePage: React.FC = () => {
                 </p>
                 <a
                   href="#customer-reviews"
-                  className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline whitespace-nowrap shrink-0"
+                  className="min-h-[44px] -my-3 px-1.5 inline-flex items-center text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline whitespace-nowrap shrink-0"
                 >
                   دیدگاه‌ها
                 </a>
@@ -681,7 +681,7 @@ export const HomePage: React.FC = () => {
                 }
               }}
               aria-label="مشاهده همه تخفیف‌های شگفت‌انگیز"
-              className="inline-flex items-center gap-1 py-1.5 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1 min-h-[44px] px-1 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors shrink-0 whitespace-nowrap"
             >
               <span>مشاهده همه تخفیف‌ها</span>
               <ArrowLeft className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={1.6} />
@@ -742,7 +742,7 @@ export const HomePage: React.FC = () => {
                   navigateToCatalog({ category: 'offers', discountedOnly: true });
                 }
               }}
-              className="text-xs md:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap py-1.5"
+              className="min-h-[44px] px-1 text-xs md:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <span className="sm:hidden">لیست تخفیف‌ها</span>
               <span className="hidden sm:inline">مشاهده لیست تخفیف‌های ویژه</span>
@@ -775,7 +775,7 @@ export const HomePage: React.FC = () => {
           <a
             href={buildHref('/catalog')}
             onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0 whitespace-nowrap"
+            className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
           >
             <span>همه محصولات</span>
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -843,7 +843,7 @@ export const HomePage: React.FC = () => {
             <a
               href={buildHref('/brands')}
               onClick={(e) => handleLinkClick(e, '/brands')}
-              className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0"
+              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
             >
               <span>مشاهده همه برندها</span>
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
@@ -900,7 +900,7 @@ export const HomePage: React.FC = () => {
             <a
               href={buildHref('/catalog')}
               onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0"
+              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
             >
               <span>مشاهده همه محصولات</span>
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
@@ -1026,7 +1026,7 @@ export const HomePage: React.FC = () => {
               <a
                 href={buildHref('/product/anker-prime-powerbank-24000')}
                 onClick={(e) => handleLinkClick(e, '/product/anker-prime-powerbank-24000')}
-                className="h-10 px-4 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-4 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>مشاهده پاوربانک {formatDigits('۲۴۰۰۰', numeralMode)} انکر</span>
                 <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
@@ -1034,7 +1034,7 @@ export const HomePage: React.FC = () => {
               <a
                 href={buildHref('/category/chargers')}
                 onClick={(e) => handleLinkClick(e, '/category/chargers')}
-                className="text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center py-1.5 transition-colors"
+                className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center transition-colors"
               >
                 همه شارژرها و پاوربانک‌ها
               </a>
@@ -1077,7 +1077,7 @@ export const HomePage: React.FC = () => {
             <a
               href={buildHref('/installments')}
               onClick={(e) => handleLinkClick(e, '/installments')}
-              className="h-10 px-4 rounded-lg bg-white dark:bg-[#141A24] hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[44px] px-4 rounded-lg bg-white dark:bg-[#141A24] hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <span>محاسبه‌گر اقساط و تعویض</span>
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
@@ -1085,7 +1085,7 @@ export const HomePage: React.FC = () => {
             <a
               href={buildHref('/compare')}
               onClick={(e) => handleLinkClick(e, '/compare')}
-              className="text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center py-1.5 transition-colors"
+              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center transition-colors"
             >
               مقایسه تخصصی موبایل‌ها
             </a>
@@ -1149,7 +1149,7 @@ export const HomePage: React.FC = () => {
           <a
             href={buildHref('/blog')}
             onClick={(e) => handleLinkClick(e, '/blog')}
-            className="text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 shrink-0"
+            className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
           >
             <span>مشاهده همه مقالات</span>
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
@@ -1217,7 +1217,7 @@ export const HomePage: React.FC = () => {
                 <a
                   href={buildHref(`/blog/${art.slug}`)}
                   onClick={(e) => handleLinkClick(e, `/blog/${art.slug}`)}
-                  className="self-start text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 py-1.5 mt-0.5"
+                  className="self-start min-h-[44px] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 mt-0.5"
                 >
                   <span>مطالعه مقاله</span>
                   <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />

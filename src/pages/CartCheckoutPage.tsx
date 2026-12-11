@@ -23,11 +23,13 @@ import { EmptyState } from '../components/StateFeedback';
 import { SmartImage } from '../components/SmartImage';
 import { resolveFallbackProductImage } from '../data/catalog';
 import { useStore } from '../context/StoreContext';
+import { authApi } from '../lib/authApi';
 import type { CheckoutFormData, PaymentMethod, Product, ShippingCarrier } from '../types/store';
 import {
   calculateCartSummary,
   calculateSnappPayPreview,
   DEFAULT_STORE_SETTINGS_FALLBACK,
+  formatCartItemDisplayTitle,
   formatDigits,
   formatStorePrice,
   getPaymentMethodLabel,
@@ -120,6 +122,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
     buildHref,
     handleLinkClick,
     user,
+    setAuthenticatedUser,
     showToast,
   } = useStore();
 
@@ -128,6 +131,17 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
   const [couponFeedback, setCouponFeedback] = useState<{ valid: boolean; message: string } | null>(
     null
   );
+  const [inlineAuthTab, setInlineAuthTab] = useState<'otp' | 'password'>('otp');
+  const [inlineIdentifier, setInlineIdentifier] = useState('');
+  const [inlinePassword, setInlinePassword] = useState('');
+  const [inlineOtpCode, setInlineOtpCode] = useState('');
+  const [inlineOtpSent, setInlineOtpSent] = useState<{
+    identifier: string;
+    maskedEmail?: string;
+    previewCode?: string;
+  } | null>(null);
+  const [inlineAuthBusy, setInlineAuthBusy] = useState(false);
+  const [inlineAuthError, setInlineAuthError] = useState<string | null>(null);
 
   const savedAddresses = user?.addresses ?? [];
   const defaultAddress = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
@@ -309,10 +323,97 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
     }
   };
 
+  const handleInlineSendOtp = async () => {
+    const cleanId = inlineIdentifier.trim();
+    if (!cleanId) {
+      setInlineAuthError('لطفاً ایمیل یا نام کاربری خود را وارد کنید.');
+      return;
+    }
+    setInlineAuthBusy(true);
+    setInlineAuthError(null);
+    try {
+      const res = await authApi.sendOtp({ identifier: cleanId, purpose: 'login' });
+      setInlineOtpSent({
+        identifier: cleanId,
+        maskedEmail: res.maskedEmail,
+        previewCode: res.previewCode,
+      });
+      if (res.previewCode) {
+        setInlineOtpCode(res.previewCode);
+      }
+      showToast('کد تایید به ایمیل شما ارسال شد.', 'success');
+    } catch (err) {
+      setInlineAuthError(err instanceof Error ? err.message : 'ارسال کد تایید ناموفق بود.');
+    } finally {
+      setInlineAuthBusy(false);
+    }
+  };
+
+  const handleInlineVerifyOtp = async () => {
+    if (!inlineOtpSent || !inlineOtpCode.trim()) {
+      setInlineAuthError('لطفاً کد تایید ۶ رقمی را وارد کنید.');
+      return;
+    }
+    setInlineAuthBusy(true);
+    setInlineAuthError(null);
+    try {
+      const res = await authApi.verifyOtp({
+        identifier: inlineOtpSent.identifier,
+        purpose: 'login',
+        code: inlineOtpCode.trim(),
+      });
+      if (res.authenticated && res.user) {
+        setAuthenticatedUser(res.user);
+        setInlineOtpSent(null);
+        setInlineOtpCode('');
+        showToast(`خوش آمدید ${res.user.fullName}، اکنون می‌توانید سفارش را ثبت کنید.`, 'success');
+      } else {
+        setInlineAuthError('تایید کد ناموفق بود.');
+      }
+    } catch (err) {
+      setInlineAuthError(err instanceof Error ? err.message : 'کد تایید معتبر نیست.');
+    } finally {
+      setInlineAuthBusy(false);
+    }
+  };
+
+  const handleInlinePasswordLogin = async () => {
+    const cleanId = inlineIdentifier.trim();
+    if (!cleanId || !inlinePassword) {
+      setInlineAuthError('لطفاً ایمیل/نام کاربری و رمز عبور را وارد کنید.');
+      return;
+    }
+    setInlineAuthBusy(true);
+    setInlineAuthError(null);
+    try {
+      const res = await authApi.loginWithPassword({
+        identifier: cleanId,
+        password: inlinePassword,
+      });
+      if (res.requires2FA) {
+        setInlineAuthTab('otp');
+        setInlineOtpSent({
+          identifier: res.email || cleanId,
+          maskedEmail: res.maskedEmail,
+          previewCode: res.previewCode,
+        });
+        if (res.previewCode) setInlineOtpCode(res.previewCode);
+        showToast('کد تایید دومرحله‌ای ارسال شد.', 'info');
+      } else if (res.authenticated && res.user) {
+        setAuthenticatedUser(res.user);
+        showToast(`خوش آمدید ${res.user.fullName}، اکنون می‌توانید سفارش را ثبت کنید.`, 'success');
+      }
+    } catch (err) {
+      setInlineAuthError(err instanceof Error ? err.message : 'ورود با رمز عبور ناموفق بود.');
+    } finally {
+      setInlineAuthBusy(false);
+    }
+  };
+
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (guestCheckoutBlocked) {
-      showToast('برای ثبت سفارش در این فروشگاه لازم است ابتدا وارد حساب کاربری شوید.', 'error');
+      showToast('برای ثبت سفارش لازم است ابتدا از باکس ورود سریع وارد حساب کاربری شوید.', 'error');
       return;
     }
     if (minOrderBlocked) {
@@ -454,7 +555,9 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                   </span>
                 </div>
 
-                {cart.map((item) => (
+                {cart.map((item) => {
+                  const displayTitle = formatCartItemDisplayTitle(item.nameFa, item.storageLabel);
+                  return (
                   <div
                     key={item.key}
                     data-testid={`cart-item-${item.slug}`}
@@ -464,7 +567,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       <SmartImage
                         src={item.image}
                         fallbackSrc={resolveFallbackProductImage(item.nameFa, item.slug)}
-                        alt={item.nameFa}
+                        alt={displayTitle}
                         optimizeWidth={240}
                         sizes="96px"
                         width={96}
@@ -479,7 +582,7 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                         onClick={(e) => handleLinkClick(e, `/product/${item.slug}`)}
                         className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] text-right line-clamp-2 block"
                       >
-                        {item.nameFa}
+                        {displayTitle}
                       </a>
 
                       <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
@@ -547,7 +650,8 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {crossSellProducts.length > 0 && (
@@ -592,24 +696,140 @@ export const CartCheckoutPage: React.FC<CartCheckoutPageProps> = ({ mode }) => {
               {guestCheckoutBlocked && (
                 <div
                   data-testid="guest-checkout-blocked-notice"
-                  className="p-4 rounded-xl bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#B42318] dark:text-[#FDA29B]"
+                  className="p-4 sm:p-5 rounded-xl bg-[#F7F9FD] dark:bg-[#101827] border border-[#D4E2FC] dark:border-[#2A4270] space-y-3.5 text-xs"
                 >
-                  <div className="flex items-start gap-2.5">
-                    <Lock className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.5} />
-                    <div className="space-y-1">
-                      <p className="font-semibold">ثبت سفارش مهمان در تنظیمات فروشگاه غیرفعال است</p>
-                      <p className="text-[11px] leading-5">
-                        برای نهایی‌سازی خرید و صدور فاکتور، لطفاً ابتدا وارد حساب کاربری خود شوید.
-                      </p>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 text-[#11161E] dark:text-[#F0F4F8]">
+                      <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                      <div className="space-y-0.5">
+                        <p className="font-semibold">ورود سریع برای نهایی‌سازی سفارش</p>
+                        <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5">
+                          اطلاعات فرم شما حفظ می‌شود؛ بدون خروج از این صفحه وارد حساب کاربری خود شوید.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 bg-white dark:bg-[#141A24] p-1 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInlineAuthTab('otp');
+                          setInlineAuthError(null);
+                        }}
+                        className={`min-h-[34px] px-3 rounded-md text-[11px] font-medium transition-colors ${
+                          inlineAuthTab === 'otp'
+                            ? 'bg-[#1453D6] text-white'
+                            : 'text-[#4A5464] dark:text-[#B4BECC]'
+                        }`}
+                      >
+                        کد تایید ایمیل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInlineAuthTab('password');
+                          setInlineAuthError(null);
+                        }}
+                        className={`min-h-[34px] px-3 rounded-md text-[11px] font-medium transition-colors ${
+                          inlineAuthTab === 'password'
+                            ? 'bg-[#1453D6] text-white'
+                            : 'text-[#4A5464] dark:text-[#B4BECC]'
+                        }`}
+                      >
+                        رمز عبور
+                      </button>
                     </div>
                   </div>
-                  <a
-                    href={buildHref('/account')}
-                    onClick={(e) => handleLinkClick(e, '/account')}
-                    className="min-h-[38px] px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
-                  >
-                    ورود به حساب کاربری
-                  </a>
+
+                  {inlineAuthTab === 'otp' ? (
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={inlineIdentifier}
+                        onChange={(e) => setInlineIdentifier(e.target.value)}
+                        placeholder="ایمیل یا نام کاربری"
+                        className="flex-1 min-w-0 h-11 px-3.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] text-left placeholder:text-right placeholder:text-[#576071] focus:outline-none focus:border-[#1453D6]"
+                      />
+                      {inlineOtpSent ? (
+                        <>
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={inlineOtpCode}
+                            onChange={(e) => setInlineOtpCode(e.target.value)}
+                            placeholder="کد ۶ رقمی"
+                            className="w-full sm:w-36 h-11 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-mono text-center text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                          />
+                          <button
+                            type="button"
+                            disabled={inlineAuthBusy}
+                            onClick={handleInlineVerifyOtp}
+                            className="btn-tap min-h-[44px] px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-55 text-white text-xs font-semibold shrink-0 transition-colors"
+                          >
+                            {inlineAuthBusy ? 'بررسی...' : 'تایید و ورود'}
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={inlineAuthBusy}
+                          onClick={handleInlineSendOtp}
+                          className="btn-tap min-h-[44px] px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-55 text-white text-xs font-semibold shrink-0 transition-colors"
+                        >
+                          {inlineAuthBusy ? 'ارسال...' : 'ارسال کد ورود'}
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={inlineIdentifier}
+                        onChange={(e) => setInlineIdentifier(e.target.value)}
+                        placeholder="ایمیل یا نام کاربری"
+                        className="flex-1 min-w-0 h-11 px-3.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] text-left placeholder:text-right placeholder:text-[#576071] focus:outline-none focus:border-[#1453D6]"
+                      />
+                      <input
+                        type="password"
+                        dir="ltr"
+                        value={inlinePassword}
+                        onChange={(e) => setInlinePassword(e.target.value)}
+                        placeholder="رمز عبور"
+                        className="flex-1 min-w-0 h-11 px-3.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] text-left placeholder:text-right placeholder:text-[#576071] focus:outline-none focus:border-[#1453D6]"
+                      />
+                      <button
+                        type="button"
+                        disabled={inlineAuthBusy}
+                        onClick={handleInlinePasswordLogin}
+                        className="btn-tap min-h-[44px] px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-55 text-white text-xs font-semibold shrink-0 transition-colors"
+                      >
+                        {inlineAuthBusy ? 'در حال ورود...' : 'ورود فوری'}
+                      </button>
+                    </div>
+                  )}
+
+                  {inlineOtpSent?.previewCode && (
+                    <p className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+                      کد تایید آزمایشی: <span className="font-mono font-semibold">{inlineOtpSent.previewCode}</span>
+                    </p>
+                  )}
+
+                  {inlineAuthError && (
+                    <p role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
+                      {inlineAuthError}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between pt-1">
+                    <a
+                      href={buildHref('/account')}
+                      onClick={(e) => handleLinkClick(e, '/account')}
+                      className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                    >
+                      حساب کاربری ندارید؟ ثبت‌نام یا ورود در صفحه حساب
+                    </a>
+                  </div>
                 </div>
               )}
 

@@ -461,6 +461,8 @@ export function buildProductJsonLd(
     reviewCount?: number;
     ratingValue?: number;
     reviews?: ProductReview[];
+    priceToman?: number;
+    inStock?: boolean;
   }
 ): Record<string, unknown> {
   const origin = (opts?.siteOrigin || SITE_ORIGIN).replace(/\/+$/, '');
@@ -493,9 +495,9 @@ export function buildProductJsonLd(
       '@type': 'Offer',
       url: productUrl,
       priceCurrency: 'IRR',
-      price: Math.max(0, Math.round((product.price || 0) * 10)),
+      price: Math.max(0, Math.round((opts?.priceToman ?? product.price ?? 0) * 10)),
       availability:
-        product.inStock && product.stockCount > 0
+        (opts?.inStock ?? (product.inStock && product.stockCount > 0))
           ? 'https://schema.org/InStock'
           : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',

@@ -1,17 +1,62 @@
-import React from 'react';
-import { ArrowLeft, Scale, Trash2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, ChevronDown, ChevronUp, Scale, Trash2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatDigits } from '../utils/storeLogic';
 import { resolveFallbackProductImage } from '../data/catalog';
 import { SmartImage } from './SmartImage';
 
+const HIDDEN_COMPARE_TRAY_PAGES = new Set([
+  'compare',
+  'cart',
+  'checkout',
+  'account',
+  'order-confirmed',
+  'tracking',
+]);
+
 export const CompareTray: React.FC = () => {
   const { products, compareIds, toggleCompare, clearCompare, buildHref, handleLinkClick, route, numeralMode } = useStore();
+  const [collapsed, setCollapsed] = useState(false);
 
   const selected = products.filter((p) => compareIds.includes(p.id));
-  const showTray = compareIds.length > 0 && route.page !== 'compare' && selected.length > 0;
+  const showTray =
+    compareIds.length > 0 &&
+    !HIDDEN_COMPARE_TRAY_PAGES.has(route.page) &&
+    selected.length > 0;
 
   if (!showTray) return null;
+
+  if (collapsed) {
+    return (
+      <div
+        data-testid="compare-tray"
+        role="region"
+        aria-label="سینی مقایسه محصولات"
+        className="ui-tray-enter fixed bottom-[76px] md:bottom-4 right-3 md:right-5 z-40 no-print"
+      >
+        <div className="bg-[#13171F] dark:bg-[#1A2230] text-white rounded-xl border border-white/10 dark:border-[#2E3A4E] p-1.5 shadow-lg flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="باز کردن نوار مقایسه"
+            className="btn-tap min-h-[40px] px-2.5 rounded-lg hover:bg-white/10 inline-flex items-center gap-1.5 text-xs font-medium"
+          >
+            <ChevronUp className="w-4 h-4" strokeWidth={1.6} />
+            <span>لیست مقایسه ({formatDigits(selected.length, numeralMode)})</span>
+          </button>
+          <a
+            href={buildHref('/compare')}
+            onClick={(e) => handleLinkClick(e, '/compare')}
+            data-testid="open-compare-page-btn"
+            className="min-h-[40px] px-3 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+          >
+            <span>مقایسه</span>
+            <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -20,16 +65,25 @@ export const CompareTray: React.FC = () => {
       aria-label="سینی مقایسه محصولات"
       className="ui-tray-enter fixed bottom-[76px] md:bottom-4 right-3 left-3 md:left-auto md:right-6 md:max-w-xl z-40 no-print"
     >
-      <div className="bg-[#13171F] dark:bg-[#1A2230] text-white rounded-2xl border border-white/10 dark:border-[#2E3A4E] p-3.5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-[#1453D6] text-white flex items-center justify-center shrink-0">
+      <div className="bg-[#13171F] dark:bg-[#1A2230] text-white rounded-2xl border border-white/10 dark:border-[#2E3A4E] px-3 py-2.5 sm:p-3 shadow-lg flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            aria-label="کوچک‌کردن سینی مقایسه"
+            title="کوچک‌کردن سینی مقایسه"
+            className="btn-tap w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition-colors"
+          >
+            <ChevronDown className="w-4 h-4" strokeWidth={1.6} />
+          </button>
+          <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#1453D6] text-white items-center justify-center shrink-0">
             <Scale className="w-4 h-4" strokeWidth={1.5} />
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
             {selected.map((p) => (
               <div
                 key={p.id}
-                className="ui-pop flex items-center gap-1.5 bg-white/10 rounded-lg pl-1.5 pr-1 py-1 shrink-0"
+                className="ui-pop flex items-center gap-1.5 bg-white/10 rounded-lg pl-1 pr-1 py-1 shrink-0"
               >
                 <div className="w-7 h-7 rounded-md overflow-hidden bg-white shrink-0">
                   <SmartImage
@@ -41,10 +95,10 @@ export const CompareTray: React.FC = () => {
                     width={28}
                     height={28}
                     containerClassName="w-full h-full bg-white"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain p-0.5"
                   />
                 </div>
-                <span className="text-[11px] font-medium max-w-[95px] truncate">{p.nameFa}</span>
+                <span className="hidden sm:inline text-[11px] font-medium max-w-[95px] truncate">{p.nameFa}</span>
                 <button
                   type="button"
                   onClick={() => toggleCompare(p.id)}
@@ -58,7 +112,7 @@ export const CompareTray: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 justify-end">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={clearCompare}
@@ -71,7 +125,7 @@ export const CompareTray: React.FC = () => {
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
             data-testid="open-compare-page-btn"
-            className="h-10 sm:h-9 px-4 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="h-10 sm:h-9 px-3 sm:px-4 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <span>مقایسه ({formatDigits(selected.length, numeralMode)} از {formatDigits(3, numeralMode)})</span>
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />

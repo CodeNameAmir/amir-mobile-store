@@ -403,7 +403,7 @@ export const MobileMenuDrawer: React.FC = () => {
                   className="min-h-[44px] px-3 py-2 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] dark:hover:border-[#4D88FF] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2 transition-colors"
                 >
                   <Layers className="w-4 h-4 text-[#1453D6] dark:text-[#609BFF] shrink-0" strokeWidth={1.5} />
-                  <span className="truncate">{cat.label}</span>
+                  <span className="line-clamp-2 leading-4">{cat.label}</span>
                 </a>
               ))}
             </div>

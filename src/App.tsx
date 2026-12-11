@@ -222,7 +222,7 @@ const ToastStack: React.FC = () => {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed bottom-20 md:bottom-auto md:top-20 left-4 md:left-auto md:right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"
+      className="fixed bottom-20 md:bottom-auto md:top-16 lg:top-[128px] left-4 md:left-auto md:right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] no-print pointer-events-none"
     >
       {toasts.slice(-2).map((toast) => (
         <div
@@ -306,7 +306,9 @@ const StoreShell: React.FC = () => {
     cartDrawerOpen,
     mobileMenuOpen,
   } = useStore();
-  const showCompareSpacer = compareIds.length > 0 && route.page !== 'compare';
+  const showCompareSpacer =
+    compareIds.length > 0 &&
+    !['compare', 'cart', 'checkout', 'account', 'order-confirmed', 'tracking'].includes(route.page);
 
   const maintenance = storeSettings.maintenance;
   const isAdminBypass = user?.role === 'admin' && maintenance?.allowAdminBypass !== false;
