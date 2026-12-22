@@ -209,18 +209,18 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
       className="bento-card p-6 sm:p-8 space-y-6"
     >
       {/* Header + Mode Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2E5EB] dark:border-[#1E2638] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E4E6EB] dark:border-[#27272A] pb-5">
         <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
-            <Bell className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
+          <h1 className="text-lg sm:text-xl font-semibold text-[#111114] dark:text-[#F8F9FA] flex items-center gap-2">
+            <Bell className="w-5 h-5 text-[var(--accent)] dark:text-[var(--accent)]" strokeWidth={1.5} />
             <span>مرکز اعلان‌ها و تنظیمات اطلاع‌رسانی</span>
           </h1>
-          <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1 leading-6">
+          <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] mt-1 leading-6">
             اطلاعیه‌های سفارش و پرداخت، کاهش قیمت، موجودی کالا، پاسخ پرسش‌ها و پیام‌های فروشگاه به‌صورت یکپارچه.
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] border border-[#E2E5EB] dark:border-[#1E2638] self-start sm:self-auto shrink-0">
+        <div className="inline-flex items-center p-1 rounded-lg bg-[#EBEDF1] dark:bg-[#18181B] border border-[#E4E6EB] dark:border-[#27272A] self-start sm:self-auto shrink-0">
           <button
             type="button"
             aria-pressed={subTab === 'inbox'}
@@ -228,13 +228,13 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
             onClick={() => setSubTab('inbox')}
             className={`min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors tabular-nums ${
               subTab === 'inbox'
-                ? 'bg-white dark:bg-[#0F131C] text-[#0A0D14] dark:text-[#F4F6FB] shadow-xs font-semibold'
-                : 'text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
+                ? 'bg-white dark:bg-[#111114] text-[#111114] dark:text-[#F8F9FA] shadow-xs font-semibold'
+                : 'text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[#111114] dark:hover:text-[#F4F6FB]'
             }`}
           >
             صندوق اعلان‌ها
             {unreadNotificationCount > 0 && (
-              <span className="mr-1.5 text-[#4F46E5] dark:text-[#A5B4FC] tabular-nums">
+              <span className="mr-1.5 text-[var(--accent)] dark:text-[var(--accent)] tabular-nums">
                 ({formatDigits(unreadNotificationCount, numeralMode)})
               </span>
             )}
@@ -246,8 +246,8 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
             onClick={() => setSubTab('preferences')}
             className={`min-h-[36px] px-3.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               subTab === 'preferences'
-                ? 'bg-white dark:bg-[#0F131C] text-[#0A0D14] dark:text-[#F4F6FB] shadow-xs font-semibold'
-                : 'text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
+                ? 'bg-white dark:bg-[#111114] text-[#111114] dark:text-[#F8F9FA] shadow-xs font-semibold'
+                : 'text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[#111114] dark:hover:text-[#F4F6FB]'
             }`}
           >
             <Settings2 className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -277,8 +277,8 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                     onClick={() => setFilter(tab.id)}
                     className={`min-h-[36px] px-3 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                       active
-                        ? 'bg-[#4F46E5] border-[#4F46E5] text-white'
-                        : 'bg-[#F4F5F7] dark:bg-[#0D111A] border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
+                        ? 'bg-[#111114] border-[var(--accent)] text-white'
+                        : 'bg-[#F6F7F9] dark:bg-[#0E0E11] border-[#E4E6EB] dark:border-[#27272A] text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[#111114] dark:hover:text-[#F4F6FB]'
                     }`}
                   >
                     {tab.label}
@@ -293,7 +293,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                   type="button"
                   data-testid="account-mark-all-read-btn"
                   onClick={() => void markAllNotificationsRead()}
-                  className="btn-tap min-h-[36px] px-3 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#253B63] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="btn-tap min-h-[36px] px-3 rounded-lg bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] hover:bg-[#DCE7FA] dark:hover:bg-[#253B63] text-[var(--accent)] dark:text-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <CheckCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>خواندن همه</span>
@@ -304,7 +304,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                   type="button"
                   data-testid="account-clear-read-notifs-btn"
                   onClick={() => void clearNotifications(true)}
-                  className="btn-tap min-h-[36px] px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] text-xs font-medium whitespace-nowrap transition-colors"
+                  className="btn-tap min-h-[36px] px-3 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] border border-[#E4E6EB] dark:border-[#27272A] text-[#3F3F46] dark:text-[#B4B8C2] text-xs font-medium whitespace-nowrap transition-colors"
                 >
                   پاک کردن خوانده‌شده‌ها
                 </button>
@@ -315,7 +315,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                     type="button"
                     data-testid="account-clear-all-notifs-btn"
                     onClick={() => setConfirmClearAll(true)}
-                    className="btn-tap min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#0F131C] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] border border-[#E2E5EB] dark:border-[#1E2638] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium whitespace-nowrap transition-colors"
+                    className="btn-tap min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#111114] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] border border-[#E4E6EB] dark:border-[#27272A] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium whitespace-nowrap transition-colors"
                   >
                     حذف همه
                   </button>
@@ -335,7 +335,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                     <button
                       type="button"
                       onClick={() => setConfirmClearAll(false)}
-                      className="btn-tap min-h-[32px] px-2.5 rounded bg-white dark:bg-[#0F131C] text-[#3E4756] dark:text-[#A8B2C5] text-[11px] whitespace-nowrap transition-colors"
+                      className="btn-tap min-h-[32px] px-2.5 rounded bg-white dark:bg-[#111114] text-[#3F3F46] dark:text-[#B4B8C2] text-[11px] whitespace-nowrap transition-colors"
                     >
                       انصراف
                     </button>
@@ -344,7 +344,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
               <button
                 type="button"
                 onClick={() => void refreshNotifications()}
-                className="btn-tap min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#0F131C] hover:bg-[#F4F5F7] dark:hover:bg-[#151B28] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] text-xs font-medium whitespace-nowrap transition-colors"
+                className="btn-tap min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#111114] hover:bg-[#F6F7F9] dark:hover:bg-[#151B28] border border-[#E4E6EB] dark:border-[#27272A] text-[#3F3F46] dark:text-[#B4B8C2] text-xs font-medium whitespace-nowrap transition-colors"
               >
                 بروزرسانی
               </button>
@@ -386,8 +386,8 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                     data-testid={`notification-item-${notif.id}`}
                     className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                       notif.isRead
-                        ? 'bg-[#F4F5F7] dark:bg-[#0D111A] border-[#E2E5EB] dark:border-[#1E2638]'
-                        : 'bg-[#EEF2FF]/65 dark:bg-[#1E1B4B]/70 border-[#D4E2FC] dark:border-[#2A4270]'
+                        ? 'bg-[#F6F7F9] dark:bg-[#0E0E11] border-[#E4E6EB] dark:border-[#27272A]'
+                        : 'bg-[var(--accent-soft)]/65 dark:bg-[var(--accent-soft)]/70 border-[color-mix(in_srgb,var(--accent)_28%,transparent)] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)]'
                     }`}
                   >
                     <div className="space-y-1.5 flex-1 min-w-0">
@@ -395,15 +395,15 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                         {!notif.isRead && (
                           <span
                             aria-label="خوانده‌نشده"
-                            className="w-2 h-2 rounded-full bg-[#4F46E5] dark:bg-[#A5B4FC] shrink-0"
+                            className="w-2 h-2 rounded-full bg-[#111114] dark:bg-[#6EE7B7] shrink-0"
                           />
                         )}
-                        <h2 className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+                        <h2 className="text-xs sm:text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">
                           {notif.title}
                         </h2>
                       </div>
-                      <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">{notif.message}</p>
-                      <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] tabular-nums">
+                      <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] leading-6">{notif.message}</p>
+                      <p className="text-[11px] text-[#63666E] dark:text-[#8C919C] tabular-nums">
                         {CATEGORY_LABELS[cat]} · {formatPersianDate(notif.createdAt, numeralMode)} · کانال:{' '}
                         {channelNames}
                       </p>
@@ -427,7 +427,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                           type="button"
                           data-testid={`mark-read-${notif.id}`}
                           onClick={() => void markNotificationRead(notif.id)}
-                          className="btn-tap min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#4F46E5] dark:hover:border-[#A5B4FC] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] whitespace-nowrap transition-colors"
+                          className="btn-tap min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] hover:border-[var(--accent)] dark:hover:border-[#6EE7B7] text-xs font-medium text-[#111114] dark:text-[#F8F9FA] whitespace-nowrap transition-colors"
                         >
                           خوانده شد
                         </button>
@@ -437,7 +437,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                         aria-label={`حذف اعلان ${notif.title}`}
                         data-testid={`delete-notif-${notif.id}`}
                         onClick={() => void deleteNotification(notif.id)}
-                        className="btn-tap w-9 h-9 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] inline-flex items-center justify-center shrink-0 transition-colors"
+                        className="btn-tap w-9 h-9 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] inline-flex items-center justify-center shrink-0 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                       </button>
@@ -456,16 +456,16 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
           className="space-y-6"
         >
           {/* Browser Web Push Status Card */}
-          <div className="p-4 sm:p-5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 sm:p-5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] text-[var(--accent)] dark:text-[var(--accent)] flex items-center justify-center shrink-0">
                 <MonitorSmartphone className="w-5 h-5" strokeWidth={1.5} />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+                <p className="text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">
                   وضعیت اعلان مرورگر (Web Push)
                 </p>
-                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-5">
+                <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] leading-5">
                   {!pushSupported
                     ? 'مرورگر فعلی از نمایش اعلان‌های دسکتاپ (Web Push) پشتیبانی نمی‌کند؛ می‌توانید از اعلان درون‌سایتی، ایمیل و پیامک استفاده کنید.'
                     : pushPermission === 'granted'
@@ -486,7 +486,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                 className={`btn-tap min-h-[40px] px-4 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors ${
                   pushPermission === 'granted'
                     ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-                    : 'bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-50 text-white'
+                    : 'bg-[#111114] hover:bg-[#27272A] disabled:opacity-50 text-white'
                 }`}
               >
                 <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -508,10 +508,10 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Channels */}
-              <div className="p-5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-4">
+              <div className="p-5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">کانال‌های ارسال اعلان</h2>
-                  <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] mt-0.5">
+                  <h2 className="text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">کانال‌های ارسال اعلان</h2>
+                  <p className="text-[11px] text-[#63666E] dark:text-[#8C919C] mt-0.5">
                     تعیین کنید اعلان‌ها از چه طریقی برایتان ارسال شوند.
                   </p>
                 </div>
@@ -548,13 +548,13 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                     return (
                       <label
                         key={item.key}
-                        className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-3 cursor-pointer"
+                        className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <div className="flex items-start gap-2.5">
-                          <IconComp className="w-4 h-4 text-[#3E4756] dark:text-[#A8B2C5] mt-0.5 shrink-0" strokeWidth={1.5} />
+                          <IconComp className="w-4 h-4 text-[#3F3F46] dark:text-[#B4B8C2] mt-0.5 shrink-0" strokeWidth={1.5} />
                           <div>
-                            <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">{item.title}</p>
-                            <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] mt-0.5">{item.desc}</p>
+                            <p className="text-xs font-semibold text-[#111114] dark:text-[#F8F9FA]">{item.title}</p>
+                            <p className="text-[11px] text-[#63666E] dark:text-[#8C919C] mt-0.5">{item.desc}</p>
                           </div>
                         </div>
                         <input
@@ -562,7 +562,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                           data-testid={`pref-channel-${item.key}`}
                           checked={checked}
                           onChange={() => handleToggleChannel(item.key)}
-                          className="w-4 h-4 accent-[#4F46E5] shrink-0"
+                          className="w-4 h-4 accent-[#111114] shrink-0"
                         />
                       </label>
                     );
@@ -571,10 +571,10 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
               </div>
 
               {/* Event Categories */}
-              <div className="p-5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-4">
+              <div className="p-5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">موضوعات و رویدادها</h2>
-                  <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] mt-0.5">
+                  <h2 className="text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">موضوعات و رویدادها</h2>
+                  <p className="text-[11px] text-[#63666E] dark:text-[#8C919C] mt-0.5">
                     انتخاب کنید در مورد کدام موضوعات پیام دریافت کنید.
                   </p>
                 </div>
@@ -611,16 +611,16 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                     return (
                       <label
                         key={item.key}
-                        className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-3 cursor-pointer"
+                        className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <div className="flex items-start gap-2.5">
                           <MessageSquareText
-                            className="w-4 h-4 text-[#3E4756] dark:text-[#A8B2C5] mt-0.5 shrink-0"
+                            className="w-4 h-4 text-[#3F3F46] dark:text-[#B4B8C2] mt-0.5 shrink-0"
                             strokeWidth={1.5}
                           />
                           <div>
-                            <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">{item.title}</p>
-                            <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] mt-0.5">{item.desc}</p>
+                            <p className="text-xs font-semibold text-[#111114] dark:text-[#F8F9FA]">{item.title}</p>
+                            <p className="text-[11px] text-[#63666E] dark:text-[#8C919C] mt-0.5">{item.desc}</p>
                           </div>
                         </div>
                         <input
@@ -628,7 +628,7 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
                           data-testid={`pref-category-${item.key}`}
                           checked={checked}
                           onChange={() => handleToggleCategory(item.key)}
-                          className="w-4 h-4 accent-[#4F46E5] shrink-0"
+                          className="w-4 h-4 accent-[#111114] shrink-0"
                         />
                       </label>
                     );
@@ -638,12 +638,12 @@ export const NotificationCenterPanel: React.FC<NotificationCenterPanelProps> = (
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638]">
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E4E6EB] dark:border-[#27272A]">
             <button
               type="submit"
               disabled={savingPrefs}
               data-testid="save-notification-preferences-btn"
-              className="btn-tap h-11 px-6 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors"
+              className="btn-tap h-11 px-6 rounded-lg bg-[#111114] hover:bg-[#27272A] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors"
             >
               {savingPrefs ? 'در حال ذخیره...' : 'ذخیره تنظیمات اعلان'}
             </button>

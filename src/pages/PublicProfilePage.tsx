@@ -127,8 +127,8 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
         <div className="px-6 sm:px-8 pb-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="-mt-14 sm:-mt-16 w-24 h-24 rounded-2xl bg-white dark:bg-[#0F131C] p-1.5 border border-[#E2E5EB] dark:border-[#1E2638] shrink-0">
-                <div className="w-full h-full rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center overflow-hidden">
+              <div className="-mt-14 sm:-mt-16 w-24 h-24 rounded-2xl bg-white dark:bg-[#111114] p-1.5 border border-[#E4E6EB] dark:border-[#27272A] shrink-0">
+                <div className="w-full h-full rounded-xl bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] text-[var(--accent)] dark:text-[var(--accent)] flex items-center justify-center overflow-hidden">
                   {profile.avatarUrl ? (
                     <img
                       src={profile.avatarUrl}
@@ -142,7 +142,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
               </div>
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
+                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#111114] dark:text-[#F8F9FA]">
                     {profile.fullName}
                   </h1>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] text-[#067647] dark:text-[#6CE9A6] border border-[#ABEFC6] dark:border-[#0B5E39] text-[11px] font-medium">
@@ -153,7 +153,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
                 <p
                   dir="ltr"
                   data-testid="public-profile-username"
-                  className="text-sm font-mono font-medium text-[#4F46E5] dark:text-[#A5B4FC] text-right"
+                  className="text-sm font-mono font-medium text-[var(--accent)] dark:text-[var(--accent)] text-right"
                 >
                   @{profile.username}
                 </p>
@@ -164,7 +164,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
               <button
                 type="button"
                 onClick={() => handleCopy('username')}
-                className="min-h-[40px] px-3.5 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-[40px] px-3.5 rounded-lg bg-[#EBEDF1] dark:bg-[#18181B] hover:bg-[#E2E5EB] dark:hover:bg-[#222226] text-[#111114] dark:text-[#F8F9FA] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 {copiedType === 'username' ? (
                   <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -188,21 +188,21 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#E2E5EB] dark:border-[#1E2638]">
-            <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-1">
-              <p className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#E4E6EB] dark:border-[#27272A]">
+            <div className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-1">
+              <p className="text-[11px] font-medium text-[#3F3F46] dark:text-[#B4B8C2] flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[var(--accent)] dark:text-[var(--accent)]" strokeWidth={1.5} />
                 <span>تاریخ عضویت</span>
               </p>
-              <p className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
+              <p className="text-sm font-semibold text-[#111114] dark:text-[#F8F9FA] tabular-nums">
                 {joinedLabel || 'عضو فروشگاه'}
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-1">
-              <p className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5]">
+            <div className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-1">
+              <p className="text-[11px] font-medium text-[#3F3F46] dark:text-[#B4B8C2]">
                 حریم خصوصی پروفایل عمومی
               </p>
-              <p className="text-xs text-[#0A0D14] dark:text-[#F4F6FB] leading-6">
+              <p className="text-xs text-[#111114] dark:text-[#F8F9FA] leading-6">
                 اطلاعات تماس، ایمیل، نشانی‌ها و سوابق سفارش در صفحه عمومی نمایش داده نمی‌شوند.
               </p>
             </div>
@@ -212,7 +212,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
             <a
               href={buildHref('/catalog')}
               onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="min-h-[44px] px-4 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-medium inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
+              className="min-h-[44px] px-4 rounded-lg bg-[#EBEDF1] dark:bg-[#18181B] hover:bg-[#E2E5EB] dark:hover:bg-[#222226] text-[#111114] dark:text-[#F8F9FA] text-xs font-medium inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
             >
               <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
               <span>ورود به کاتالوگ محصولات</span>
@@ -222,7 +222,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
               <a
                 href={buildHref('/account')}
                 onClick={(e) => handleLinkClick(e, '/account')}
-                className="min-h-[44px] px-4 rounded-lg bg-[#13171F] dark:bg-[#1E1B4B] hover:bg-[#4F46E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
+                className="min-h-[44px] px-4 rounded-lg bg-[#13171F] dark:bg-[var(--accent-soft)] hover:bg-[#27272A] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
               >
                 <span>مدیریت نام کاربری در پنل حساب</span>
               </a>

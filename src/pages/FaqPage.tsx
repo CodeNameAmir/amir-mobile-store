@@ -161,7 +161,7 @@ export const FaqPage: React.FC = () => {
             placeholder="جستجو در پرسش‌ها (مثلاً همتا، اکسپرس...)"
             aria-label="جستجو در پرسش‌های متداول"
             data-testid="faq-search-input"
-            className="w-full h-11 pr-10 pl-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs text-white placeholder:text-white/60 focus:bg-white/15 focus:border-[#818CF8] focus:outline-none transition-all"
+            className="w-full h-11 pr-10 pl-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs text-white placeholder:text-white/60 focus:bg-white/15 focus:border-[#34D399] focus:outline-none transition-all"
           />
           <Search
             className="w-4 h-4 text-white/70 absolute right-3.5 top-1/2 -translate-y-1/2"
@@ -183,8 +183,8 @@ export const FaqPage: React.FC = () => {
               data-testid={`faq-cat-${cat.id}`}
               className={`min-h-[40px] px-4 rounded-xl text-xs font-medium inline-flex items-center gap-2 border transition-colors ${
                 active
-                  ? 'bg-[#4F46E5] border-[#4F46E5] text-white'
-                  : 'bg-white dark:bg-[#0F131C] border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:border-[#4F46E5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
+                  ? 'bg-[#111114] border-[var(--accent)] text-white'
+                  : 'bg-white dark:bg-[#111114] border-[#E4E6EB] dark:border-[#27272A] text-[#3F3F46] dark:text-[#B4B8C2] hover:border-[var(--accent)] hover:text-[#111114] dark:hover:text-[#F4F6FB]'
               }`}
             >
               {cat.icon}
@@ -223,13 +223,13 @@ export const FaqPage: React.FC = () => {
                   aria-expanded={isOpen}
                   aria-controls={`faq-panel-${item.id}`}
                   onClick={() => toggleItem(item.id)}
-                  className="w-full min-h-[56px] p-5 text-right flex items-center justify-between gap-4 hover:bg-[#F4F5F7]/80 dark:hover:bg-[#151B28]/60 transition-colors"
+                  className="w-full min-h-[56px] p-5 text-right flex items-center justify-between gap-4 hover:bg-[#F6F7F9]/80 dark:hover:bg-[#151B28]/60 transition-colors"
                 >
-                  <span className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+                  <span className="text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">
                     {formatDigits(item.question, numeralMode)}
                   </span>
                   <span
-                    className={`shrink-0 text-[#5C6678] dark:text-[#828FA6] transition-transform duration-200 ${
+                    className={`shrink-0 text-[#63666E] dark:text-[#8C919C] transition-transform duration-200 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   >
@@ -238,7 +238,7 @@ export const FaqPage: React.FC = () => {
                 </button>
                 {isOpen && (
                   <div id={`faq-panel-${item.id}`} className="ui-enter overflow-hidden">
-                    <div className="px-5 pb-5 pt-3 text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7 border-t border-[#E2E5EB]/70 dark:border-[#1E2638]">
+                    <div className="px-5 pb-5 pt-3 text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2] leading-7 border-t border-[#E4E6EB]/70 dark:border-[#27272A]">
                       {formatDigits(item.answer, numeralMode)}
                     </div>
                   </div>
@@ -250,7 +250,7 @@ export const FaqPage: React.FC = () => {
       </div>
 
       {/* Bottom Support CTA */}
-      <div className="bg-[#13171F] dark:bg-[#0F131C] dark:border dark:border-[#1E2638] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className="bg-[#13171F] dark:bg-[#111114] dark:border dark:border-[#27272A] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="space-y-1.5">
           <h2 className="text-base sm:text-lg font-semibold">پاسخ سوال خود را پیدا نکردید؟</h2>
           <p className="text-xs sm:text-sm text-white/75">

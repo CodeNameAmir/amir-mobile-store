@@ -48,7 +48,7 @@ export const CompareTray: React.FC = () => {
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
             data-testid="open-compare-page-btn"
-            className="min-h-[40px] px-3 rounded-lg bg-white hover:bg-[#EBEDF1] text-[#0A0D14] text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+            className="min-h-[40px] px-3 rounded-lg bg-white hover:bg-[#EBEDF1] text-[#111114] text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
           >
             <span>مقایسه</span>
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -76,7 +76,7 @@ export const CompareTray: React.FC = () => {
           >
             <ChevronDown className="w-4 h-4" strokeWidth={1.6} />
           </button>
-          <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#4F46E5] text-white items-center justify-center shrink-0">
+          <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#111114] text-white items-center justify-center shrink-0">
             <Scale className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
@@ -125,7 +125,7 @@ export const CompareTray: React.FC = () => {
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
             data-testid="open-compare-page-btn"
-            className="h-10 sm:h-9 px-3 sm:px-4 rounded-lg bg-white hover:bg-[#EBEDF1] text-[#0A0D14] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="h-10 sm:h-9 px-3 sm:px-4 rounded-lg bg-white hover:bg-[#EBEDF1] text-[#111114] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <span>مقایسه ({formatDigits(selected.length, numeralMode)} از {formatDigits(3, numeralMode)})</span>
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />

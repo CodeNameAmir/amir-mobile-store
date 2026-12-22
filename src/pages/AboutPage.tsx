@@ -73,14 +73,14 @@ export const AboutPage: React.FC = () => {
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="text-xs sm:text-sm font-medium text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline underline-offset-4 inline-flex items-center py-1.5 transition-colors"
+              className="text-xs sm:text-sm font-medium text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] hover:underline underline-offset-4 inline-flex items-center py-1.5 transition-colors"
             >
               ارتباط با کارشناسان
             </a>
           </div>
         </div>
 
-        <div className="lg:col-span-6 h-72 lg:h-auto lg:min-h-[400px] bg-[#F3F5F8] dark:bg-[#151B28] border-t lg:border-t-0 lg:border-r border-[#E2E5EB] dark:border-[#1E2638]">
+        <div className="lg:col-span-6 h-72 lg:h-auto lg:min-h-[400px] bg-[#F3F5F8] dark:bg-[#18181B] border-t lg:border-t-0 lg:border-r border-[#E4E6EB] dark:border-[#27272A]">
           <SmartImage
             src={STORE_ASSETS.aboutLab}
             fallbackSrc={STORE_ASSETS.aboutLab}
@@ -108,17 +108,17 @@ export const AboutPage: React.FC = () => {
             key={stat.label}
             className="surface-card rounded-2xl p-6 text-center space-y-1.5"
           >
-            <p className="text-2xl sm:text-3xl font-extrabold text-[#4F46E5] dark:text-[#A5B4FC] tabular-nums">
+            <p className="text-2xl sm:text-3xl font-extrabold text-[var(--accent)] dark:text-[var(--accent)] tabular-nums">
               {stat.value}
             </p>
-            <p className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5]">{stat.label}</p>
+            <p className="text-xs font-medium text-[#3F3F46] dark:text-[#B4B8C2]">{stat.label}</p>
           </div>
         ))}
       </section>
 
       {/* 4 Organizational Pillars */}
       <section className="space-y-5">
-        <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
+        <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#111114] dark:text-[#F8F9FA]">
           ارکان کیفیت در موبایل امیر
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -148,28 +148,28 @@ export const AboutPage: React.FC = () => {
               key={pillar.title}
               className="surface-card rounded-2xl p-6 space-y-3"
             >
-              <div className="w-10 h-10 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] text-[var(--accent)] dark:text-[var(--accent)] flex items-center justify-center">
                 {pillar.icon}
               </div>
-              <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+              <h3 className="text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">
                 {pillar.title}
               </h3>
-              <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">{pillar.desc}</p>
+              <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] leading-6">{pillar.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Lab Showcase + Accreditations */}
-      <section className="bg-[#EBEDF1] dark:bg-[#0D111A] rounded-2xl border border-[#E2E5EB] dark:border-[#1E2638] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section className="bg-[#EBEDF1] dark:bg-[#0E0E11] rounded-2xl border border-[#E4E6EB] dark:border-[#27272A] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-4">
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#111114] dark:text-[#F8F9FA]">
             پروتکل بازرسی ۱۸ مرحله‌ای پیش از ارسال
           </h2>
-          <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7">
+          <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2] leading-7">
             هیچ دستگاهی بدون ثبت شناسه IMEI در فاکتور رسمی و بررسی اصالت لیبل پلمپ از انبار خارج نمی‌شود. کارشناسان ما پارت‌نامبرهای منطقه‌ای (ZAA، CH، گارانتی شرکتی سامسونگ و پک گلوبال شیائومی) را دقیقاً مطابق صفحه محصول تطبیق می‌دهند.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-medium text-[#111114] dark:text-[#F8F9FA]">
             {[
               'تطبیق IMEI روی جعبه با سامانه همتا',
               'کنترل لیبل پلمپ کارخانه (Apple / Samsung)',
@@ -178,10 +178,10 @@ export const AboutPage: React.FC = () => {
             ].map((item) => (
               <div
                 key={item}
-                className="flex items-center gap-2 bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] p-3 rounded-lg"
+                className="flex items-center gap-2 bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] p-3 rounded-lg"
               >
                 <CheckCircle2
-                  className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0"
+                  className="w-4 h-4 text-[var(--accent)] dark:text-[var(--accent)] shrink-0"
                   strokeWidth={1.5}
                 />
                 <span>{item}</span>
@@ -191,17 +191,17 @@ export const AboutPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-5 surface-card rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 text-[#4F46E5] dark:text-[#A5B4FC] font-semibold text-sm">
+          <div className="flex items-center gap-2 text-[var(--accent)] dark:text-[var(--accent)] font-semibold text-sm">
             <Award className="w-5 h-5" strokeWidth={1.5} />
             <span>تعهد به اصالت و رضایت خریدار</span>
           </div>
-          <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">
+          <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] leading-6">
             تمامی کالاهای ارائه‌شده در فروشگاه موبایل امیر پیش از ارسال از نظر سلامت پلمپ، کد رجیستری همتا و مشخصات فنی بررسی می‌شوند و با ضمانت‌نامه رسمی و پشتیبانی مستمر به دست شما می‌رسند.
           </p>
           <a
             href={buildHref('/contact')}
             onClick={(e) => handleLinkClick(e, '/contact')}
-            className="w-full min-h-[44px] rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-semibold transition-colors inline-flex items-center justify-center"
+            className="w-full min-h-[44px] rounded-lg bg-[#EBEDF1] dark:bg-[#18181B] hover:bg-[#E2E5EB] dark:hover:bg-[#222226] text-[#111114] dark:text-[#F8F9FA] text-xs font-semibold transition-colors inline-flex items-center justify-center"
           >
             گفتگو با کارشناسان پشتیبانی
           </a>

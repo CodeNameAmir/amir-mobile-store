@@ -82,7 +82,7 @@ function getRatingBadgeClass(rating: 'good' | 'needs-improvement' | 'poor' | nul
     return 'bg-amber-50 dark:bg-[#2C1810] text-amber-700 dark:text-[#FBBF24] border-amber-200 dark:border-[#6B3A14]';
   if (rating === 'poor')
     return 'bg-red-50 dark:bg-[#2F1517] text-red-700 dark:text-[#FDA29B] border-red-200 dark:border-[#7A271A]';
-  return 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#64748B] dark:text-[#828FA6] border-[#E2E5EB] dark:border-[#1E2638]';
+  return 'bg-[#F6F7F9] dark:bg-[#0E0E11] text-[#64748B] dark:text-[#8C919C] border-[#E4E6EB] dark:border-[#27272A]';
 }
 
 function formatMetricValue(
@@ -575,14 +575,14 @@ export const AdminSeoManager: React.FC = () => {
     <div className="space-y-6">
       {/* Header & Subtabs */}
       <section className="bento-card p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E5EB] dark:border-[#1E2638]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E4E6EB] dark:border-[#27272A]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] text-[var(--accent)] dark:text-[var(--accent)] flex items-center justify-center shrink-0">
               <Globe className="w-5 h-5" strokeWidth={1.6} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F4F6FB]">مدیریت سئو و بهینه‌سازی موتورهای جستجو</h2>
-              <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8F9FA]">مدیریت سئو و بهینه‌سازی موتورهای جستجو</h2>
+              <p className="text-xs text-[#64748B] dark:text-[#8C919C] mt-0.5">
                 پیکربندی عنوان و متا، اتصال Search Console و Analytics، ریدایرکت‌ها، Core Web Vitals و تولید محتوای هوشمند
               </p>
             </div>
@@ -593,7 +593,7 @@ export const AdminSeoManager: React.FC = () => {
               href="/sitemap.xml"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#334155] dark:text-[#A8B2C5] hover:border-[#CBD5E1] dark:hover:border-[#3A475E] transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs font-medium text-[#334155] dark:text-[#B4B8C2] hover:border-[#CBD5E1] dark:hover:border-[#3A475E] transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Sitemap.xml</span>
@@ -602,7 +602,7 @@ export const AdminSeoManager: React.FC = () => {
               href="/robots.txt"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#334155] dark:text-[#A8B2C5] hover:border-[#CBD5E1] dark:hover:border-[#3A475E] transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs font-medium text-[#334155] dark:text-[#B4B8C2] hover:border-[#CBD5E1] dark:hover:border-[#3A475E] transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Robots.txt</span>
@@ -627,8 +627,8 @@ export const AdminSeoManager: React.FC = () => {
                 onClick={() => setSubTab(tab.id)}
                 className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs font-medium border transition-colors ${
                   active
-                    ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                    : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] border-[#E2E5EB] dark:border-[#1E2638] hover:bg-white dark:hover:bg-[#151B28]'
+                    ? 'bg-[#111114] text-white border-[var(--accent)]'
+                    : 'bg-[#F6F7F9] dark:bg-[#0E0E11] text-[#3F3F46] dark:text-[#B4B8C2] border-[#E4E6EB] dark:border-[#27272A] hover:bg-white dark:hover:bg-[#151B28]'
                 }`}
               >
                 <Icon className="w-4 h-4" strokeWidth={1.5} />
@@ -645,45 +645,45 @@ export const AdminSeoManager: React.FC = () => {
           <section className="bento-card p-5 space-y-5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F4F6FB]">تنظیمات پایه سئو و اتصال ابزارهای گوگل</h3>
-                <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8F9FA]">تنظیمات پایه سئو و اتصال ابزارهای گوگل</h3>
+                <p className="text-xs text-[#64748B] dark:text-[#8C919C] mt-0.5">
                   تایید مالکیت در Google Search Console، رهگیری بازدید در Google Analytics 4 و اطلاعات پیش‌فرض اشتراک‌گذاری
                 </p>
               </div>
               {settingsLoading && (
-                <span className="text-xs text-[#64748B] dark:text-[#828FA6]">در حال بارگذاری...</span>
+                <span className="text-xs text-[#64748B] dark:text-[#8C919C]">در حال بارگذاری...</span>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1.5">
+                <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1.5">
                   عنوان پیش‌فرض سایت (Title)
                 </label>
                 <input
                   type="text"
                   value={seoForm.siteTitle}
                   onChange={(e) => setSeoForm((p) => ({ ...p, siteTitle: e.target.value }))}
-                  className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] focus:outline-none focus:border-[var(--accent)]"
                   required
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1.5">
+                <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1.5">
                   توضیحات متای پیش‌فرض (Meta Description)
                 </label>
                 <textarea
                   rows={2}
                   value={seoForm.siteDescription}
                   onChange={(e) => setSeoForm((p) => ({ ...p, siteDescription: e.target.value }))}
-                  className="w-full p-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full p-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] focus:outline-none focus:border-[var(--accent)]"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1.5">
+                <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1.5">
                   کد تایید Google Search Console
                 </label>
                 <input
@@ -697,15 +697,15 @@ export const AdminSeoManager: React.FC = () => {
                       googleSearchConsoleVerification: e.target.value,
                     }))
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] font-mono focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] font-mono focus:outline-none focus:border-[var(--accent)]"
                 />
-                <p className="text-[11px] text-[#64748B] dark:text-[#828FA6] mt-1">
+                <p className="text-[11px] text-[#64748B] dark:text-[#8C919C] mt-1">
                   مقدار متای <code>google-site-verification</code> را وارد کنید تا در تگ head کل سایت اعمال شود.
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1.5">
+                <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1.5">
                   شناسه تحلیلگر بازدید Google Analytics (GA4)
                 </label>
                 <input
@@ -716,15 +716,15 @@ export const AdminSeoManager: React.FC = () => {
                   onChange={(e) =>
                     setSeoForm((p) => ({ ...p, googleAnalyticsId: e.target.value }))
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] font-mono focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] font-mono focus:outline-none focus:border-[var(--accent)]"
                 />
-                <p className="text-[11px] text-[#64748B] dark:text-[#828FA6] mt-1">
+                <p className="text-[11px] text-[#64748B] dark:text-[#8C919C] mt-1">
                   پشتیبانی خودکار از رویدادهای بازدید صفحه و افزودن به سبد خرید (gtag.js).
                 </p>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1.5">
+                <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1.5">
                   تصویر پیش‌فرض Open Graph و Twitter Card
                 </label>
                 <input
@@ -732,7 +732,7 @@ export const AdminSeoManager: React.FC = () => {
                   dir="ltr"
                   value={seoForm.defaultOgImage}
                   onChange={(e) => setSeoForm((p) => ({ ...p, defaultOgImage: e.target.value }))}
-                  className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] font-mono focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] font-mono focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
             </div>
@@ -742,15 +742,15 @@ export const AdminSeoManager: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <section className="bento-card p-5 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F4F6FB]">داده‌های ساختاریافته فروشگاه (Organization Schema)</h3>
-                <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8F9FA]">داده‌های ساختاریافته فروشگاه (Organization Schema)</h3>
+                <p className="text-xs text-[#64748B] dark:text-[#8C919C] mt-0.5">
                   مشخصات رسمی فروشگاه برای نمایش در اسکیمای MobilePhoneStore و نتایج گوگل
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">نام فارسی فروشگاه</label>
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">نام فارسی فروشگاه</label>
                   <input
                     type="text"
                     value={seoForm.organization.name}
@@ -760,11 +760,11 @@ export const AdminSeoManager: React.FC = () => {
                         organization: { ...p.organization, name: e.target.value },
                       }))
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB]"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">نام انگلیسی</label>
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">نام انگلیسی</label>
                   <input
                     type="text"
                     dir="ltr"
@@ -775,11 +775,11 @@ export const AdminSeoManager: React.FC = () => {
                         organization: { ...p.organization, alternateName: e.target.value },
                       }))
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB]"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">تلفن تماس</label>
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">تلفن تماس</label>
                   <input
                     type="text"
                     dir="ltr"
@@ -790,11 +790,11 @@ export const AdminSeoManager: React.FC = () => {
                         organization: { ...p.organization, phone: e.target.value },
                       }))
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] tabular-nums"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">ایمیل پشتیبانی</label>
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">ایمیل پشتیبانی</label>
                   <input
                     type="email"
                     dir="ltr"
@@ -805,11 +805,11 @@ export const AdminSeoManager: React.FC = () => {
                         organization: { ...p.organization, email: e.target.value },
                       }))
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB]"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA]"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">آدرس دامنه اصلی</label>
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">آدرس دامنه اصلی</label>
                   <input
                     type="url"
                     dir="ltr"
@@ -820,11 +820,11 @@ export const AdminSeoManager: React.FC = () => {
                         organization: { ...p.organization, url: e.target.value },
                       }))
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] font-mono"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] font-mono"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">نشانی فروشگاه</label>
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">نشانی فروشگاه</label>
                   <input
                     type="text"
                     value={seoForm.organization.addressFa || ''}
@@ -834,7 +834,7 @@ export const AdminSeoManager: React.FC = () => {
                         organization: { ...p.organization, addressFa: e.target.value },
                       }))
                     }
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB]"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA]"
                   />
                 </div>
               </div>
@@ -842,8 +842,8 @@ export const AdminSeoManager: React.FC = () => {
 
             <section className="bento-card p-5 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F4F6FB]">مسیرهای مسدود در Robots.txt</h3>
-                <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8F9FA]">مسیرهای مسدود در Robots.txt</h3>
+                <p className="text-xs text-[#64748B] dark:text-[#8C919C] mt-0.5">
                   هر مسیر غیرضروری را در یک خط جدا وارد کنید تا خزنده‌های جستجوگر آن‌ها را ایندکس نکنند
                 </p>
               </div>
@@ -853,9 +853,9 @@ export const AdminSeoManager: React.FC = () => {
                 value={disallowText}
                 onChange={(e) => setDisallowText(e.target.value)}
                 placeholder="/account&#10;/cart&#10;/checkout"
-                className="w-full p-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm font-mono text-[#0F172A] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
+                className="w-full p-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm font-mono text-[#0F172A] dark:text-[#F8F9FA] focus:outline-none focus:border-[var(--accent)]"
               />
-              <p className="text-[11px] text-[#64748B] dark:text-[#828FA6]">
+              <p className="text-[11px] text-[#64748B] dark:text-[#8C919C]">
                 صفحات کاربری، سبد خرید، تسویه‌حساب و نتایج جستجوی داخلی علاوه بر robots.txt با هدر{' '}
                 <code dir="ltr">X-Robots-Tag: noindex, nofollow</code> نیز محافظت می‌شوند.
               </p>
@@ -865,44 +865,44 @@ export const AdminSeoManager: React.FC = () => {
           {/* Redirect Manager */}
           <section className="bento-card p-5 space-y-4">
             <div className="flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.6} />
+              <Link2 className="w-4 h-4 text-[var(--accent)] dark:text-[var(--accent)]" strokeWidth={1.6} />
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F4F6FB]">مدیریت ریدایرکت آدرس‌ها (301 / 302)</h3>
-                <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8F9FA]">مدیریت ریدایرکت آدرس‌ها (301 / 302)</h3>
+                <p className="text-xs text-[#64748B] dark:text-[#8C919C] mt-0.5">
                   ریدایرکت‌های استاندارد مسیرهای قدیمی به مسیر جدید به‌طور خودکار فعال است؛ از اینجا ریدایرکت‌های اختصاصی اضافه کنید
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-[#F4F5F7] dark:bg-[#0D111A] p-3.5 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-[#F6F7F9] dark:bg-[#0E0E11] p-3.5 rounded-xl border border-[#E4E6EB] dark:border-[#27272A]">
               <div className="md:col-span-4">
-                <label className="block text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] mb-1">مسیر مبدا (قدیمی)</label>
+                <label className="block text-[11px] font-medium text-[#3F3F46] dark:text-[#B4B8C2] mb-1">مسیر مبدا (قدیمی)</label>
                 <input
                   type="text"
                   dir="ltr"
                   placeholder="/old-phone-url"
                   value={newRedirectFrom}
                   onChange={(e) => setNewRedirectFrom(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-mono text-[#0F172A] dark:text-[#F4F6FB]"
+                  className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] text-xs font-mono text-[#0F172A] dark:text-[#F8F9FA]"
                 />
               </div>
               <div className="md:col-span-4">
-                <label className="block text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] mb-1">مسیر مقصد (جدید)</label>
+                <label className="block text-[11px] font-medium text-[#3F3F46] dark:text-[#B4B8C2] mb-1">مسیر مقصد (جدید)</label>
                 <input
                   type="text"
                   dir="ltr"
                   placeholder="/product/iphone-16-pro-max"
                   value={newRedirectTo}
                   onChange={(e) => setNewRedirectTo(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-mono text-[#0F172A] dark:text-[#F4F6FB]"
+                  className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] text-xs font-mono text-[#0F172A] dark:text-[#F8F9FA]"
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] mb-1">کد وضعیت</label>
+                <label className="block text-[11px] font-medium text-[#3F3F46] dark:text-[#B4B8C2] mb-1">کد وضعیت</label>
                 <select
                   value={newRedirectCode}
                   onChange={(e) => setNewRedirectCode(Number(e.target.value) === 302 ? 302 : 301)}
-                  className="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0F172A] dark:text-[#F4F6FB]"
+                  className="w-full h-10 px-2.5 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] text-xs text-[#0F172A] dark:text-[#F8F9FA]"
                 >
                   <option value={301}>301 دائمی</option>
                   <option value={302}>302 موقت</option>
@@ -912,7 +912,7 @@ export const AdminSeoManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleAddRedirect}
-                  className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#4F46E5] dark:border-[#5C93FF] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#EEF2FF] dark:hover:bg-[#1E1B4B] transition-colors"
+                  className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#111114] border border-[var(--accent)] dark:border-[#5C93FF] text-[var(--accent)] dark:text-[var(--accent)] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[var(--accent-soft)] dark:hover:bg-[#062C22] transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />
                   <span>افزودن</span>
@@ -921,13 +921,13 @@ export const AdminSeoManager: React.FC = () => {
             </div>
 
             {seoForm.redirects.length === 0 ? (
-              <p className="text-xs text-[#64748B] dark:text-[#828FA6] py-2">
+              <p className="text-xs text-[#64748B] dark:text-[#8C919C] py-2">
                 هنوز ریدایرکت اختصاصی ثبت نشده است.
               </p>
             ) : (
-              <div className="overflow-x-auto border border-[#E2E5EB] dark:border-[#1E2638] rounded-xl">
+              <div className="overflow-x-auto border border-[#E4E6EB] dark:border-[#27272A] rounded-xl">
                 <table className="w-full text-xs text-right">
-                  <thead className="bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] border-b border-[#E2E5EB] dark:border-[#1E2638]">
+                  <thead className="bg-[#F6F7F9] dark:bg-[#0E0E11] text-[#3F3F46] dark:text-[#B4B8C2] border-b border-[#E4E6EB] dark:border-[#27272A]">
                     <tr>
                       <th className="py-2.5 px-3 font-medium">مبدا</th>
                       <th className="py-2.5 px-3 font-medium">مقصد</th>
@@ -938,14 +938,14 @@ export const AdminSeoManager: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-[#E2E5EB] dark:divide-[#1E2638]">
                     {seoForm.redirects.map((rule) => (
-                      <tr key={rule.id} className="bg-white dark:bg-[#0F131C]">
-                        <td className="py-2.5 px-3 font-mono text-[#0F172A] dark:text-[#F4F6FB]" dir="ltr">
+                      <tr key={rule.id} className="bg-white dark:bg-[#111114]">
+                        <td className="py-2.5 px-3 font-mono text-[#0F172A] dark:text-[#F8F9FA]" dir="ltr">
                           {rule.fromPath}
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-[#4F46E5] dark:text-[#A5B4FC]" dir="ltr">
+                        <td className="py-2.5 px-3 font-mono text-[var(--accent)] dark:text-[var(--accent)]" dir="ltr">
                           {rule.toPath}
                         </td>
-                        <td className="py-2.5 px-3 tabular-nums text-[#0F172A] dark:text-[#F4F6FB]">{formatDigits(rule.statusCode, numeralMode)}</td>
+                        <td className="py-2.5 px-3 tabular-nums text-[#0F172A] dark:text-[#F8F9FA]">{formatDigits(rule.statusCode, numeralMode)}</td>
                         <td className="py-2.5 px-3">
                           <button
                             type="button"
@@ -953,7 +953,7 @@ export const AdminSeoManager: React.FC = () => {
                             className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-medium ${
                               rule.isActive
                                 ? 'bg-emerald-50 dark:bg-[#052E1C] text-emerald-700 dark:text-[#6CE9A6] border-emerald-200 dark:border-[#0B5E39]'
-                                : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#64748B] dark:text-[#828FA6] border-[#E2E5EB] dark:border-[#1E2638]'
+                                : 'bg-[#F6F7F9] dark:bg-[#0E0E11] text-[#64748B] dark:text-[#8C919C] border-[#E4E6EB] dark:border-[#27272A]'
                             }`}
                           >
                             {rule.isActive ? 'فعال' : 'غیرفعال'}
@@ -980,7 +980,7 @@ export const AdminSeoManager: React.FC = () => {
               <button
                 type="submit"
                 disabled={settingsSaving}
-                className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white text-xs font-medium inline-flex items-center gap-2 hover:bg-[#1145B5] disabled:opacity-60 transition-colors"
+                className="h-10 px-5 rounded-xl bg-[#111114] text-white text-xs font-medium inline-flex items-center gap-2 hover:bg-[#1145B5] disabled:opacity-60 transition-colors"
               >
                 <Save className="w-4 h-4" strokeWidth={1.6} />
                 <span>{settingsSaving ? 'در حال ذخیره...' : 'ذخیره تنظیمات سئو و ریدایرکت‌ها'}</span>
@@ -995,7 +995,7 @@ export const AdminSeoManager: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Selector Column */}
           <aside className="lg:col-span-4 bento-card p-4 space-y-4">
-            <div className="grid grid-cols-3 gap-1.5 bg-[#F4F5F7] dark:bg-[#0D111A] p-1 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638]">
+            <div className="grid grid-cols-3 gap-1.5 bg-[#F6F7F9] dark:bg-[#0E0E11] p-1 rounded-xl border border-[#E4E6EB] dark:border-[#27272A]">
               {[
                 { id: 'product' as EditorTargetType, label: 'محصولات' },
                 { id: 'category' as EditorTargetType, label: 'دسته‌بندی‌ها' },
@@ -1012,8 +1012,8 @@ export const AdminSeoManager: React.FC = () => {
                   }}
                   className={`min-h-[36px] rounded-lg text-xs font-medium transition-colors ${
                     targetType === item.id
-                      ? 'bg-white dark:bg-[#0F131C] text-[#4F46E5] dark:text-[#A5B4FC] border border-[#E2E5EB] dark:border-[#1E2638]'
-                      : 'text-[#64748B] dark:text-[#828FA6] hover:text-[#0F172A] dark:hover:text-[#F4F6FB]'
+                      ? 'bg-white dark:bg-[#111114] text-[var(--accent)] dark:text-[var(--accent)] border border-[#E4E6EB] dark:border-[#27272A]'
+                      : 'text-[#64748B] dark:text-[#8C919C] hover:text-[#0F172A] dark:hover:text-[#F4F6FB]'
                   }`}
                 >
                   {item.label}
@@ -1022,14 +1022,14 @@ export const AdminSeoManager: React.FC = () => {
             </div>
 
             <div className="relative">
-              <Search className="w-4 h-4 text-[#94A3B8] dark:text-[#828FA6] absolute right-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+              <Search className="w-4 h-4 text-[#94A3B8] dark:text-[#8C919C] absolute right-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               <input
                 type="text"
                 placeholder="جستجو بر اساس نام یا اسلاگ..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 aria-label="جستجو در موارد سئو"
-                className="w-full h-10 pr-9 pl-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0F172A] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                className="w-full h-10 pr-9 pl-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs text-[#0F172A] dark:text-[#F8F9FA] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
 
@@ -1045,23 +1045,23 @@ export const AdminSeoManager: React.FC = () => {
                       onClick={() => setSelectedId(p.id)}
                       className={`w-full text-right p-2.5 rounded-xl border transition-colors ${
                         active
-                          ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] border-[#BFD3FA] dark:border-[#2A4270]'
-                          : 'bg-white dark:bg-[#0F131C] border-[#E2E5EB] dark:border-[#1E2638] hover:bg-[#F4F5F7] dark:hover:bg-[#0D111A]'
+                          ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border-[#BFD3FA] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)]'
+                          : 'bg-white dark:bg-[#111114] border-[#E4E6EB] dark:border-[#27272A] hover:bg-[#F6F7F9] dark:hover:bg-[#0D111A]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[#0F172A] dark:text-[#F4F6FB] line-clamp-1">
+                        <span className="text-xs font-medium text-[#0F172A] dark:text-[#F8F9FA] line-clamp-1">
                           {p.nameFa}
                         </span>
                         <span
                           className={`text-[10px] shrink-0 ${
-                            hasCustom ? 'text-emerald-700 dark:text-[#6CE9A6]' : 'text-[#94A3B8] dark:text-[#828FA6]'
+                            hasCustom ? 'text-emerald-700 dark:text-[#6CE9A6]' : 'text-[#94A3B8] dark:text-[#8C919C]'
                           }`}
                         >
                           {hasCustom ? 'تکمیل' : 'خودکار'}
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#828FA6] mt-0.5 truncate" dir="ltr">
+                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#8C919C] mt-0.5 truncate" dir="ltr">
                         /product/{p.slug}
                       </div>
                     </button>
@@ -1079,23 +1079,23 @@ export const AdminSeoManager: React.FC = () => {
                       onClick={() => setSelectedId(c.id)}
                       className={`w-full text-right p-2.5 rounded-xl border transition-colors ${
                         active
-                          ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] border-[#BFD3FA] dark:border-[#2A4270]'
-                          : 'bg-white dark:bg-[#0F131C] border-[#E2E5EB] dark:border-[#1E2638] hover:bg-[#F4F5F7] dark:hover:bg-[#0D111A]'
+                          ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border-[#BFD3FA] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)]'
+                          : 'bg-white dark:bg-[#111114] border-[#E4E6EB] dark:border-[#27272A] hover:bg-[#F6F7F9] dark:hover:bg-[#0D111A]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[#0F172A] dark:text-[#F4F6FB] line-clamp-1">
+                        <span className="text-xs font-medium text-[#0F172A] dark:text-[#F8F9FA] line-clamp-1">
                           {c.label}
                         </span>
                         <span
                           className={`text-[10px] shrink-0 ${
-                            hasCustom ? 'text-emerald-700 dark:text-[#6CE9A6]' : 'text-[#94A3B8] dark:text-[#828FA6]'
+                            hasCustom ? 'text-emerald-700 dark:text-[#6CE9A6]' : 'text-[#94A3B8] dark:text-[#8C919C]'
                           }`}
                         >
                           {hasCustom ? 'تکمیل' : 'خودکار'}
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#828FA6] mt-0.5 truncate" dir="ltr">
+                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#8C919C] mt-0.5 truncate" dir="ltr">
                         /category/{c.slug}
                       </div>
                     </button>
@@ -1113,23 +1113,23 @@ export const AdminSeoManager: React.FC = () => {
                       onClick={() => setSelectedId(b.id)}
                       className={`w-full text-right p-2.5 rounded-xl border transition-colors ${
                         active
-                          ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] border-[#BFD3FA] dark:border-[#2A4270]'
-                          : 'bg-white dark:bg-[#0F131C] border-[#E2E5EB] dark:border-[#1E2638] hover:bg-[#F4F5F7] dark:hover:bg-[#0D111A]'
+                          ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border-[#BFD3FA] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)]'
+                          : 'bg-white dark:bg-[#111114] border-[#E4E6EB] dark:border-[#27272A] hover:bg-[#F6F7F9] dark:hover:bg-[#0D111A]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[#0F172A] dark:text-[#F4F6FB] line-clamp-1">
+                        <span className="text-xs font-medium text-[#0F172A] dark:text-[#F8F9FA] line-clamp-1">
                           {b.labelFa || b.name}
                         </span>
                         <span
                           className={`text-[10px] shrink-0 ${
-                            hasCustom ? 'text-emerald-700 dark:text-[#6CE9A6]' : 'text-[#94A3B8] dark:text-[#828FA6]'
+                            hasCustom ? 'text-emerald-700 dark:text-[#6CE9A6]' : 'text-[#94A3B8] dark:text-[#8C919C]'
                           }`}
                         >
                           {hasCustom ? 'تکمیل' : 'خودکار'}
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#828FA6] mt-0.5 truncate" dir="ltr">
+                      <div className="text-[11px] font-mono text-[#64748B] dark:text-[#8C919C] mt-0.5 truncate" dir="ltr">
                         /brand/{b.slug || b.id}
                       </div>
                     </button>
@@ -1143,15 +1143,15 @@ export const AdminSeoManager: React.FC = () => {
             onSubmit={handleSaveEntitySeo}
             className="lg:col-span-8 bento-card p-5 space-y-5"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2E5EB] dark:border-[#1E2638]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E4E6EB] dark:border-[#27272A]">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F4F6FB]">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8F9FA]">
                   {targetType === 'product' && (selectedProduct?.nameFa || 'انتخاب محصول')}
                   {targetType === 'category' && (selectedCategory?.label || 'انتخاب دسته‌بندی')}
                   {targetType === 'brand' &&
                     (selectedBrand?.labelFa || selectedBrand?.name || 'انتخاب برند')}
                 </h3>
-                <p className="text-xs text-[#64748B] dark:text-[#828FA6] font-mono mt-0.5" dir="ltr">
+                <p className="text-xs text-[#64748B] dark:text-[#8C919C] font-mono mt-0.5" dir="ltr">
                   {previewUrl}
                 </p>
               </div>
@@ -1160,7 +1160,7 @@ export const AdminSeoManager: React.FC = () => {
                 type="button"
                 onClick={handleGenerateAiCopy}
                 disabled={aiGenerating || (!selectedProduct && !selectedCategory && !selectedBrand)}
-                className="h-10 px-3.5 rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#BFD3FA] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#E1EBFA] dark:hover:bg-[#243963] disabled:opacity-60 transition-colors shrink-0"
+                className="h-10 px-3.5 rounded-xl bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border border-[#BFD3FA] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] text-[var(--accent)] dark:text-[var(--accent)] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#E1EBFA] dark:hover:bg-[#243963] disabled:opacity-60 transition-colors shrink-0"
               >
                 <Sparkles className="w-3.5 h-3.5" strokeWidth={1.6} />
                 <span>
@@ -1170,26 +1170,26 @@ export const AdminSeoManager: React.FC = () => {
             </div>
 
             {/* Live Google SERP Preview */}
-            <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-1">
-              <div className="text-[11px] text-[#64748B] dark:text-[#828FA6] mb-1">پیش‌نمایش در نتایج جستجوی گوگل</div>
+            <div className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-1">
+              <div className="text-[11px] text-[#64748B] dark:text-[#8C919C] mb-1">پیش‌نمایش در نتایج جستجوی گوگل</div>
               <div className="text-xs text-emerald-700 dark:text-[#6CE9A6] font-mono truncate" dir="ltr">
                 {previewUrl}
               </div>
-              <div className="text-sm font-medium text-[#1A0DAB] dark:text-[#A5B4FC] leading-snug line-clamp-1">
+              <div className="text-sm font-medium text-[#1A0DAB] dark:text-[var(--accent)] leading-snug line-clamp-1">
                 {previewTitle}
               </div>
-              <p className="text-xs text-[#475569] dark:text-[#A8B2C5] leading-relaxed line-clamp-2">
+              <p className="text-xs text-[#475569] dark:text-[#B4B8C2] leading-relaxed line-clamp-2">
                 {previewDescription}
               </p>
             </div>
 
             {focusKeywords.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-[#64748B] dark:text-[#828FA6]">کلمات کلیدی پیشنهادی{aiModelUsed ? ` (${aiModelUsed})` : ''}:</span>
+                <span className="text-[#64748B] dark:text-[#8C919C]">کلمات کلیدی پیشنهادی{aiModelUsed ? ` (${aiModelUsed})` : ''}:</span>
                 {focusKeywords.map((kw) => (
                   <span
                     key={kw}
-                    className="px-2.5 py-1 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-[#334155] dark:text-[#A8B2C5]"
+                    className="px-2.5 py-1 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-[#334155] dark:text-[#B4B8C2]"
                   >
                     {kw}
                   </span>
@@ -1200,7 +1200,7 @@ export const AdminSeoManager: React.FC = () => {
             <div className="space-y-4">
               {targetType === 'product' && (
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">
                     آدرس استاندارد محصول (Slug)
                   </label>
                   <input
@@ -1208,17 +1208,17 @@ export const AdminSeoManager: React.FC = () => {
                     dir="ltr"
                     value={entitySlug}
                     onChange={(e) => setEntitySlug(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm font-mono text-[#0F172A] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm font-mono text-[#0F172A] dark:text-[#F8F9FA] focus:outline-none focus:border-[var(--accent)]"
                   />
                 </div>
               )}
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-[#334155] dark:text-[#A8B2C5]">عنوان سئو (SEO Title)</label>
+                  <label className="text-xs font-medium text-[#334155] dark:text-[#B4B8C2]">عنوان سئو (SEO Title)</label>
                   <span
                     className={`text-[11px] tabular-nums ${
-                      seoTitle.trim().length > 65 ? 'text-amber-700 dark:text-[#FBBF24]' : 'text-[#64748B] dark:text-[#828FA6]'
+                      seoTitle.trim().length > 65 ? 'text-amber-700 dark:text-[#FBBF24]' : 'text-[#64748B] dark:text-[#8C919C]'
                     }`}
                   >
                     {formatDigits(seoTitle.trim().length, numeralMode)} / {formatDigits(65, numeralMode)} کاراکتر
@@ -1229,18 +1229,18 @@ export const AdminSeoManager: React.FC = () => {
                   value={seoTitle}
                   onChange={(e) => setSeoTitle(e.target.value)}
                   placeholder="در صورت خالی بودن، عنوان استاندارد خودکار تولید می‌شود"
-                  className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-[#334155] dark:text-[#A8B2C5]">
+                  <label className="text-xs font-medium text-[#334155] dark:text-[#B4B8C2]">
                     توضیحات متا (Meta Description)
                   </label>
                   <span
                     className={`text-[11px] tabular-nums ${
-                      seoDescription.trim().length > 165 ? 'text-amber-700 dark:text-[#FBBF24]' : 'text-[#64748B] dark:text-[#828FA6]'
+                      seoDescription.trim().length > 165 ? 'text-amber-700 dark:text-[#FBBF24]' : 'text-[#64748B] dark:text-[#8C919C]'
                     }`}
                   >
                     {formatDigits(seoDescription.trim().length, numeralMode)} / {formatDigits(160, numeralMode)} کاراکتر
@@ -1251,12 +1251,12 @@ export const AdminSeoManager: React.FC = () => {
                   value={seoDescription}
                   onChange={(e) => setSeoDescription(e.target.value)}
                   placeholder="توضیح مختصر و جذاب برای نمایش در صفحه نتایج گوگل (۱۲۰ تا ۱۶۰ کاراکتر)"
-                  className="w-full p-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full p-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">
+                <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">
                   {targetType === 'category'
                     ? 'محتوای راهنمای خرید سئویی دسته‌بندی'
                     : targetType === 'brand'
@@ -1267,13 +1267,13 @@ export const AdminSeoManager: React.FC = () => {
                   rows={4}
                   value={descriptionFa}
                   onChange={(e) => setDescriptionFa(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] leading-relaxed focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full p-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] leading-relaxed focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
 
               {targetType === 'product' && (
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">
                     متن جایگزین تصویر شاخص (Image Alt)
                   </label>
                   <input
@@ -1281,14 +1281,14 @@ export const AdminSeoManager: React.FC = () => {
                     value={imageAlt}
                     onChange={(e) => setImageAlt(e.target.value)}
                     placeholder="توضیح دقیق تصویر کالا برای گوگل ایمیج و دسترسی‌پذیری"
-                    className="w-full h-10 px-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                    className="w-full h-10 px-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
                   />
                 </div>
               )}
 
               {targetType === 'brand' && (
                 <div>
-                  <label className="block text-xs font-medium text-[#334155] dark:text-[#A8B2C5] mb-1">
+                  <label className="block text-xs font-medium text-[#334155] dark:text-[#B4B8C2] mb-1">
                     محتوای تخصصی سئوی صفحه برند
                   </label>
                   <textarea
@@ -1296,29 +1296,29 @@ export const AdminSeoManager: React.FC = () => {
                     value={seoContentFa}
                     onChange={(e) => setSeoContentFa(e.target.value)}
                     placeholder="متن تخصصی راهنمای خرید محصولات این برند..."
-                    className="w-full p-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-[#0F172A] dark:text-[#F4F6FB] leading-relaxed placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                    className="w-full p-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-sm text-[#0F172A] dark:text-[#F8F9FA] leading-relaxed placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
                   />
                 </div>
               )}
 
-              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] cursor-pointer">
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={noindex}
                   onChange={(e) => setNoindex(e.target.checked)}
-                  className="w-4 h-4 accent-[#4F46E5] rounded"
+                  className="w-4 h-4 accent-[#111114] rounded"
                 />
-                <span className="text-xs text-[#334155] dark:text-[#A8B2C5]">
+                <span className="text-xs text-[#334155] dark:text-[#B4B8C2]">
                   جلوگیری از ایندکس این صفحه در گوگل (noindex) و حذف از Sitemap.xml
                 </span>
               </label>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638]">
+            <div className="flex justify-end pt-2 border-t border-[#E4E6EB] dark:border-[#27272A]">
               <button
                 type="submit"
                 disabled={entitySaving || (!selectedProduct && !selectedCategory && !selectedBrand)}
-                className="h-10 px-5 rounded-xl bg-[#4F46E5] text-white text-xs font-medium inline-flex items-center gap-2 hover:bg-[#1145B5] disabled:opacity-60 transition-colors"
+                className="h-10 px-5 rounded-xl bg-[#111114] text-white text-xs font-medium inline-flex items-center gap-2 hover:bg-[#1145B5] disabled:opacity-60 transition-colors"
               >
                 <Save className="w-4 h-4" strokeWidth={1.6} />
                 <span>{entitySaving ? 'در حال ذخیره...' : 'ذخیره اطلاعات سئو'}</span>
@@ -1334,8 +1334,8 @@ export const AdminSeoManager: React.FC = () => {
           <section className="bento-card p-5 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F4F6FB]">پایش شاخص‌های حیاتی وب (Core Web Vitals)</h3>
-                <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5 tabular-nums">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8F9FA]">پایش شاخص‌های حیاتی وب (Core Web Vitals)</h3>
+                <p className="text-xs text-[#64748B] dark:text-[#8C919C] mt-0.5 tabular-nums">
                   اندازه‌گیری واقعی LCP، INP، CLS، FCP و TTFB از مرورگر بازدیدکنندگان ({formatDigits(vitalsTotal, numeralMode)} نمونه ثبت‌شده)
                 </p>
               </div>
@@ -1343,7 +1343,7 @@ export const AdminSeoManager: React.FC = () => {
                 type="button"
                 onClick={() => void loadVitals()}
                 disabled={vitalsLoading}
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#334155] dark:text-[#A8B2C5] inline-flex items-center gap-1.5 hover:bg-white dark:hover:bg-[#151B28] transition-colors"
+                className="min-h-[38px] px-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs font-medium text-[#334155] dark:text-[#B4B8C2] inline-flex items-center gap-1.5 hover:bg-white dark:hover:bg-[#151B28] transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${vitalsLoading ? 'animate-spin motion-reduce:animate-none' : ''}`} strokeWidth={1.6} />
                 <span>به‌روزرسانی داده‌ها</span>
@@ -1354,10 +1354,10 @@ export const AdminSeoManager: React.FC = () => {
               {vitalsSummary.map((item) => (
                 <div
                   key={item.name}
-                  className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-2.5"
+                  className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F4F6FB]">{item.labelFa}</span>
+                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8F9FA]">{item.labelFa}</span>
                     <span
                       className={`text-[11px] font-medium px-2 py-0.5 rounded-lg border ${getRatingBadgeClass(
                         item.latestRating
@@ -1369,20 +1369,20 @@ export const AdminSeoManager: React.FC = () => {
 
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <div className="text-[11px] text-[#64748B] dark:text-[#828FA6]">صدک {formatDigits(75, numeralMode)} (p75)</div>
-                      <div className="text-xl font-bold text-[#0F172A] dark:text-[#F4F6FB] tabular-nums mt-0.5" dir="ltr">
+                      <div className="text-[11px] text-[#64748B] dark:text-[#8C919C]">صدک {formatDigits(75, numeralMode)} (p75)</div>
+                      <div className="text-xl font-bold text-[#0F172A] dark:text-[#F8F9FA] tabular-nums mt-0.5" dir="ltr">
                         {formatMetricValue(item.name, item.p75Value, item.unit, numeralMode)}
                       </div>
                     </div>
                     <div className="text-left">
-                      <div className="text-[11px] text-[#64748B] dark:text-[#828FA6]">آخرین نمونه</div>
-                      <div className="text-xs font-medium text-[#334155] dark:text-[#A8B2C5] tabular-nums mt-0.5" dir="ltr">
+                      <div className="text-[11px] text-[#64748B] dark:text-[#8C919C]">آخرین نمونه</div>
+                      <div className="text-xs font-medium text-[#334155] dark:text-[#B4B8C2] tabular-nums mt-0.5" dir="ltr">
                         {formatMetricValue(item.name, item.latestValue, item.unit, numeralMode)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#828FA6] pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638]">
+                  <div className="flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#8C919C] pt-2 border-t border-[#E4E6EB] dark:border-[#27272A]">
                     <span>حد مطلوب: {formatMetricValue(item.name, item.thresholds.good, item.unit, numeralMode)}</span>
                     <span className="tabular-nums">{formatDigits(item.sampleCount, numeralMode)} نمونه</span>
                   </div>
@@ -1391,9 +1391,9 @@ export const AdminSeoManager: React.FC = () => {
             </div>
 
             {vitalsSamples.length > 0 && (
-              <div className="overflow-x-auto border border-[#E2E5EB] dark:border-[#1E2638] rounded-xl">
+              <div className="overflow-x-auto border border-[#E4E6EB] dark:border-[#27272A] rounded-xl">
                 <table className="w-full text-xs text-right">
-                  <thead className="bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] border-b border-[#E2E5EB] dark:border-[#1E2638]">
+                  <thead className="bg-[#F6F7F9] dark:bg-[#0E0E11] text-[#3F3F46] dark:text-[#B4B8C2] border-b border-[#E4E6EB] dark:border-[#27272A]">
                     <tr>
                       <th className="py-2.5 px-3 font-medium">شاخص</th>
                       <th className="py-2.5 px-3 font-medium">مقدار</th>
@@ -1405,11 +1405,11 @@ export const AdminSeoManager: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-[#E2E5EB] dark:divide-[#1E2638]">
                     {vitalsSamples.slice(0, 15).map((sample) => (
-                      <tr key={sample.id} className="bg-white dark:bg-[#0F131C]">
-                        <td className="py-2.5 px-3 font-mono font-semibold text-[#0F172A] dark:text-[#F4F6FB]">
+                      <tr key={sample.id} className="bg-white dark:bg-[#111114]">
+                        <td className="py-2.5 px-3 font-mono font-semibold text-[#0F172A] dark:text-[#F8F9FA]">
                           {sample.name}
                         </td>
-                        <td className="py-2.5 px-3 tabular-nums text-[#0F172A] dark:text-[#F4F6FB]" dir="ltr">
+                        <td className="py-2.5 px-3 tabular-nums text-[#0F172A] dark:text-[#F8F9FA]" dir="ltr">
                           {formatMetricValue(
                             sample.name,
                             sample.value,
@@ -1426,13 +1426,13 @@ export const AdminSeoManager: React.FC = () => {
                             {getRatingLabel(sample.rating)}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-[#3E4756] dark:text-[#A8B2C5]" dir="ltr">
+                        <td className="py-2.5 px-3 font-mono text-[#3F3F46] dark:text-[#B4B8C2]" dir="ltr">
                           {sample.path}
                         </td>
-                        <td className="py-2.5 px-3 text-[#64748B] dark:text-[#828FA6]">
+                        <td className="py-2.5 px-3 text-[#64748B] dark:text-[#8C919C]">
                           {sample.deviceType === 'mobile' ? 'موبایل' : 'دسکتاپ'}
                         </td>
-                        <td className="py-2.5 px-3 text-[#64748B] dark:text-[#828FA6] tabular-nums">
+                        <td className="py-2.5 px-3 text-[#64748B] dark:text-[#8C919C] tabular-nums">
                           {formatPersianDate(sample.recordedAt, numeralMode)}
                         </td>
                       </tr>
@@ -1450,8 +1450,8 @@ export const AdminSeoManager: React.FC = () => {
         <section className="bento-card p-5 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F4F6FB]">ممیزی فنی سئوی فروشگاه</h3>
-              <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8F9FA]">ممیزی فنی سئوی فروشگاه</h3>
+              <p className="text-xs text-[#64748B] dark:text-[#8C919C] mt-0.5">
                 بررسی خودکار اسلاگ‌های تکراری، طول عنوان و متا، تصاویر شاخص و اتصال ابزارهای گوگل
               </p>
             </div>
@@ -1459,7 +1459,7 @@ export const AdminSeoManager: React.FC = () => {
               type="button"
               onClick={() => void loadAudit()}
               disabled={auditLoading}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#334155] dark:text-[#A8B2C5] inline-flex items-center gap-1.5 hover:bg-white dark:hover:bg-[#151B28] transition-colors"
+              className="min-h-[38px] px-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs font-medium text-[#334155] dark:text-[#B4B8C2] inline-flex items-center gap-1.5 hover:bg-white dark:hover:bg-[#151B28] transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${auditLoading ? 'animate-spin motion-reduce:animate-none' : ''}`} strokeWidth={1.6} />
               <span>اجرای مجدد ممیزی</span>
@@ -1468,9 +1468,9 @@ export const AdminSeoManager: React.FC = () => {
 
           {auditSummary && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638]">
-                <div className="text-xs text-[#64748B] dark:text-[#828FA6]">کل صفحات بررسی‌شده</div>
-                <div className="text-lg font-bold text-[#0F172A] dark:text-[#F4F6FB] tabular-nums mt-1">
+              <div className="p-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A]">
+                <div className="text-xs text-[#64748B] dark:text-[#8C919C]">کل صفحات بررسی‌شده</div>
+                <div className="text-lg font-bold text-[#0F172A] dark:text-[#F8F9FA] tabular-nums mt-1">
                   {formatDigits(auditSummary.totalChecked, numeralMode)}
                 </div>
               </div>
@@ -1514,8 +1514,8 @@ export const AdminSeoManager: React.FC = () => {
                 onClick={() => setAuditFilter(f.id)}
                 className={`min-h-[36px] px-3 rounded-lg text-xs font-medium border transition-colors ${
                   auditFilter === f.id
-                    ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                    : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] border-[#E2E5EB] dark:border-[#1E2638]'
+                    ? 'bg-[#111114] text-white border-[var(--accent)]'
+                    : 'bg-[#F6F7F9] dark:bg-[#0E0E11] text-[#3F3F46] dark:text-[#B4B8C2] border-[#E4E6EB] dark:border-[#27272A]'
                 }`}
               >
                 {f.label}
@@ -1533,7 +1533,7 @@ export const AdminSeoManager: React.FC = () => {
               {filteredAuditIssues.map((issue) => (
                 <div
                   key={issue.id}
-                  className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-3">
                     {issue.severity === 'error' ? (
@@ -1542,20 +1542,20 @@ export const AdminSeoManager: React.FC = () => {
                       <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-[#FBBF24] mt-0.5 shrink-0" strokeWidth={1.7} />
                     )}
                     <div>
-                      <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F4F6FB]">
+                      <div className="text-xs font-semibold text-[#0F172A] dark:text-[#F8F9FA]">
                         {issue.entityLabel}
                         <span className="mx-2 text-[#94A3B8]">•</span>
-                        <span className="font-mono text-[11px] text-[#64748B] dark:text-[#828FA6]" dir="ltr">
+                        <span className="font-mono text-[11px] text-[#64748B] dark:text-[#8C919C]" dir="ltr">
                           {issue.path}
                         </span>
                       </div>
-                      <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-0.5">{issue.message}</p>
+                      <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] mt-0.5">{issue.message}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleJumpToAuditIssue(issue)}
-                    className="min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:border-[#4F46E5] transition-colors shrink-0 self-end sm:self-center"
+                    className="min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] text-xs font-medium text-[var(--accent)] dark:text-[var(--accent)] hover:border-[var(--accent)] transition-colors shrink-0 self-end sm:self-center"
                   >
                     ویرایش سئو
                   </button>

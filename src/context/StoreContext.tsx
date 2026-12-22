@@ -48,12 +48,16 @@ import {
 } from '../utils/storeLogic';
 import { applyDocumentFavicon } from '../utils/seo';
 import {
+  type AccentColor,
+  applyAccentToDocument,
   applyThemeToDocument,
   getSystemPrefersDark,
+  loadAccentColor,
   loadNumeralMode,
   loadThemePreference,
   NUMERAL_STORAGE_KEY,
   resolveTheme,
+  saveAccentColor,
   saveNumeralMode,
   saveThemePreference,
   setActiveNumeralMode,
@@ -405,6 +409,8 @@ interface StoreContextValue {
   resolvedTheme: ResolvedTheme;
   setThemePreference: (pref: ThemePreference) => void;
   toggleTheme: () => void;
+  accentColor: AccentColor;
+  setAccentColor: (accent: AccentColor) => void;
   numeralMode: NumeralMode;
   setNumeralMode: (mode: NumeralMode) => void;
   toggleNumeralMode: () => void;
@@ -472,6 +478,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() =>
     loadThemePreference()
   );
+  const [accentColor, setAccentColorState] = useState<AccentColor>(() => loadAccentColor());
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
     getSystemPrefersDark()
   );
@@ -506,6 +513,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setThemePreference = useCallback((pref: ThemePreference) => {
     setThemePreferenceState(pref);
     saveThemePreference(pref);
+  }, []);
+
+  useEffect(() => {
+    applyAccentToDocument(accentColor);
+  }, [accentColor]);
+
+  const setAccentColor = useCallback((accent: AccentColor) => {
+    setAccentColorState(accent);
+    saveAccentColor(accent);
+    applyAccentToDocument(accent);
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -2541,6 +2558,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         resolvedTheme,
         setThemePreference,
         toggleTheme,
+        accentColor,
+        setAccentColor,
         numeralMode,
         setNumeralMode,
         toggleNumeralMode,

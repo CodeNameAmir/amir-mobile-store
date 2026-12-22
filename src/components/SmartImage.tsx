@@ -86,11 +86,11 @@ export const SmartImage: React.FC<SmartImageProps> = ({
     return (
       <div
         data-testid={testId}
-        className={`flex flex-col items-center justify-center bg-[#F3F5F8] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] ${containerClassName || className}`}
+        className={`flex flex-col items-center justify-center bg-[#F3F5F8] dark:bg-[#0E0E11] text-[#3F3F46] dark:text-[#B4B8C2] ${containerClassName || className}`}
         aria-label={safeAlt}
       >
-        <Smartphone className="w-10 h-10 text-[#5C6678] dark:text-[#828FA6] mb-2" strokeWidth={1.5} />
-        <span className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] px-2 text-center line-clamp-1">
+        <Smartphone className="w-10 h-10 text-[#63666E] dark:text-[#8C919C] mb-2" strokeWidth={1.5} />
+        <span className="text-[11px] font-medium text-[#3F3F46] dark:text-[#B4B8C2] px-2 text-center line-clamp-1">
           {safeAlt}
         </span>
       </div>
@@ -100,7 +100,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   const isDigikalaCdn = rawSrc.includes('dkstatics-public.digikala.com');
 
   return (
-    <div className={`relative overflow-hidden ${containerClassName || 'bg-[#F3F5F8] dark:bg-[#0D111A] w-full h-full'}`}>
+    <div className={`relative overflow-hidden ${containerClassName || 'bg-[#F3F5F8] dark:bg-[#0E0E11] w-full h-full'}`}>
       <img
         src={activeSrc}
         srcSet={activeSrcSet}

@@ -132,16 +132,16 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
         ]}
       />
       <div className="bento-card p-6 sm:p-10 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] text-[var(--accent)] dark:text-[var(--accent)] text-xs font-medium">
           <BookOpen className="w-4 h-4" strokeWidth={1.5} />
           <span>{isPrivacy ? 'حفاظت از داده‌ها و امنیت حساب' : 'ضوابط خرید، ضمانت و مرجوعی'}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#111114] dark:text-[#F8F9FA]">
           {isPrivacy
             ? 'سیاست حفظ حریم خصوصی و امنیت داده‌های مشتریان'
             : 'قوانین، مقررات و شرایط گارانتی فروشگاه موبایل امیر'}
         </h1>
-        <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5]">
+        <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2]">
           {formatDigits(
             isPrivacy
               ? 'آخرین به‌روزرسانی: آبان 1404 · شرح کامل نحوه گردآوری، رمزنگاری و حقوق کاربران در قبال داده‌های شخصی'
@@ -157,7 +157,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
           aria-label="فهرست بخش‌ها"
           className="lg:col-span-4 surface-card rounded-2xl p-5 space-y-2 lg:sticky lg:top-28"
         >
-          <p className="text-xs font-semibold text-[#3E4756] dark:text-[#A8B2C5] pb-2 border-b border-[#E2E5EB] dark:border-[#1E2638]">
+          <p className="text-xs font-semibold text-[#3F3F46] dark:text-[#B4B8C2] pb-2 border-b border-[#E4E6EB] dark:border-[#27272A]">
             فهرست بخش‌ها
           </p>
           {sections.map((sec) => (
@@ -168,18 +168,18 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
               onClick={() => jumpTo(sec.id)}
               className={`w-full min-h-[44px] text-right px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors ${
                 activeId === sec.id
-                  ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
-                  : 'text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#F4F5F7] dark:hover:bg-[#151B28] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
+                  ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)] font-semibold'
+                  : 'text-[#3F3F46] dark:text-[#B4B8C2] hover:bg-[#F6F7F9] dark:hover:bg-[#151B28] hover:text-[#111114] dark:hover:text-[#F4F6FB]'
               }`}
             >
               {formatDigits(sec.title, numeralMode)}
             </button>
           ))}
-          <div className="pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638]">
+          <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#27272A]">
             <a
               href={buildHref(isPrivacy ? '/terms' : '/privacy')}
               onClick={(e) => handleLinkClick(e, isPrivacy ? '/terms' : '/privacy')}
-              className="min-h-[44px] px-3.5 rounded-lg text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#F4F5F7] dark:hover:bg-[#151B28] flex items-center transition-colors"
+              className="min-h-[44px] px-3.5 rounded-lg text-xs font-medium text-[var(--accent)] dark:text-[var(--accent)] hover:bg-[#F6F7F9] dark:hover:bg-[#151B28] flex items-center transition-colors"
             >
               {isPrivacy ? 'مشاهده شرایط گارانتی و قوانین خرید' : 'مشاهده سیاست حفظ حریم خصوصی'}
             </a>
@@ -194,18 +194,18 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
               id={`legal-${sec.id}`}
               className="bento-card p-6 sm:p-8 space-y-3 scroll-mt-28"
             >
-              <h2 className="text-base sm:text-lg font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-semibold text-[#111114] dark:text-[#F8F9FA] flex items-center gap-2">
                 <ShieldCheck
-                  className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0"
+                  className="w-5 h-5 text-[var(--accent)] dark:text-[var(--accent)] shrink-0"
                   strokeWidth={1.5}
                 />
                 <span>{formatDigits(sec.title, numeralMode)}</span>
               </h2>
-              <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-8">
+              <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2] leading-8">
                 {formatDigits(sec.body, numeralMode)}
               </p>
               {sec.bullets && sec.bullets.length > 0 && (
-                <ul className="space-y-2.5 pt-2 border-t border-[#EBEDF1] dark:border-[#1E2638] text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7 list-disc pr-5">
+                <ul className="space-y-2.5 pt-2 border-t border-[#EBEDF1] dark:border-[#27272A] text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2] leading-7 list-disc pr-5">
                   {sec.bullets.map((bullet, idx) => (
                     <li key={idx}>{formatDigits(bullet, numeralMode)}</li>
                   ))}
@@ -214,8 +214,8 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
             </article>
           ))}
 
-          <div className="bg-[#EBEDF1] dark:bg-[#0D111A] rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] p-5 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
+          <div className="bg-[#EBEDF1] dark:bg-[#0E0E11] rounded-xl border border-[#E4E6EB] dark:border-[#27272A] p-5 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-xs font-medium text-[#111114] dark:text-[#F8F9FA]">
               {isPrivacy
                 ? 'پرسشی درباره امنیت داده‌ها یا درخواست حذف اطلاعات حساب دارید؟'
                 : 'پرسشی درباره شرایط گارانتی، رجیستری یا ۷ روز مهلت بازگشت دارید؟'}

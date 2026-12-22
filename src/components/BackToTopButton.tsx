@@ -32,7 +32,7 @@ export const BackToTopButton: React.FC = () => {
       data-testid="back-to-top-btn"
       aria-label="بازگشت به بالای صفحه"
       title="بازگشت به بالای صفحه"
-      className={`ui-tray-enter btn-tap fixed left-3.5 md:left-5 z-40 h-11 md:h-10 min-w-[44px] px-3 md:px-3.5 rounded-full bg-[#0B0F17]/90 dark:bg-[#151B28]/90 backdrop-blur-md hover:bg-[#4F46E5] dark:hover:bg-[#818CF8] hover:-translate-y-0.5 text-white border border-white/15 text-xs font-medium shadow-lg inline-flex items-center justify-center gap-2 no-print transition-[bottom,transform,background-color] ${
+      className={`ui-tray-enter btn-tap fixed left-3.5 md:left-5 z-40 h-11 md:h-10 min-w-[44px] px-3 md:px-3.5 rounded-full bg-[#0B0F17]/90 dark:bg-[#18181B]/90 backdrop-blur-md hover:bg-[#27272A] dark:hover:bg-[#6EE7B7] hover:-translate-y-0.5 text-white border border-white/15 text-xs font-medium shadow-lg inline-flex items-center justify-center gap-2 no-print transition-[bottom,transform,background-color] ${
         nearBottom ? 'bottom-[78px] md:bottom-24' : 'bottom-[78px] md:bottom-5'
       }`}
     >

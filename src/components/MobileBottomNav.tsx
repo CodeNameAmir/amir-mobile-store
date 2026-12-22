@@ -27,7 +27,7 @@ export const MobileBottomNav: React.FC = () => {
     <nav
       aria-label="ناوبری پایین موبایل"
       data-testid="mobile-bottom-nav"
-      className="md:hidden fixed bottom-0 left-0 right-0 w-full max-w-[100vw] z-40 glass-bar border-t border-[#0A0D14]/[0.08] dark:border-white/[0.08] shadow-[0_-8px_28px_-8px_rgba(14,19,27,0.12)] dark:shadow-[0_-8px_28px_-8px_rgba(0,0,0,0.6)] no-print pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 w-full max-w-[100vw] z-40 glass-bar border-t border-[#111114]/[0.08] dark:border-white/[0.08] shadow-[0_-8px_28px_-8px_rgba(14,19,27,0.12)] dark:shadow-[0_-8px_28px_-8px_rgba(0,0,0,0.6)] no-print pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-4 h-[60px] w-full max-w-lg mx-auto px-1">
         <a
@@ -37,14 +37,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-home"
           className={`flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'home'
-              ? 'text-[#0A0D14] dark:text-[#F4F6FB] font-semibold'
-              : 'text-[#5C6678] dark:text-[#828FA6]'
+              ? 'text-[#111114] dark:text-[#F8F9FA] font-semibold'
+              : 'text-[#63666E] dark:text-[#8C919C]'
           }`}
         >
           <span
             className={`w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'home'
-                ? 'bg-[#0A0D14] dark:bg-[#818CF8] text-white'
+                ? 'bg-[#111114] dark:bg-[var(--accent-bright)] text-white dark:text-[#111114]'
                 : ''
             }`}
           >
@@ -65,14 +65,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-categories"
           className={`flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'categories'
-              ? 'text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
-              : 'text-[#5C6678] dark:text-[#828FA6]'
+              ? 'text-[var(--accent)] dark:text-[var(--accent)] font-semibold'
+              : 'text-[#63666E] dark:text-[#8C919C]'
           }`}
         >
           <span
             className={`w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'categories'
-                ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
+                ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)]'
                 : ''
             }`}
           >
@@ -105,14 +105,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-cart"
           className={`relative flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'cart'
-              ? 'text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
-              : 'text-[#5C6678] dark:text-[#828FA6]'
+              ? 'text-[var(--accent)] dark:text-[var(--accent)] font-semibold'
+              : 'text-[#63666E] dark:text-[#8C919C]'
           }`}
         >
           <span
             className={`relative w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'cart'
-                ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
+                ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)]'
                 : ''
             }`}
           >
@@ -136,14 +136,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-account"
           className={`flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'account'
-              ? 'text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
-              : 'text-[#5C6678] dark:text-[#828FA6]'
+              ? 'text-[var(--accent)] dark:text-[var(--accent)] font-semibold'
+              : 'text-[#63666E] dark:text-[#8C919C]'
           }`}
         >
           <span
             className={`w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'account'
-                ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
+                ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)]'
                 : ''
             }`}
           >

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>فروشگاه موبایل امیر | Amir Mobile Store</title>
     <meta name="description" content="فروشگاه اینترنتی تخصصی موبایل و لوازم جانبی اورجینال با تضمین اصالت، رجیستری قانونی همتا و گارانتی ۱۸ ماهه امیر سرویس." />
-    <meta name="theme-color" content="#4F46E5" />
+    <meta name="theme-color" content="#111114" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -64,22 +64,33 @@
       .ssr-shell{font-family:"Vazirmatn",system-ui,Tahoma,sans-serif;max-width:1080px;margin:0 auto;padding:12px 16px 32px}
       .ssr-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(17,22,30,.08)}
       .ssr-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;font-weight:600;font-size:15px}
-      .ssr-cart{background:#1B4FD8;color:#fff;font-weight:600;padding:10px 18px;border-radius:8px;text-decoration:none;font-size:13px;white-space:nowrap}
-      .ssr-hero{margin-top:16px;background:#13171F;color:#fff;border-radius:16px;padding:20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+      .ssr-cart{background:#111114;color:#F8F9FA;font-weight:600;padding:10px 18px;border-radius:999px;text-decoration:none;font-size:13px;white-space:nowrap}
+      .ssr-hero{margin-top:16px;background:#09090B;color:#F8F9FA;border-radius:20px;padding:20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
       .ssr-hero h1{margin:0 0 8px;font-size:20px;line-height:1.45;font-weight:600}
-      .ssr-hero p{margin:0;color:#CBD5E1;font-size:13px;line-height:1.7;max-width:560px}
-      .ssr-buy{background:#fff;color:#0E131B;font-weight:600;padding:10px 18px;border-radius:8px;text-decoration:none;font-size:13px;white-space:nowrap}
+      .ssr-hero p{margin:0;color:#B4B8C2;font-size:13px;line-height:1.7;max-width:560px}
+      .ssr-buy{background:#F8F9FA;color:#111114;font-weight:600;padding:10px 18px;border-radius:999px;text-decoration:none;font-size:13px;white-space:nowrap}
       .ssr-trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
-      .ssr-card{background:#fff;border:1px solid rgba(17,22,30,.08);border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.6}
-      .dark .ssr-card{background:#10151F;border-color:rgba(236,241,248,.1)}
+      .ssr-card{background:#fff;border:1px solid rgba(17,17,20,.08);border-radius:14px;padding:12px 14px;font-size:12px;line-height:1.6}
+      .dark .ssr-card{background:#111114;border-color:rgba(248,249,250,.1)}
       .ssr-nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;font-size:13px}
-      .ssr-nav a{color:#1B4FD8;text-decoration:none;font-weight:500}
-      .dark .ssr-nav a{color:#7DA8FF}
+      .ssr-nav a{color:#059669;text-decoration:none;font-weight:500}
+      .dark .ssr-nav a{color:#34D399}
     </style>
     <script>
       (function () {
         try {
           var pref = localStorage.getItem('amir_theme_v1') || 'light';
+          var accent = localStorage.getItem('amir_accent_color_v1') || 'emerald';
+          if (
+            accent !== 'blue' &&
+            accent !== 'red' &&
+            accent !== 'violet' &&
+            accent !== 'teal' &&
+            accent !== 'amber'
+          ) {
+            accent = 'emerald';
+          }
+          document.documentElement.setAttribute('data-accent', accent);
           var sysDark =
             window.matchMedia &&
             window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -88,7 +99,7 @@
             document.documentElement.classList.add('dark');
             document.documentElement.style.colorScheme = 'dark';
             var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', '#07090E');
+            if (meta) meta.setAttribute('content', '#09090B');
           } else {
             document.documentElement.style.colorScheme = 'light';
           }
@@ -96,7 +107,7 @@
       })();
     </script>
   </head>
-  <body class="bg-[#F4F5F7] text-[#0A0D14] dark:bg-[#07090E] dark:text-[#F4F6FB] antialiased selection:bg-[#4F46E5]/15 selection:text-[#4F46E5] dark:selection:bg-[#818CF8]/25 dark:selection:text-[#C7D2FE]">
+  <body class="bg-[#F6F7F9] text-[#111114] dark:bg-[#09090B] dark:text-[#F8F9FA] antialiased">
     <div id="root">
       <div class="ssr-shell" dir="rtl">
         <header class="ssr-header">

@@ -249,10 +249,10 @@ export const MobileMenuDrawer: React.FC = () => {
       <div
         ref={drawerRef}
         tabIndex={-1}
-        className="ui-drawer-rtl relative z-10 w-[min(88vw,360px)] h-full bg-white dark:bg-[#0D111A] border-l border-[#0A0D14]/[0.08] dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
+        className="ui-drawer-rtl relative z-10 w-[min(88vw,360px)] h-full bg-white dark:bg-[#0E0E11] border-l border-[#111114]/[0.08] dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-4 py-3.5 border-b border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 py-3.5 border-b border-[#E4E6EB] dark:border-[#27272A] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={logoSrc}
@@ -262,10 +262,10 @@ export const MobileMenuDrawer: React.FC = () => {
               className="w-9 h-9 object-contain shrink-0"
             />
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] truncate">
+              <p className="text-sm font-semibold text-[#111114] dark:text-[#F8F9FA] truncate">
                 {storeName}
               </p>
-              <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] truncate">
+              <p className="text-[11px] text-[#63666E] dark:text-[#8C919C] truncate">
                 منوی دسترسی سریع
               </p>
             </div>
@@ -275,7 +275,7 @@ export const MobileMenuDrawer: React.FC = () => {
             onClick={() => setMobileMenuOpen(false)}
             aria-label="بستن منو"
             data-testid="mobile-menu-close-btn"
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] flex items-center justify-center transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-[#EBEDF1] dark:bg-[#18181B] hover:bg-[#E2E5EB] dark:hover:bg-[#222226] text-[#111114] dark:text-[#F8F9FA] flex items-center justify-center transition-colors shrink-0"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
@@ -288,9 +288,9 @@ export const MobileMenuDrawer: React.FC = () => {
             <a
               href={buildHref('/account')}
               onClick={(e) => handleLinkClick(e, '/account', () => setMobileMenuOpen(false))}
-              className="min-h-[40px] px-3 rounded-[8px] border border-[#E2E5EB] dark:border-[#1E2638] hover:bg-[#F4F5F7] dark:hover:bg-[#151B28] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              className="min-h-[40px] px-3 rounded-[8px] border border-[#E4E6EB] dark:border-[#27272A] hover:bg-[#F6F7F9] dark:hover:bg-[#151B28] text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[#111114] dark:hover:text-[#F4F6FB] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors"
             >
-              <User className="w-4 h-4 text-[#5C6678] dark:text-[#828FA6]" strokeWidth={1.5} />
+              <User className="w-4 h-4 text-[#63666E] dark:text-[#8C919C]" strokeWidth={1.5} />
               <span className="truncate">{user ? user.fullName : 'ورود / حساب'}</span>
             </a>
             <a
@@ -306,9 +306,9 @@ export const MobileMenuDrawer: React.FC = () => {
           </div>
 
           {/* Display Preferences: Theme & Numeral Mode */}
-          <div className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-3.5">
+          <div className="p-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-3.5">
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+              <p className="text-xs font-semibold text-[#111114] dark:text-[#F8F9FA]">
                 حالت نمایش (تم)
               </p>
               <div
@@ -332,8 +332,8 @@ export const MobileMenuDrawer: React.FC = () => {
                       onClick={() => setThemePreference(opt.id)}
                       className={`min-h-[40px] px-2 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
                         active
-                          ? 'bg-white dark:bg-[#273244] text-[#4F46E5] dark:text-[#A5B4FC] shadow-xs'
-                          : 'text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-white'
+                          ? 'bg-white dark:bg-[#273244] text-[var(--accent)] dark:text-[var(--accent)] shadow-xs'
+                          : 'text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[#111114] dark:hover:text-white'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -344,8 +344,8 @@ export const MobileMenuDrawer: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638]">
-              <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+            <div className="space-y-2 pt-2 border-t border-[#E4E6EB] dark:border-[#27272A]">
+              <p className="text-xs font-semibold text-[#111114] dark:text-[#F8F9FA]">
                 نمایش اعداد
               </p>
               <div
@@ -360,8 +360,8 @@ export const MobileMenuDrawer: React.FC = () => {
                   onClick={() => setNumeralMode('fa')}
                   className={`min-h-[40px] px-2 rounded-md text-xs font-medium transition-colors ${
                     numeralMode === 'fa'
-                      ? 'bg-white dark:bg-[#273244] text-[#4F46E5] dark:text-[#A5B4FC] shadow-xs'
-                      : 'text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#273244] text-[var(--accent)] dark:text-[var(--accent)] shadow-xs'
+                      : 'text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[#111114] dark:hover:text-white'
                   }`}
                 >
                   اعداد فارسی (۱۲۳)
@@ -373,8 +373,8 @@ export const MobileMenuDrawer: React.FC = () => {
                   onClick={() => setNumeralMode('en')}
                   className={`min-h-[40px] px-2 rounded-md text-xs font-medium transition-colors ${
                     numeralMode === 'en'
-                      ? 'bg-white dark:bg-[#273244] text-[#4F46E5] dark:text-[#A5B4FC] shadow-xs'
-                      : 'text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-white'
+                      ? 'bg-white dark:bg-[#273244] text-[var(--accent)] dark:text-[var(--accent)] shadow-xs'
+                      : 'text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[#111114] dark:hover:text-white'
                   }`}
                 >
                   اعداد انگلیسی (123)
@@ -385,7 +385,7 @@ export const MobileMenuDrawer: React.FC = () => {
 
           {/* Categories */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-[#5C6678] dark:text-[#828FA6] px-1">
+            <h3 className="text-xs font-semibold text-[#63666E] dark:text-[#8C919C] px-1">
               دسته‌بندی محصولات
             </h3>
             <div className="grid grid-cols-2 gap-2">
@@ -400,9 +400,9 @@ export const MobileMenuDrawer: React.FC = () => {
                       navigateToCatalog({ category: cat.slug as CategoryId });
                     }
                   }}
-                  className="min-h-[44px] px-3 py-2 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#4F46E5] dark:hover:border-[#818CF8] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2 transition-colors"
+                  className="min-h-[44px] px-3 py-2 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] hover:border-[var(--accent)] dark:hover:border-[var(--accent)] text-xs font-medium text-[#111114] dark:text-[#F8F9FA] flex items-center gap-2 transition-colors"
                 >
-                  <Layers className="w-4 h-4 text-[#4F46E5] dark:text-[#609BFF] shrink-0" strokeWidth={1.5} />
+                  <Layers className="w-4 h-4 text-[var(--accent)] dark:text-[#609BFF] shrink-0" strokeWidth={1.5} />
                   <span className="line-clamp-2 leading-4">{cat.label}</span>
                 </a>
               ))}
@@ -411,7 +411,7 @@ export const MobileMenuDrawer: React.FC = () => {
 
           {/* Storefront Pages */}
           <nav aria-label="لینک‌های منوی موبایل" className="space-y-1">
-            <h3 className="text-xs font-semibold text-[#5C6678] dark:text-[#828FA6] px-1 pb-1">
+            <h3 className="text-xs font-semibold text-[#63666E] dark:text-[#8C919C] px-1 pb-1">
               صفحات فروشگاه
             </h3>
             {primaryLinks.map((item) => {
@@ -445,8 +445,8 @@ export const MobileMenuDrawer: React.FC = () => {
                   }}
                   className={`min-h-[44px] px-3 rounded-xl flex items-center justify-between gap-2 text-xs font-medium transition-colors ${
                     item.active
-                      ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
-                      : 'text-[#0A0D14] dark:text-[#E2E8F0] hover:bg-[#F4F5F7] dark:hover:bg-[#151B28]'
+                      ? 'bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)]'
+                      : 'text-[#111114] dark:text-[#E2E8F0] hover:bg-[#F6F7F9] dark:hover:bg-[#151B28]'
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5 min-w-0">
@@ -455,7 +455,7 @@ export const MobileMenuDrawer: React.FC = () => {
                   </span>
                   <span className="inline-flex items-center gap-1.5 shrink-0">
                     {item.badge && (
-                      <span className="px-1.5 py-0.5 rounded bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-[10px] font-semibold tabular-nums-fa">
+                      <span className="px-1.5 py-0.5 rounded bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)] text-[10px] font-semibold tabular-nums-fa">
                         {item.badge}
                       </span>
                     )}
@@ -468,11 +468,11 @@ export const MobileMenuDrawer: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] text-xs text-[#3E4756] dark:text-[#A8B2C5] flex items-center justify-between shrink-0 tabular-nums-fa">
+        <div className="px-4 py-3 border-t border-[#E4E6EB] dark:border-[#27272A] bg-[#F6F7F9] dark:bg-[#0E0E11] text-xs text-[#3F3F46] dark:text-[#B4B8C2] flex items-center justify-between shrink-0 tabular-nums-fa">
           <span>پشتیبانی تلفنی:</span>
           <a
             href={`tel:${supportPhone.replace(/[^0-9+]/g, '')}`}
-            className="font-semibold text-[#4F46E5] dark:text-[#A5B4FC]"
+            className="font-semibold text-[var(--accent)] dark:text-[var(--accent)]"
           >
             <span dir="ltr" className="inline-block tabular-nums-fa">
               {formatDigits(supportPhone, numeralMode)}

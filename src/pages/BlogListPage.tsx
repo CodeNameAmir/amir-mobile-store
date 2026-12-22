@@ -147,7 +147,7 @@ export const BlogListPage: React.FC = () => {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="جستجو در عنوان یا برچسب مقالات"
               aria-label="جستجو در مقالات مجله"
-              className="w-full h-11 pr-10 pl-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs sm:text-sm text-white placeholder:text-white/60 focus:bg-white/15 focus:outline-none focus:border-[#818CF8]"
+              className="w-full h-11 pr-10 pl-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs sm:text-sm text-white placeholder:text-white/60 focus:bg-white/15 focus:outline-none focus:border-[#34D399]"
             />
             <Search
               className="w-4 h-4 text-white/70 absolute right-3.5 top-1/2 -translate-y-1/2"
@@ -156,7 +156,7 @@ export const BlogListPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="h-11 px-5 rounded-full bg-white hover:bg-[#EEF2FF] text-[#0A0D14] text-xs sm:text-sm font-extrabold shrink-0 transition-colors"
+            className="h-11 px-5 rounded-full bg-white hover:bg-[var(--accent-soft)] text-[#111114] text-xs sm:text-sm font-extrabold shrink-0 transition-colors"
           >
             جستجو
           </button>
@@ -175,8 +175,8 @@ export const BlogListPage: React.FC = () => {
             }}
             className={`min-h-[40px] px-4 rounded-full text-xs font-bold border transition-all ${
               selectedCategory === 'all'
-                ? 'bg-[#0A0D14] dark:bg-white text-white dark:text-[#0A0D14] border-transparent shadow-xs'
-                : 'bg-white dark:bg-[#0F131C] text-[#3E4756] dark:text-[#A8B2C5] border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#4F46E5]/40 dark:hover:border-[#818CF8]/40'
+                ? 'bg-[#111114] dark:bg-[#F8F9FA] text-white dark:text-[#111114] border-transparent shadow-xs'
+                : 'bg-white dark:bg-[#111114] text-[#3F3F46] dark:text-[#B4B8C2] border-[#E4E6EB] dark:border-[#27272A] hover:border-[var(--accent)]/40 dark:hover:border-[var(--accent)]/40'
             }`}
           >
             همه مقالات
@@ -192,8 +192,8 @@ export const BlogListPage: React.FC = () => {
               }}
               className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium border transition-colors ${
                 selectedCategory === cat
-                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                  : 'bg-white dark:bg-[#0F131C] text-[#3E4756] dark:text-[#A8B2C5] border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
+                  ? 'bg-[#111114] text-white border-[var(--accent)]'
+                  : 'bg-white dark:bg-[#111114] text-[#3F3F46] dark:text-[#B4B8C2] border-[#E4E6EB] dark:border-[#27272A] hover:border-[#D1D5DB] dark:hover:border-[#394862]'
               }`}
             >
               {cat}
@@ -208,7 +208,7 @@ export const BlogListPage: React.FC = () => {
                 setPage(1);
               }}
               aria-label={`حذف فیلتر برچسب ${selectedTag}`}
-              className="min-h-[38px] px-3 rounded-lg text-xs font-medium bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] border border-[#D4E2FC] dark:border-[#2A4270] inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-3 rounded-lg text-xs font-medium bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] inline-flex items-center gap-1.5"
             >
               <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>برچسب: {selectedTag}</span>
@@ -217,13 +217,13 @@ export const BlogListPage: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-[#5C6678] dark:text-[#828FA6] tabular-nums">
+        <div className="flex items-center gap-3 text-xs text-[#63666E] dark:text-[#8C919C] tabular-nums">
           {!loading && <span>{formatDigits(total, numeralMode)} مقاله منتشرشده</span>}
           {hasActiveFilters && (
             <button
               type="button"
               onClick={resetFilters}
-              className="text-[#4F46E5] dark:text-[#A5B4FC] hover:underline font-medium"
+              className="text-[var(--accent)] dark:text-[var(--accent)] hover:underline font-medium"
             >
               پاک کردن فیلترها
             </button>
@@ -272,12 +272,12 @@ export const BlogListPage: React.FC = () => {
             <article
               key={post.id}
               data-testid={`blog-card-${post.slug}`}
-              className="group card-lift surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[#C5CEDB] dark:hover:border-[#394862] hover:shadow-md transition-[border-color,box-shadow]"
+              className="group card-lift surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[#D1D5DB] dark:hover:border-[#394862] hover:shadow-md transition-[border-color,box-shadow]"
             >
               <a
                 href={buildHref(`/blog/${post.slug}`)}
                 onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#151B28] overflow-hidden block"
+                className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#18181B] overflow-hidden block"
               >
                 <SmartImage
                   src={resolveBlogCoverImage(post.coverImage)}
@@ -292,8 +292,8 @@ export const BlogListPage: React.FC = () => {
               </a>
 
               <div className="p-5 flex-1 flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C6678] dark:text-[#828FA6]">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#63666E] dark:text-[#8C919C]">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)] font-medium">
                     {post.category}
                   </span>
                   <span className="inline-flex items-center gap-1 tabular-nums">
@@ -302,17 +302,17 @@ export const BlogListPage: React.FC = () => {
                   </span>
                 </div>
 
-                <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] leading-7">
+                <h2 className="text-base font-semibold text-[#111114] dark:text-[#F8F9FA] leading-7">
                   <a
                     href={buildHref(`/blog/${post.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors"
+                    className="hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] transition-colors"
                   >
                     {post.title}
                   </a>
                 </h2>
 
-                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6 flex-1 line-clamp-3">
+                <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] leading-6 flex-1 line-clamp-3">
                   {post.excerpt}
                 </p>
 
@@ -326,7 +326,7 @@ export const BlogListPage: React.FC = () => {
                           setSelectedTag(tag);
                           setPage(1);
                         }}
-                        className="px-2 py-0.5 rounded bg-[#F4F5F7] dark:bg-[#0D111A] hover:bg-[#EEF2FF] dark:hover:bg-[#1E1B4B] border border-[#E2E5EB] dark:border-[#1E2638] text-[11px] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors"
+                        className="px-2 py-0.5 rounded bg-[#F6F7F9] dark:bg-[#0E0E11] hover:bg-[var(--accent-soft)] dark:hover:bg-[#062C22] border border-[#E4E6EB] dark:border-[#27272A] text-[11px] text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] transition-colors"
                       >
                         #{tag}
                       </button>
@@ -334,7 +334,7 @@ export const BlogListPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between text-[11px] text-[#5C6678] dark:text-[#828FA6]">
+                <div className="pt-3 border-t border-[#E4E6EB] dark:border-[#27272A] flex items-center justify-between text-[11px] text-[#63666E] dark:text-[#8C919C]">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1">
                       <User className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -349,7 +349,7 @@ export const BlogListPage: React.FC = () => {
                   <a
                     href={buildHref(`/blog/${post.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                    className="text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1 shrink-0"
+                    className="text-xs font-medium text-[var(--accent)] dark:text-[var(--accent)] hover:underline inline-flex items-center gap-1 shrink-0"
                   >
                     <span>ادامه مطلب</span>
                     <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -373,8 +373,8 @@ export const BlogListPage: React.FC = () => {
               onClick={() => setPage(num)}
               className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg text-xs font-medium border tabular-nums transition-colors ${
                 page === num
-                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                  : 'bg-white dark:bg-[#0F131C] text-[#0A0D14] dark:text-[#F4F6FB] border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
+                  ? 'bg-[#111114] text-white border-[var(--accent)]'
+                  : 'bg-white dark:bg-[#111114] text-[#111114] dark:text-[#F8F9FA] border-[#E4E6EB] dark:border-[#27272A] hover:border-[#D1D5DB] dark:hover:border-[#394862]'
               }`}
             >
               {formatDigits(num, numeralMode)}

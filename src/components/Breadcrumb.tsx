@@ -20,7 +20,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
   return (
     <nav
       aria-label="مسیر صفحه"
-      className={`inline-flex items-center gap-1.5 text-xs text-[#5C6678] dark:text-[#828FA6] overflow-x-auto whitespace-nowrap px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-[#0F131C]/80 border border-[#0A0D14]/[0.06] dark:border-white/[0.07] max-w-full ${className}`}
+      className={`inline-flex items-center gap-1.5 text-xs text-[#63666E] dark:text-[#8C919C] overflow-x-auto whitespace-nowrap px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-[#111114]/80 border border-[#111114]/[0.06] dark:border-white/[0.07] max-w-full ${className}`}
     >
       <ol className="flex items-center gap-1.5 min-w-0">
         {items.map((item, idx) => {
@@ -42,8 +42,8 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                   aria-current={isLast ? 'page' : undefined}
                   className={
                     isLast
-                      ? 'font-medium text-[#0A0D14] dark:text-[#F4F6FB] truncate max-w-[200px] sm:max-w-[380px]'
-                      : 'text-[#5C6678] dark:text-[#828FA6] shrink-0'
+                      ? 'font-medium text-[#111114] dark:text-[#F8F9FA] truncate max-w-[200px] sm:max-w-[380px]'
+                      : 'text-[#63666E] dark:text-[#8C919C] shrink-0'
                   }
                 >
                   {item.label}
@@ -61,7 +61,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                     }
                     handleLinkClick(e, item.href!);
                   }}
-                  className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors shrink-0 py-0.5"
+                  className="hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] transition-colors shrink-0 py-0.5"
                 >
                   {item.label}
                 </a>
@@ -69,7 +69,7 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, className = '' })
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors shrink-0 py-0.5"
+                  className="hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] transition-colors shrink-0 py-0.5"
                 >
                   {item.label}
                 </button>

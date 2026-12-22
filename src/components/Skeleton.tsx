@@ -11,7 +11,7 @@ export const SkeletonBox: React.FC<SkeletonBoxProps> = ({ className = 'h-4 w-ful
 export const OrderRowSkeleton: React.FC = () => (
   <div
     aria-hidden="true"
-    className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+    className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
   >
     <div className="space-y-2.5 flex-1">
       <div className="flex flex-wrap items-center gap-2">
@@ -41,7 +41,7 @@ export const AccountPageSkeleton: React.FC = () => (
   >
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <aside className="lg:col-span-3 bento-card p-5 space-y-5">
-        <div className="flex items-center gap-3 pb-4 border-b border-[#E2E5EB] dark:border-[#1E2638]">
+        <div className="flex items-center gap-3 pb-4 border-b border-[#E4E6EB] dark:border-[#27272A]">
           <SkeletonBox className="w-12 h-12 rounded-xl shrink-0" />
           <div className="flex-1 space-y-2">
             <SkeletonBox className="h-4 w-28 rounded-md" />
@@ -69,9 +69,9 @@ export const AccountPageSkeleton: React.FC = () => (
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-[#E4E6EB] dark:border-[#27272A]">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] space-y-2">
+              <div key={idx} className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] space-y-2">
                 <SkeletonBox className="h-3.5 w-24 rounded-md" />
                 <SkeletonBox className="h-7 w-12 rounded-lg" />
               </div>
@@ -138,7 +138,7 @@ export const TrackingPageSkeleton: React.FC = () => (
     className="space-y-6"
   >
     <section className="bento-card p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E5EB] dark:border-[#1E2638] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E4E6EB] dark:border-[#27272A] pb-4">
         <div className="space-y-2 flex-1 min-w-[200px]">
           <SkeletonBox className="h-3.5 w-32 rounded-md" />
           <SkeletonBox className="h-6 w-72 max-w-full rounded-lg" />
@@ -148,7 +148,7 @@ export const TrackingPageSkeleton: React.FC = () => (
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         {Array.from({ length: 4 }).map((_, idx) => (
-          <div key={idx} className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-2">
+          <div key={idx} className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-2">
             <SkeletonBox className="h-4 w-32 rounded-md" />
             <SkeletonBox className="h-3 w-24 rounded-md" />
           </div>
@@ -226,7 +226,7 @@ export const OrderConfirmationSkeleton: React.FC = () => (
 export const ReviewCardSkeleton: React.FC = () => (
   <div
     aria-hidden="true"
-    className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-2.5"
+    className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-2.5"
   >
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export const StatusDiagSkeleton: React.FC = () => (
   <div
     aria-busy="true"
     aria-label="در حال بررسی وضعیت پایگاه داده"
-    className="p-5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-3"
+    className="p-5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-3"
   >
     <div className="flex items-center justify-between gap-2">
       <SkeletonBox className="h-4 w-56 rounded-md" />
@@ -265,7 +265,7 @@ export const ProductCardSkeleton: React.FC<{ compact?: boolean }> = ({ compact =
     data-testid="product-card-skeleton"
     className="surface-card rounded-2xl flex flex-col overflow-hidden"
   >
-    <div className="relative bg-[#F3F5F8] dark:bg-[#0D111A] p-4 aspect-[4/3] overflow-hidden">
+    <div className="relative bg-[#F3F5F8] dark:bg-[#0E0E11] p-4 aspect-[4/3] overflow-hidden">
       <SkeletonBox className="w-full h-full rounded-lg" />
     </div>
     <div className={`flex-1 flex flex-col ${compact ? 'p-4' : 'p-5'} gap-2.5`}>
@@ -278,7 +278,7 @@ export const ProductCardSkeleton: React.FC<{ compact?: boolean }> = ({ compact =
         <SkeletonBox className="h-4 w-3/4 rounded-md" />
       </div>
       <SkeletonBox className="h-3.5 w-4/5 rounded-md" />
-      <div className="mt-auto pt-3 border-t border-[#E2E5EB] dark:border-[#1E2638] flex items-end justify-between gap-2">
+      <div className="mt-auto pt-3 border-t border-[#E4E6EB] dark:border-[#27272A] flex items-end justify-between gap-2">
         <div className="space-y-1.5 flex-1">
           <SkeletonBox className="h-3 w-20 rounded-md" />
           <SkeletonBox className="h-5 w-28 rounded-md" />
@@ -310,7 +310,7 @@ export const ProductBuyBoxSkeleton: React.FC = () => (
       <SkeletonBox className="h-3 w-40 rounded-md" />
     </div>
 
-    <div className="p-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] space-y-2">
+    <div className="p-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] space-y-2">
       <div className="flex items-center justify-between">
         <SkeletonBox className="h-3.5 w-28 rounded-md" />
         <SkeletonBox className="h-3.5 w-16 rounded-md" />
@@ -318,7 +318,7 @@ export const ProductBuyBoxSkeleton: React.FC = () => (
       <SkeletonBox className="h-3 w-full rounded-md" />
     </div>
 
-    <div className="flex items-center justify-between bg-white dark:bg-[#0F131C] rounded-lg border border-[#E2E5EB] dark:border-[#1E2638] p-2">
+    <div className="flex items-center justify-between bg-white dark:bg-[#111114] rounded-lg border border-[#E4E6EB] dark:border-[#27272A] p-2">
       <SkeletonBox className="h-4 w-12 rounded-md mr-2" />
       <div className="flex items-center gap-2">
         <SkeletonBox className="w-8 h-8 rounded-lg" />
@@ -332,14 +332,14 @@ export const ProductBuyBoxSkeleton: React.FC = () => (
       <SkeletonBox className="h-10 w-full rounded-lg" />
     </div>
 
-    <div className="p-3.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] space-y-2.5">
+    <div className="p-3.5 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] space-y-2.5">
       <SkeletonBox className="h-3.5 w-32 rounded-md" />
       <SkeletonBox className="h-3 w-full rounded-md" />
       <SkeletonBox className="h-3 w-5/6 rounded-md" />
       <SkeletonBox className="h-3 w-2/3 rounded-md" />
     </div>
 
-    <div className="h-14 w-full rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] p-3 flex items-center justify-between gap-2">
+    <div className="h-14 w-full rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] p-3 flex items-center justify-between gap-2">
       <div className="space-y-1.5 flex-1">
         <SkeletonBox className="h-3 w-28 rounded-md" />
         <SkeletonBox className="h-3.5 w-36 rounded-md" />
@@ -347,7 +347,7 @@ export const ProductBuyBoxSkeleton: React.FC = () => (
       <SkeletonBox className="w-4 h-4 rounded-md shrink-0" />
     </div>
 
-    <p className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] text-center">
+    <p className="text-[11px] font-medium text-[#3F3F46] dark:text-[#B4B8C2] text-center">
       در حال استعلام موجودی و قیمت لحظه‌ای از انبار...
     </p>
   </div>
@@ -386,7 +386,7 @@ export const ProductDetailSkeleton: React.FC = () => (
 
       {/* Col 2: Title, Variants, Highlights */}
       <div className="lg:col-span-5 space-y-6">
-        <div className="space-y-3 border-b border-[#E2E5EB] dark:border-[#1E2638] pb-5">
+        <div className="space-y-3 border-b border-[#E4E6EB] dark:border-[#27272A] pb-5">
           <div className="flex items-center justify-between">
             <SkeletonBox className="h-4 w-20 rounded-md" />
             <SkeletonBox className="h-4 w-28 rounded-md" />
@@ -424,7 +424,7 @@ export const ProductDetailSkeleton: React.FC = () => (
           {Array.from({ length: 4 }).map((_, idx) => (
             <div
               key={idx}
-              className="p-3 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-2"
+              className="p-3 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-2"
             >
               <SkeletonBox className="h-3.5 w-20 rounded-md" />
               <SkeletonBox className="h-4 w-3/4 rounded-md" />
@@ -436,8 +436,8 @@ export const ProductDetailSkeleton: React.FC = () => (
 
       {/* Col 3: Sticky Buy Box Skeleton */}
       <div className="lg:col-span-3">
-        <div className="rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] p-5 space-y-5">
-          <div className="space-y-2.5 border-b border-[#E2E5EB] dark:border-[#1E2638] pb-4">
+        <div className="rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] p-5 space-y-5">
+          <div className="space-y-2.5 border-b border-[#E4E6EB] dark:border-[#27272A] pb-4">
             <div className="flex items-center justify-between">
               <SkeletonBox className="h-3.5 w-16 rounded-md" />
               <SkeletonBox className="h-3.5 w-28 rounded-md" />
@@ -453,7 +453,7 @@ export const ProductDetailSkeleton: React.FC = () => (
 
     {/* Specs Tabs Skeleton */}
     <section className="bento-card overflow-hidden">
-      <div className="flex items-center gap-4 border-b border-[#E2E5EB] dark:border-[#1E2638] px-6 py-4">
+      <div className="flex items-center gap-4 border-b border-[#E4E6EB] dark:border-[#27272A] px-6 py-4">
         <SkeletonBox className="h-5 w-32 rounded-md" />
         <SkeletonBox className="h-5 w-32 rounded-md" />
         <SkeletonBox className="h-5 w-28 rounded-md" />
@@ -483,7 +483,7 @@ export const ComparePageSkeleton: React.FC = () => (
     <div className="bento-card p-6 space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {Array.from({ length: 3 }).map((_, idx) => (
-          <div key={idx} className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-3">
+          <div key={idx} className="p-4 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] space-y-3">
             <SkeletonBox className="aspect-[4/3] w-full rounded-lg" />
             <SkeletonBox className="h-4 w-5/6 rounded-md" />
             <SkeletonBox className="h-5 w-32 rounded-md" />

@@ -135,13 +135,13 @@ export const ContactPage: React.FC = () => {
         ]}
       />
       <section className="bento-card p-6 sm:p-10 space-y-3">
-        <span className="inline-block px-3 py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium">
+        <span className="inline-block px-3 py-1 rounded-lg bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] dark:border-[color-mix(in_srgb,var(--accent)_35%,transparent)] text-[var(--accent)] dark:text-[var(--accent)] text-xs font-medium">
           مرکز ارتباط و پشتیبانی مشتریان
         </span>
-        <h1 className="text-2xl sm:text-3xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#111114] dark:text-[#F8F9FA]">
           همیشه در دسترس برای مشاوره خرید و پیگیری سفارش شما
         </h1>
-        <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] max-w-2xl leading-7">
+        <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2] max-w-2xl leading-7">
           اگر پیش از خرید نیاز به راهنمایی درباره پارت‌نامبر، کد رجیستری همتا یا شرایط گارانتی ۱۸ ماهه شرکتی (مدیا پردازش، داریا همراه، هماهنگ و آواژنگ) دارید، از طریق فرم زیر یا تماس تلفنی با ما در ارتباط باشید.
         </p>
       </section>
@@ -149,7 +149,7 @@ export const ContactPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Support Ticket Form */}
         <div className="lg:col-span-7 bento-card p-6 sm:p-8 space-y-6">
-          <h2 className="text-lg font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+          <h2 className="text-lg font-semibold text-[#111114] dark:text-[#F8F9FA]">
             ارسال پیام و ثبت تیکت پشتیبانی
           </h2>
 
@@ -164,7 +164,7 @@ export const ContactPage: React.FC = () => {
                   پیام شما با کد رهگیری <span dir="ltr" className="font-mono">{submittedTicket.ticketCode}</span> ثبت شد.
                 </span>
               </p>
-              <p className="text-xs leading-6 text-[#0A0D14] dark:text-[#E2E8F0]">
+              <p className="text-xs leading-6 text-[#111114] dark:text-[#E2E8F0]">
                 کارشناسان دپارتمان {submittedTicket.department} در کوتاه‌ترین زمان با شماره{' '}
                 <span dir="ltr" className="font-mono">{formatDigits(submittedTicket.phone, numeralMode)}</span> تماس می‌گیرند
                 {submittedTicket.email ? (
@@ -182,7 +182,7 @@ export const ContactPage: React.FC = () => {
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="cnt-name" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
+                <label htmlFor="cnt-name" className="text-xs font-medium text-[#111114] dark:text-[#F8F9FA] block">
                   نام و نام خانوادگی
                 </label>
                 <input
@@ -193,7 +193,7 @@ export const ContactPage: React.FC = () => {
                   aria-describedby={errors.fullName ? 'cnt-name-err' : undefined}
                   onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
                   placeholder="نام خود را بنویسید"
-                  className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs sm:text-sm text-[#111114] dark:text-[#F8F9FA] placeholder:text-[#63666E] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
                 />
                 {errors.fullName && (
                   <p id="cnt-name-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -203,7 +203,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="cnt-phone" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
+                <label htmlFor="cnt-phone" className="text-xs font-medium text-[#111114] dark:text-[#F8F9FA] block">
                   شماره موبایل تماس
                 </label>
                 <input
@@ -215,7 +215,7 @@ export const ContactPage: React.FC = () => {
                   aria-describedby={errors.phone ? 'cnt-phone-err' : undefined}
                   onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
                   placeholder="09123456789"
-                  className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs sm:text-sm text-left text-[#111114] dark:text-[#F8F9FA] placeholder:text-[#63666E] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
                 />
                 {errors.phone && (
                   <p id="cnt-phone-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -226,7 +226,7 @@ export const ContactPage: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="cnt-email" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
+              <label htmlFor="cnt-email" className="text-xs font-medium text-[#111114] dark:text-[#F8F9FA] block">
                 ایمیل جهت اطلاع‌رسانی و دریافت پاسخ (اختیاری)
               </label>
               <input
@@ -238,7 +238,7 @@ export const ContactPage: React.FC = () => {
                 aria-describedby={errors.email ? 'cnt-email-err' : undefined}
                 onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                 placeholder="name@example.com"
-                className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                className="w-full h-11 px-3.5 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs sm:text-sm text-left text-[#111114] dark:text-[#F8F9FA] placeholder:text-[#63666E] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
               />
               {errors.email && (
                 <p id="cnt-email-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -249,14 +249,14 @@ export const ContactPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="cnt-dept" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
+                <label htmlFor="cnt-dept" className="text-xs font-medium text-[#111114] dark:text-[#F8F9FA] block">
                   بخش مربوطه
                 </label>
                 <select
                   id="cnt-dept"
                   value={form.department}
                   onChange={(e) => setForm((p) => ({ ...p, department: e.target.value }))}
-                  className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs sm:text-sm text-[#111114] dark:text-[#F8F9FA] focus:outline-none focus:border-[var(--accent)]"
                 >
                   <option value="فروش و مشاوره تخصصی">فروش و مشاوره تخصصی</option>
                   <option value="پیگیری سفارش و ارسال">پیگیری سفارش و ارسال</option>
@@ -265,7 +265,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="cnt-order" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
+                <label htmlFor="cnt-order" className="text-xs font-medium text-[#111114] dark:text-[#F8F9FA] block">
                   شماره سفارش (اختیاری)
                 </label>
                 <input
@@ -275,13 +275,13 @@ export const ContactPage: React.FC = () => {
                   value={form.orderCode}
                   onChange={(e) => setForm((p) => ({ ...p, orderCode: e.target.value }))}
                   placeholder="AMIR-10492"
-                  className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                  className="w-full h-11 px-3.5 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs sm:text-sm text-left text-[#111114] dark:text-[#F8F9FA] placeholder:text-[#63666E] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="cnt-msg" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
+              <label htmlFor="cnt-msg" className="text-xs font-medium text-[#111114] dark:text-[#F8F9FA] block">
                 شرح پیام یا درخواست
               </label>
               <textarea
@@ -292,7 +292,7 @@ export const ContactPage: React.FC = () => {
                 aria-describedby={errors.message ? 'cnt-msg-err' : undefined}
                 onChange={(e) => setForm((p) => ({ ...p, message: e.target.value }))}
                 placeholder="سوال یا توضیحات خود را اینجا بنویسید"
-                className="w-full p-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
+                className="w-full p-3.5 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] text-xs sm:text-sm text-[#111114] dark:text-[#F8F9FA] placeholder:text-[#63666E] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[var(--accent)]"
               />
               {errors.message && (
                 <p id="cnt-msg-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -304,7 +304,7 @@ export const ContactPage: React.FC = () => {
             <button
               type="submit"
               disabled={sending}
-              className="min-h-[44px] px-6 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              className="min-h-[44px] px-6 rounded-lg bg-[#111114] hover:bg-[#27272A] disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
             >
               <Send className="w-4 h-4" strokeWidth={1.5} />
               <span>{sending ? 'در حال ثبت...' : 'ثبت و ارسال پیام'}</span>
@@ -315,19 +315,19 @@ export const ContactPage: React.FC = () => {
         {/* Direct Contact & Store Location */}
         <div className="lg:col-span-5 space-y-5">
           <div className="bento-card p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+            <h2 className="text-base font-semibold text-[#111114] dark:text-[#F8F9FA]">
               راه‌های ارتباط مستقیم
             </h2>
             <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center gap-3">
-                <PhoneCall className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0" strokeWidth={1.5} />
+              <div className="p-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex items-center gap-3">
+                <PhoneCall className="w-5 h-5 text-[var(--accent)] dark:text-[var(--accent)] shrink-0" strokeWidth={1.5} />
                 <div className="min-w-0">
-                  <p className="text-[#3E4756] dark:text-[#A8B2C5]">خط ویژه پشتیبانی و مشاوره</p>
+                  <p className="text-[#3F3F46] dark:text-[#B4B8C2]">خط ویژه پشتیبانی و مشاوره</p>
                   <div className="flex flex-wrap items-center gap-3 mt-0.5">
                     <a
                       href={`tel:${contactPhone.replace(/[^0-9+]/g, '')}`}
                       dir="ltr"
-                      className="font-semibold text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] tabular-nums text-right"
+                      className="font-semibold text-[#111114] dark:text-[#F8F9FA] hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] tabular-nums text-right"
                     >
                       {formatDigits(contactPhone, numeralMode)}
                     </a>
@@ -335,7 +335,7 @@ export const ContactPage: React.FC = () => {
                       <a
                         href={`tel:${secondaryPhone.replace(/[^0-9+]/g, '')}`}
                         dir="ltr"
-                        className="font-medium text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] tabular-nums"
+                        className="font-medium text-[#3F3F46] dark:text-[#B4B8C2] hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] tabular-nums"
                       >
                         {formatDigits(secondaryPhone, numeralMode)}
                       </a>
@@ -343,43 +343,43 @@ export const ContactPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center gap-3">
-                <Mail className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0" strokeWidth={1.5} />
+              <div className="p-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex items-center gap-3">
+                <Mail className="w-5 h-5 text-[var(--accent)] dark:text-[var(--accent)] shrink-0" strokeWidth={1.5} />
                 <div className="min-w-0">
-                  <p className="text-[#3E4756] dark:text-[#A8B2C5]">پست الکترونیک</p>
+                  <p className="text-[#3F3F46] dark:text-[#B4B8C2]">پست الکترونیک</p>
                   <a
                     href={`mailto:${contactEmail}`}
                     dir="ltr"
-                    className="font-semibold font-mono text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] mt-0.5 inline-block break-all"
+                    className="font-semibold font-mono text-[#111114] dark:text-[#F8F9FA] hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] mt-0.5 inline-block break-all"
                   >
                     {contactEmail}
                   </a>
                 </div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-start gap-3">
-                <Clock className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0 mt-0.5" strokeWidth={1.5} />
+              <div className="p-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex items-start gap-3">
+                <Clock className="w-5 h-5 text-[var(--accent)] dark:text-[var(--accent)] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div className="space-y-1">
-                  <p className="text-[#3E4756] dark:text-[#A8B2C5]">روزها و ساعات کاری</p>
-                  <p className="font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
+                  <p className="text-[#3F3F46] dark:text-[#B4B8C2]">روزها و ساعات کاری</p>
+                  <p className="font-semibold text-[#111114] dark:text-[#F8F9FA] tabular-nums">
                     {formatDigits(`${workingDaysFa} · ${workingHoursFa}`, numeralMode)}
                   </p>
                   {supportHoursFa && (
-                    <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] tabular-nums">
+                    <p className="text-[11px] text-[#63666E] dark:text-[#8C919C] tabular-nums">
                       پاسخگویی پشتیبانی: {formatDigits(supportHoursFa, numeralMode)}
                     </p>
                   )}
                 </div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0 mt-0.5" strokeWidth={1.5} />
+              <div className="p-3.5 rounded-xl bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-[var(--accent)] dark:text-[var(--accent)] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div className="space-y-1.5">
-                  <p className="text-[#3E4756] dark:text-[#A8B2C5]">دفتر مرکزی و مرکز تحویل حضوری</p>
-                  <p className="font-medium text-[#0A0D14] dark:text-[#F4F6FB] leading-6">
+                  <p className="text-[#3F3F46] dark:text-[#B4B8C2]">دفتر مرکزی و مرکز تحویل حضوری</p>
+                  <p className="font-medium text-[#111114] dark:text-[#F8F9FA] leading-6">
                     {formatDigits(addressFa, numeralMode)}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 text-[11px]">
                     {postalCode && (
-                      <span className="text-[#5C6678] dark:text-[#828FA6] tabular-nums">
+                      <span className="text-[#63666E] dark:text-[#8C919C] tabular-nums">
                         کد پستی: <span dir="ltr" className="font-mono">{formatDigits(postalCode, numeralMode)}</span>
                       </span>
                     )}
@@ -388,7 +388,7 @@ export const ContactPage: React.FC = () => {
                         href={safeMapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
+                        className="inline-flex items-center gap-1 font-medium text-[var(--accent)] dark:text-[var(--accent)] hover:underline"
                       >
                         <span>مشاهده روی نقشه</span>
                         <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
@@ -400,8 +400,8 @@ export const ContactPage: React.FC = () => {
             </div>
 
             {activeSocials.length > 0 && (
-              <div className="pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638] space-y-2.5">
-                <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+              <div className="pt-2 border-t border-[#E4E6EB] dark:border-[#27272A] space-y-2.5">
+                <p className="text-xs font-semibold text-[#111114] dark:text-[#F8F9FA]">
                   شبکه‌های اجتماعی رسمی
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -411,7 +411,7 @@ export const ContactPage: React.FC = () => {
                       href={soc.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#4F46E5] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] inline-flex items-center gap-1.5 transition-colors"
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] hover:border-[var(--accent)] text-xs font-medium text-[#111114] dark:text-[#F8F9FA] hover:text-[var(--accent)] dark:hover:text-[var(--accent-hover)] inline-flex items-center gap-1.5 transition-colors"
                     >
                       <span>{soc.label}</span>
                       <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
@@ -427,12 +427,12 @@ export const ContactPage: React.FC = () => {
               data-testid="contact-holidays-card"
               className="bento-card p-6 space-y-3"
             >
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">
                 <CalendarX2 className="w-4 h-4 text-[#EA580C] dark:text-[#FBBF24]" strokeWidth={1.5} />
                 <span>روزهای تعطیل و وضعیت ارسال</span>
               </div>
               {holidayNotice && (
-                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">
+                <p className="text-xs text-[#3F3F46] dark:text-[#B4B8C2] leading-6">
                   {holidayNotice}
                 </p>
               )}
@@ -441,12 +441,12 @@ export const ContactPage: React.FC = () => {
                   {activeHolidays.map((holiday) => (
                     <div
                       key={holiday.id}
-                      className="px-3 py-2 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-2 text-xs"
+                      className="px-3 py-2 rounded-lg bg-[#F6F7F9] dark:bg-[#0E0E11] border border-[#E4E6EB] dark:border-[#27272A] flex items-center justify-between gap-2 text-xs"
                     >
-                      <span className="font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
+                      <span className="font-medium text-[#111114] dark:text-[#F8F9FA]">
                         {holiday.title}
                       </span>
-                      <span dir="ltr" className="text-[11px] font-mono text-[#5C6678] dark:text-[#828FA6] tabular-nums">
+                      <span dir="ltr" className="text-[11px] font-mono text-[#63666E] dark:text-[#8C919C] tabular-nums">
                         {formatDigits(holiday.dateJalali, numeralMode)}
                       </span>
                     </div>
@@ -456,23 +456,23 @@ export const ContactPage: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-[#EBEDF1] dark:bg-[#0D111A] rounded-2xl border border-[#E2E5EB] dark:border-[#1E2638] p-6 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
-              <Headphones className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
+          <div className="bg-[#EBEDF1] dark:bg-[#0E0E11] rounded-2xl border border-[#E4E6EB] dark:border-[#27272A] p-6 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#111114] dark:text-[#F8F9FA]">
+              <Headphones className="w-5 h-5 text-[var(--accent)] dark:text-[var(--accent)]" strokeWidth={1.5} />
               <span>دسترسی سریع خدمات</span>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <a
                 href={buildHref('/tracking')}
                 onClick={(e) => handleLinkClick(e, '/tracking')}
-                className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] hover:bg-[#4F46E5] hover:border-[#4F46E5] text-[#0A0D14] dark:text-[#F4F6FB] hover:text-white text-xs font-medium transition-colors inline-flex items-center justify-center text-center"
+                className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] hover:bg-[#27272A] hover:border-[var(--accent)] text-[#111114] dark:text-[#F8F9FA] hover:text-white text-xs font-medium transition-colors inline-flex items-center justify-center text-center"
               >
                 رهگیری مرسوله
               </a>
               <a
                 href={buildHref('/terms')}
                 onClick={(e) => handleLinkClick(e, '/terms')}
-                className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] hover:bg-[#4F46E5] hover:border-[#4F46E5] text-[#0A0D14] dark:text-[#F4F6FB] hover:text-white text-xs font-medium transition-colors inline-flex items-center justify-center text-center"
+                className="min-h-[44px] p-3 rounded-lg bg-white dark:bg-[#111114] border border-[#E4E6EB] dark:border-[#27272A] hover:bg-[#27272A] hover:border-[var(--accent)] text-[#111114] dark:text-[#F8F9FA] hover:text-white text-xs font-medium transition-colors inline-flex items-center justify-center text-center"
               >
                 شرایط گارانتی و مرجوعی
               </a>

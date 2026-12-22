@@ -32,14 +32,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       data-testid={testId}
       className="bento-card p-8 sm:p-12 text-center space-y-5"
     >
-      <div className="w-16 h-16 rounded-3xl bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center mx-auto">
+      <div className="w-16 h-16 rounded-3xl bg-[var(--accent-soft)] dark:bg-[var(--accent-soft)] text-[var(--accent)] dark:text-[var(--accent)] flex items-center justify-center mx-auto">
         {icon}
       </div>
       <div className="space-y-1.5">
-        <h2 className="text-base sm:text-xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
+        <h2 className="text-base sm:text-xl font-extrabold text-[#111114] dark:text-[#F8F9FA]">
           {title}
         </h2>
-        <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] max-w-md mx-auto leading-6">
+        <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2] max-w-md mx-auto leading-6">
           {description}
         </p>
       </div>
@@ -67,7 +67,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <a
               href={buildHref(secondaryHref)}
               onClick={(e) => handleLinkClick(e, secondaryHref)}
-              className="min-h-[44px] px-6 rounded-full bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
+              className="min-h-[44px] px-6 rounded-full bg-[#EBEDF1] dark:bg-[#18181B] hover:bg-[#E2E5EB] dark:hover:bg-[#222226] text-[#111114] dark:text-[#F8F9FA] text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
             >
               {secondaryLabel}
             </a>
@@ -107,10 +107,10 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <AlertTriangle className="w-6 h-6" strokeWidth={1.75} />
       </div>
       <div className="space-y-1.5">
-        <h2 className="text-base sm:text-xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
+        <h2 className="text-base sm:text-xl font-extrabold text-[#111114] dark:text-[#F8F9FA]">
           {title}
         </h2>
-        <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] max-w-md mx-auto leading-6">
+        <p className="text-xs sm:text-sm text-[#3F3F46] dark:text-[#B4B8C2] max-w-md mx-auto leading-6">
           {message}
         </p>
       </div>
@@ -128,7 +128,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <a
           href={buildHref(homeHref)}
           onClick={(e) => handleLinkClick(e, homeHref)}
-          className="min-h-[44px] px-6 rounded-full bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
+          className="min-h-[44px] px-6 rounded-full bg-[#EBEDF1] dark:bg-[#18181B] hover:bg-[#E2E5EB] dark:hover:bg-[#222226] text-[#111114] dark:text-[#F8F9FA] text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
         >
           بازگشت به صفحه اصلی
         </a>
