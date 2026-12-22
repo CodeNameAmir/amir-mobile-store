@@ -115,15 +115,15 @@ export function normalizeAccentColor(raw: unknown): AccentColor {
   ) {
     return raw;
   }
-  return 'emerald';
+  return 'blue';
 }
 
 export function loadAccentColor(): AccentColor {
-  if (typeof window === 'undefined') return 'emerald';
+  if (typeof window === 'undefined') return 'blue';
   try {
     return normalizeAccentColor(window.localStorage.getItem(ACCENT_STORAGE_KEY));
   } catch {
-    return 'emerald';
+    return 'blue';
   }
 }
 

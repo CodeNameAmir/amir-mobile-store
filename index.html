@@ -80,15 +80,15 @@
       (function () {
         try {
           var pref = localStorage.getItem('amir_theme_v1') || 'light';
-          var accent = localStorage.getItem('amir_accent_color_v1') || 'emerald';
+          var accent = localStorage.getItem('amir_accent_color_v1') || 'blue';
           if (
-            accent !== 'blue' &&
+            accent !== 'emerald' &&
             accent !== 'red' &&
             accent !== 'violet' &&
             accent !== 'teal' &&
             accent !== 'amber'
           ) {
-            accent = 'emerald';
+            accent = 'blue';
           }
           document.documentElement.setAttribute('data-accent', accent);
           var sysDark =

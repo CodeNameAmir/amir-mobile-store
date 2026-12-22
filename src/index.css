@@ -16,10 +16,10 @@
     --primary: #111114;
     --primary-hover: #27272A;
     --primary-soft: var(--accent-soft);
-    --accent: #059669;
-    --accent-hover: #047857;
-    --accent-bright: #10B981;
-    --accent-soft: #ECFDF5;
+    --accent: #2563EB;
+    --accent-hover: #1D4ED8;
+    --accent-bright: #3B82F6;
+    --accent-soft: #EFF6FF;
     --accent-on: #FFFFFF;
     --tertiary: #C2410C;
     --tertiary-soft: #FFF7ED;
@@ -46,10 +46,10 @@
     --primary: #34D399;
     --primary-hover: #6EE7B7;
     --primary-soft: var(--accent-soft);
-    --accent: #34D399;
-    --accent-hover: #6EE7B7;
-    --accent-bright: #10B981;
-    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent: #60A5FA;
+    --accent-hover: #93C5FD;
+    --accent-bright: #3B82F6;
+    --accent-soft: rgba(59, 130, 246, 0.16);
     --accent-on: #09090B;
     --tertiary: #F97316;
     --tertiary-soft: rgba(249, 115, 22, 0.14);
@@ -61,7 +61,24 @@
     --shadow-elevated: 0 20px 48px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(250, 248, 245, 0.08);
   }
 
-  /* Switchable Accent Themes (default: emerald) */
+  /* Switchable Accent Themes (default: blue) */
+  [data-accent="emerald"] {
+    --accent: #059669;
+    --accent-hover: #047857;
+    --accent-bright: #10B981;
+    --accent-soft: #ECFDF5;
+    --accent-on: #FFFFFF;
+  }
+
+  .dark[data-accent="emerald"],
+  [data-accent="emerald"].dark {
+    --accent: #34D399;
+    --accent-hover: #6EE7B7;
+    --accent-bright: #10B981;
+    --accent-soft: rgba(16, 185, 129, 0.14);
+    --accent-on: #09090B;
+  }
+
   [data-accent="blue"] {
     --accent: #2563EB;
     --accent-hover: #1D4ED8;
