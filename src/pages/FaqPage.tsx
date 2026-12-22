@@ -138,21 +138,22 @@ export const FaqPage: React.FC = () => {
           { label: 'پرسش‌های متداول' },
         ]}
       />
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
-            <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
+      <div className="bento-obsidian relative overflow-hidden rounded-[28px] border border-white/10 p-6 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6 text-white shadow-[0_20px_50px_-22px_rgba(9,12,20,0.55)]">
+        <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/15 text-[#C7D2FE] text-xs font-bold">
+            <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
             <span>راهنمای جامع خریداران</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white">
             پرسش‌های متداول فروشگاه موبایل امیر
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+          <p className="text-xs sm:text-sm text-[#CBD5E1] leading-7">
             پاسخ دقیق به پرتکرارترین سوالات درباره رجیستری همتا، شرایط گارانتی معتبر ۱۸ ماهه، خرید اقساطی، ارسال با تیپاکس و پست پیشتاز و رویه‌های بازگشت کالا.
           </p>
         </div>
 
-        <div className="w-full md:w-80 relative">
+        <div className="relative z-10 w-full md:w-80">
           <input
             type="search"
             value={searchQuery}
@@ -160,11 +161,11 @@ export const FaqPage: React.FC = () => {
             placeholder="جستجو در پرسش‌ها (مثلاً همتا، اکسپرس...)"
             aria-label="جستجو در پرسش‌های متداول"
             data-testid="faq-search-input"
-            className="w-full h-11 pr-10 pl-3 rounded-xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:border-[#1453D6] focus:outline-none transition-colors"
+            className="w-full h-11 pr-10 pl-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs text-white placeholder:text-white/60 focus:bg-white/15 focus:border-[#818CF8] focus:outline-none transition-all"
           />
           <Search
-            className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute right-3.5 top-1/2 -translate-y-1/2"
-            strokeWidth={1.5}
+            className="w-4 h-4 text-white/70 absolute right-3.5 top-1/2 -translate-y-1/2"
+            strokeWidth={1.75}
           />
         </div>
       </div>
@@ -182,8 +183,8 @@ export const FaqPage: React.FC = () => {
               data-testid={`faq-cat-${cat.id}`}
               className={`min-h-[40px] px-4 rounded-xl text-xs font-medium inline-flex items-center gap-2 border transition-colors ${
                 active
-                  ? 'bg-[#1453D6] border-[#1453D6] text-white'
-                  : 'bg-white dark:bg-[#141A24] border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#1453D6] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                  ? 'bg-[#4F46E5] border-[#4F46E5] text-white'
+                  : 'bg-white dark:bg-[#0F131C] border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:border-[#4F46E5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
               }`}
             >
               {cat.icon}
@@ -215,20 +216,20 @@ export const FaqPage: React.FC = () => {
               <div
                 key={item.id}
                 data-testid={`faq-item-${item.id}`}
-                className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
+                className="bento-card overflow-hidden"
               >
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={`faq-panel-${item.id}`}
                   onClick={() => toggleItem(item.id)}
-                  className="w-full min-h-[56px] p-5 text-right flex items-center justify-between gap-4 hover:bg-[#F7F8FA]/80 dark:hover:bg-[#1C2432]/60 transition-colors"
+                  className="w-full min-h-[56px] p-5 text-right flex items-center justify-between gap-4 hover:bg-[#F4F5F7]/80 dark:hover:bg-[#151B28]/60 transition-colors"
                 >
-                  <span className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                  <span className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                     {formatDigits(item.question, numeralMode)}
                   </span>
                   <span
-                    className={`shrink-0 text-[#576071] dark:text-[#8E99AA] transition-transform duration-200 ${
+                    className={`shrink-0 text-[#5C6678] dark:text-[#828FA6] transition-transform duration-200 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   >
@@ -237,7 +238,7 @@ export const FaqPage: React.FC = () => {
                 </button>
                 {isOpen && (
                   <div id={`faq-panel-${item.id}`} className="ui-enter overflow-hidden">
-                    <div className="px-5 pb-5 pt-3 text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7 border-t border-[#E4E8EE]/70 dark:border-[#242E3E]">
+                    <div className="px-5 pb-5 pt-3 text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7 border-t border-[#E2E5EB]/70 dark:border-[#1E2638]">
                       {formatDigits(item.answer, numeralMode)}
                     </div>
                   </div>
@@ -249,7 +250,7 @@ export const FaqPage: React.FC = () => {
       </div>
 
       {/* Bottom Support CTA */}
-      <div className="bg-[#13171F] dark:bg-[#141A24] dark:border dark:border-[#242E3E] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className="bg-[#13171F] dark:bg-[#0F131C] dark:border dark:border-[#1E2638] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="space-y-1.5">
           <h2 className="text-base sm:text-lg font-semibold">پاسخ سوال خود را پیدا نکردید؟</h2>
           <p className="text-xs sm:text-sm text-white/75">
@@ -268,7 +269,7 @@ export const FaqPage: React.FC = () => {
           <a
             href={buildHref('/contact')}
             onClick={(e) => handleLinkClick(e, '/contact')}
-            className="min-h-[44px] px-5 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+            className="min-h-[44px] px-5 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
           >
             <Headphones className="w-4 h-4" strokeWidth={1.5} />
             <span>تماس و ثبت تیکت پشتیبانی</span>

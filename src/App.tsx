@@ -104,15 +104,15 @@ const PageRouteFallback: React.FC = () => (
     aria-label="در حال بارگذاری صفحه"
     className="max-w-[1440px] mx-auto px-4 lg:px-8 py-12"
   >
-    <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-8 sm:p-10 space-y-4">
-      <div className="h-5 w-48 skeleton-shimmer rounded" />
-      <div className="h-4 w-3/4 skeleton-shimmer rounded" />
+    <div className="surface-card rounded-2xl p-8 sm:p-10 space-y-4">
+      <div className="h-5 w-48 skeleton-shimmer rounded-lg" />
+      <div className="h-4 w-3/4 skeleton-shimmer rounded-lg" />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-        <div className="h-36 skeleton-shimmer rounded-xl" />
-        <div className="h-36 skeleton-shimmer rounded-xl" />
-        <div className="h-36 skeleton-shimmer rounded-xl" />
+        <div className="h-40 skeleton-shimmer rounded-2xl" />
+        <div className="h-40 skeleton-shimmer rounded-2xl" />
+        <div className="h-40 skeleton-shimmer rounded-2xl" />
       </div>
-      <p className="text-xs text-[#576071] dark:text-[#8E99AA]">در حال بارگذاری بخش مورد نظر...</p>
+      <p className="text-xs text-[#5C6678] dark:text-[#828FA6]">در حال بارگذاری بخش مورد نظر...</p>
     </div>
   </div>
 );
@@ -163,18 +163,18 @@ class StoreErrorBoundary extends React.Component<
         <div
           dir="rtl"
           role="alert"
-          className="min-h-screen bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center p-6"
+          className="min-h-screen bg-[#F4F5F7] dark:bg-[#07090E] text-[#0A0D14] dark:text-[#F4F6FB] flex items-center justify-center p-6"
         >
-          <div className="max-w-md w-full bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-8 text-center space-y-4">
+          <div className="max-w-md w-full surface-card rounded-3xl p-8 text-center space-y-4">
             <div className="w-11 h-11 rounded-xl bg-[#FEF3F2] dark:bg-[#3A1717] text-[#B42318] dark:text-[#FDA29B] flex items-center justify-center mx-auto">
               <AlertTriangle className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h1 className="text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h1 className="text-lg font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               {this.state.isChunkError
                 ? 'نسخه جدیدی از فروشگاه منتشر شده است'
                 : 'خطایی در نمایش صفحه رخ داد'}
             </h1>
-            <p className="text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+            <p className="text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7">
               {this.state.isChunkError
                 ? 'برای دریافت فایل‌های به‌روزشده و نمایش بدون خطای صفحه، روی دکمه زیر کلیک کنید.'
                 : 'ممکن است نسخه ذخیره‌شده مرورگر قدیمی شده باشد. با بارگذاری مجدد می‌توانید بدون مشکل ادامه دهید.'}
@@ -183,7 +183,7 @@ class StoreErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleReloadFresh}
-                className="w-full sm:w-auto min-h-[44px] px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-full btn-primary text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
                 <span>به‌روزرسانی و بارگذاری مجدد</span>
@@ -191,7 +191,7 @@ class StoreErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, isChunkError: false })}
-                className="w-full sm:w-auto min-h-[44px] px-4 rounded-lg border border-[#DCE1E8] dark:border-[#2A3548] bg-white dark:bg-[#1C2432] hover:bg-[#F7F8FA] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-sm font-medium inline-flex items-center justify-center transition-colors"
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-lg border border-[#DCE1E8] dark:border-[#273147] bg-white dark:bg-[#151B28] hover:bg-[#F4F5F7] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-sm font-medium inline-flex items-center justify-center transition-colors"
               >
                 تلاش مجدد
               </button>
@@ -200,7 +200,7 @@ class StoreErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleResetAndGoHome}
-                className="text-xs text-[#576071] dark:text-[#8E99AA] hover:text-[#11161E] dark:hover:text-[#F0F4F8] underline underline-offset-4 transition-colors py-1"
+                className="text-xs text-[#5C6678] dark:text-[#828FA6] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB] underline underline-offset-4 transition-colors py-1"
               >
                 پاک‌سازی حافظه موقت و بازگشت به صفحه اصلی
               </button>
@@ -229,12 +229,12 @@ const ToastStack: React.FC = () => {
           key={toast.id}
           role={toast.tone === 'error' ? 'alert' : 'status'}
           aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
-          className={`pointer-events-auto relative overflow-hidden rounded-xl px-4 py-3 shadow-lg flex items-center justify-between gap-3 text-xs font-medium border ui-toast-enter ${
+          className={`pointer-events-auto relative overflow-hidden rounded-2xl px-4 py-3 shadow-xl backdrop-blur-md flex items-center justify-between gap-3 text-xs font-medium border ui-toast-enter ${
             toast.tone === 'error'
-              ? 'bg-[#B42318] text-white border-[#912018]'
+              ? 'bg-[#991B1B]/95 text-white border-[#B91C1C]'
               : toast.tone === 'info'
-              ? 'bg-[#1E2530] text-white border-[#2E3746]'
-              : 'bg-[#13171F] text-white border-[#252C38]'
+              ? 'bg-[#0F172A]/95 text-white border-white/15'
+              : 'bg-[#0B0F17]/95 text-white border-white/12'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -250,7 +250,7 @@ const ToastStack: React.FC = () => {
             ) : toast.tone === 'error' ? (
               <AlertTriangle className="w-4 h-4 text-[#FDA29B] shrink-0" strokeWidth={1.5} />
             ) : toast.tone === 'info' ? (
-              <Info className="w-4 h-4 text-[#93B4F5] shrink-0" strokeWidth={1.5} />
+              <Info className="w-4 h-4 text-[#A5B4FC] shrink-0" strokeWidth={1.5} />
             ) : (
               <CheckCircle2 className="w-4 h-4 text-[#6CE9A6] shrink-0" strokeWidth={1.5} />
             )}
@@ -262,7 +262,7 @@ const ToastStack: React.FC = () => {
                   onClick={(e) =>
                     handleLinkClick(e, toast.actionHref!, () => dismissToast(toast.id))
                   }
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#93B4F5] hover:text-white transition-colors self-start"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A5B4FC] hover:text-white transition-colors self-start"
                 >
                   <span>{toast.actionLabel}</span>
                   <ArrowLeft className="w-3 h-3" strokeWidth={1.75} />
@@ -284,7 +284,7 @@ const ToastStack: React.FC = () => {
               toast.tone === 'error'
                 ? 'bg-[#FDA29B]/70'
                 : toast.tone === 'info'
-                ? 'bg-[#93B4F5]/70'
+                ? 'bg-[#A5B4FC]/70'
                 : 'bg-[#6CE9A6]/75'
             }`}
           />
@@ -407,11 +407,11 @@ const StoreShell: React.FC = () => {
       <div
         dir="rtl"
         data-testid="store-maintenance-page"
-        className="min-h-screen bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] flex flex-col"
+        className="min-h-screen bg-[#F4F5F7] dark:bg-[#07090E] text-[#0A0D14] dark:text-[#F4F6FB] flex flex-col"
       >
         <RouteTransitionBar />
         <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-          <div className="max-w-lg w-full bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 text-center space-y-6">
+          <div className="max-w-lg w-full bento-card p-6 sm:p-10 text-center space-y-6">
             <div className="flex flex-col items-center gap-3">
               <img
                 src={storeLogo}
@@ -420,39 +420,39 @@ const StoreShell: React.FC = () => {
                 height={56}
                 className="w-14 h-14 object-contain"
               />
-              <span className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <span className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 {storeName}
               </span>
             </div>
 
-            <div className="w-12 h-12 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center mx-auto">
               <Wrench className="w-6 h-6" strokeWidth={1.5} />
             </div>
 
             <div className="space-y-2.5">
-              <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
                 {maintenance?.title || 'فروشگاه موقتاً در حال بروزرسانی است'}
               </h1>
-              <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+              <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7">
                 {maintenance?.message ||
                   'هم‌اکنون در حال ارتقای زیرساخت و بروزرسانی موجودی انبار هستیم. لطفاً دقایقی دیگر مجدداً سر بزنید.'}
               </p>
               {maintenance?.expectedReturnLabel && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5]">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC]">
                   <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
                   <span>{formatDigits(maintenance.expectedReturnLabel, numeralMode)}</span>
                 </div>
               )}
             </div>
 
-            <div className="pt-4 border-t border-[#E4E8EE] dark:border-[#242E3E] space-y-2 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+            <div className="pt-4 border-t border-[#E2E5EB] dark:border-[#1E2638] space-y-2 text-xs text-[#3E4756] dark:text-[#A8B2C5]">
               {contactPhone && (
                 <p className="inline-flex items-center justify-center gap-2 w-full tabular-nums-fa">
-                  <PhoneCall className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+                  <PhoneCall className="w-4 h-4 text-[#5C6678] dark:text-[#828FA6]" strokeWidth={1.5} />
                   <span>پشتیبانی تلفنی:</span>
                   <a
                     href={`tel:${contactPhone.replace(/[^0-9+]/g, '')}`}
-                    className="font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6]"
+                    className="font-semibold text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5]"
                   >
                     <span dir="ltr" className="inline-block tabular-nums-fa">
                       {formatDigits(contactPhone, numeralMode)}
@@ -462,14 +462,14 @@ const StoreShell: React.FC = () => {
               )}
               {contactEmail && (
                 <p className="inline-flex items-center justify-center gap-2 w-full">
-                  <Mail className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
-                  <span dir="ltr" className="font-mono text-[#11161E] dark:text-[#F0F4F8]">
+                  <Mail className="w-4 h-4 text-[#5C6678] dark:text-[#828FA6]" strokeWidth={1.5} />
+                  <span dir="ltr" className="font-mono text-[#0A0D14] dark:text-[#F4F6FB]">
                     {contactEmail}
                   </span>
                 </p>
               )}
               {storeSettings.schedule?.workingHoursFa && (
-                <p className="text-[11px] text-[#576071] dark:text-[#8E99AA]">
+                <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6]">
                   ساعات پاسخگویی: {formatDigits(storeSettings.schedule.workingHoursFa, numeralMode)}
                 </p>
               )}
@@ -486,7 +486,7 @@ const StoreShell: React.FC = () => {
                       href={safeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] transition-colors"
+                      className="px-3 py-1.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#4F46E5] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] transition-colors"
                     >
                       {s.label}
                     </a>
@@ -499,7 +499,7 @@ const StoreShell: React.FC = () => {
               <a
                 href={buildHref('/account')}
                 onClick={(e) => handleLinkClick(e, '/account')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#576071] dark:text-[#8E99AA] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5C6678] dark:text-[#828FA6] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors"
               >
                 <Settings className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>ورود مدیر فروشگاه</span>
@@ -514,7 +514,7 @@ const StoreShell: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#F7F8FA] dark:bg-[#0D1117] text-[#11161E] dark:text-[#F0F4F8] ${
+      className={`min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#F4F5F7] dark:bg-[#07090E] text-[#0A0D14] dark:text-[#F4F6FB] ${
         showCompareSpacer ? 'pb-36 md:pb-20' : 'pb-[76px] md:pb-0'
       }`}
     >
@@ -529,7 +529,7 @@ const StoreShell: React.FC = () => {
         <div
           role="status"
           data-testid="maintenance-admin-preview-banner"
-          className="bg-[#FDF1E8] dark:bg-[#2C1E10] border-b border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-xs py-2 px-4 no-print"
+          className="bg-[#FFF7ED] dark:bg-[#2C1810] border-b border-[#F5D6BE] dark:border-[#6B3A14] text-[#EA580C] dark:text-[#FBBF24] text-xs py-2 px-4 no-print"
         >
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 font-medium">

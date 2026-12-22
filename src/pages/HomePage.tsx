@@ -85,19 +85,19 @@ const HomeBannerStrip: React.FC<HomeBannerStripProps> = ({
           return (
             <div
               key={banner.id}
-              className="rounded-2xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-5 flex items-center justify-between gap-4 overflow-hidden"
+              className="rounded-2xl bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] p-4 sm:p-5 flex items-center justify-between gap-4 overflow-hidden"
             >
               <div className="space-y-1.5 min-w-0 flex-1">
                 {banner.badgeText && (
-                  <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium">
+                  <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-[11px] font-medium">
                     {banner.badgeText}
                   </span>
                 )}
-                <h2 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] line-clamp-1">
+                <h2 className="text-sm sm:text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] line-clamp-1">
                   {banner.title}
                 </h2>
                 {banner.subtitle && (
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] line-clamp-2 leading-6">
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] line-clamp-2 leading-6">
                     {banner.subtitle}
                   </p>
                 )}
@@ -107,7 +107,7 @@ const HomeBannerStrip: React.FC<HomeBannerStripProps> = ({
                     target={isExt ? '_blank' : undefined}
                     rel={isExt ? 'noopener noreferrer' : undefined}
                     onClick={isExt ? undefined : (e) => handleLinkClick(e, safeLink)}
-                    className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                    className="inline-flex items-center gap-1.5 pt-1 text-xs font-semibold text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
                   >
                     <span>{banner.ctaLabel || 'مشاهده'}</span>
                     {isExt ? (
@@ -119,7 +119,7 @@ const HomeBannerStrip: React.FC<HomeBannerStripProps> = ({
                 )}
               </div>
               {safeImg && (
-                <div className="w-24 h-20 sm:w-32 sm:h-24 rounded-xl overflow-hidden bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
+                <div className="w-24 h-20 sm:w-32 sm:h-24 rounded-xl overflow-hidden bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] shrink-0">
                   <SmartImage
                     src={safeImg}
                     fallbackSrc={STORE_ASSETS.promoShowcase}
@@ -338,7 +338,7 @@ export const HomePage: React.FC = () => {
           data-testid="home-holiday-notice"
           className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-2.5"
         >
-          <div className="rounded-xl bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] px-4 py-2 text-xs font-medium text-[#A84500] dark:text-[#FBBF24] flex items-center gap-2">
+          <div className="rounded-xl bg-[#FFF7ED] dark:bg-[#2C1810] border border-[#F5D6BE] dark:border-[#6B3A14] px-4 py-2 text-xs font-medium text-[#EA580C] dark:text-[#FBBF24] flex items-center gap-2">
             <CalendarX2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>{holidayBannerMessage}</span>
           </div>
@@ -356,18 +356,12 @@ export const HomePage: React.FC = () => {
         </div>
       )}
 
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-2 sm:pt-3">
-        <h1 className="text-base sm:text-xl lg:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
-          فروشگاه موبایل امیر — خرید گوشی موبایل، تبلت و لوازم جانبی اصل
-        </h1>
-      </div>
-
-      {/* Promotional Hero (Aligned Full Width + Clear Hierarchy + Studio Product Card) */}
+      {/* Bento Flagship Hero Section (Integrated H1 + Guaranteed Dark Mesh Stage + Side Bento Cards) */}
       {hp?.showHeroSlider !== false && currentSlide && (
         <section
           aria-roledescription="carousel"
           aria-label="پیشنهادهای ویژه فروشگاه"
-          className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8"
+          className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 pt-3 sm:pt-5"
           onMouseEnter={() => setSliderPaused(true)}
           onMouseLeave={() => setSliderPaused(false)}
           onFocusCapture={() => setSliderPaused(true)}
@@ -377,191 +371,268 @@ export const HomePage: React.FC = () => {
             }
           }}
         >
-          <div
-            data-testid="home-promo-slider"
-            tabIndex={0}
-            onKeyDown={handleSliderKeyDown}
-            onTouchStart={handleSliderTouchStart}
-            onTouchEnd={handleSliderTouchEnd}
-            className="relative rounded-2xl overflow-hidden bg-[#13171F] dark:bg-[#141A24] border border-[#232936] dark:border-[#242E3E] text-white focus:outline-none"
-          >
-            <div className="flex flex-row items-center justify-between gap-4 sm:gap-7 lg:gap-10 px-4 py-4 sm:px-7 sm:py-6 lg:px-10 lg:py-7">
-              <div className="flex-1 min-w-0 z-10">
-                <div
-                  key={currentSlide.id}
-                  className={`${hasInteractedWithSlider ? 'ui-enter ' : ''}space-y-2.5 sm:space-y-3.5`}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    {currentSlide.badge && (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-white/10 border border-white/10 text-[11px] sm:text-xs font-medium text-[#CBD5E1] truncate max-w-full">
-                        {currentSlide.badge}
-                      </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 lg:gap-5 items-stretch">
+            {/* Main Obsidian-Indigo Mesh Showcase Card */}
+            <div
+              data-testid="home-promo-slider"
+              tabIndex={0}
+              onKeyDown={handleSliderKeyDown}
+              onTouchStart={handleSliderTouchStart}
+              onTouchEnd={handleSliderTouchEnd}
+              className="lg:col-span-8 xl:col-span-9 relative rounded-[28px] overflow-hidden bg-[#090C14] hero-stage border border-white/10 shadow-[0_24px_64px_-24px_rgba(9,12,20,0.65)] dark:shadow-[0_28px_72px_-20px_rgba(0,0,0,0.9)] text-white flex flex-col justify-between focus:outline-none"
+            >
+              {/* Separate grid texture overlay so it NEVER overrides .hero-stage gradient */}
+              <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+              {/* Ambient luminous orbs */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#6366F1]/25 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 right-10 w-64 h-64 rounded-full bg-[#EC4899]/15 blur-3xl"
+              />
+
+              <div className="relative z-10 flex flex-row items-center justify-between gap-4 sm:gap-7 lg:gap-10 px-5 py-6 sm:px-9 sm:py-9 lg:px-12 lg:py-10 flex-1">
+                <div className="flex-1 min-w-0">
+                  <p className="inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-[#A5B4FC] mb-2 sm:mb-3">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] animate-pulse" aria-hidden="true" />
+                    <span className="truncate">فروشگاه موبایل امیر — خرید گوشی موبایل، تبلت و لوازم جانبی اصل</span>
+                  </p>
+
+                  <div
+                    key={currentSlide.id}
+                    className={`${hasInteractedWithSlider ? 'ui-enter ' : ''}space-y-3 sm:space-y-4`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {currentSlide.badge && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-medium text-[#E2E8F0] truncate max-w-full">
+                          {currentSlide.badge}
+                        </span>
+                      )}
+                      {currentSlide.discountBadge && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#EA580C] text-white text-[11px] font-bold shadow-sm tabular-nums-fa">
+                          {formatDigits(currentSlide.discountBadge, numeralMode)}
+                        </span>
+                      )}
+                    </div>
+
+                    <h1 className="text-[19px] sm:text-3xl lg:text-[36px] font-extrabold leading-[1.32] line-clamp-2 max-w-2xl text-white text-balance">
+                      {currentSlide.title}
+                    </h1>
+
+                    {currentSlide.subtitle && (
+                      <p className="hidden sm:block text-xs lg:text-[15px] text-[#CBD5E1] max-w-xl leading-6 lg:leading-7 line-clamp-2">
+                        {currentSlide.subtitle}
+                      </p>
                     )}
-                    {currentSlide.discountBadge && (
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#C81E1E] text-white text-[11px] font-semibold tabular-nums-fa">
-                        {formatDigits(currentSlide.discountBadge, numeralMode)}
-                      </span>
-                    )}
+
+                    <div className="flex flex-wrap items-center gap-3 pt-1.5">
+                      <a
+                        href={buildHref(currentSlide.ctaHref)}
+                        onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
+                        data-testid="promo-slider-cta"
+                        className="btn-tap inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[48px] px-5 sm:px-7 py-2 rounded-full bg-white hover:bg-[#EEF2FF] text-[#090C14] text-xs sm:text-sm font-extrabold shadow-[0_10px_28px_-8px_rgba(255,255,255,0.45)] transition-all whitespace-nowrap shrink-0"
+                      >
+                        <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={2} />
+                        <span>{currentSlide.ctaLabel}</span>
+                      </a>
+
+                      {currentSlide.secondaryLabel && currentSlide.secondaryHref && (
+                        <a
+                          href={buildHref(currentSlide.secondaryHref)}
+                          onClick={(e) => handleLinkClick(e, currentSlide.secondaryHref)}
+                          className="hidden sm:inline-flex items-center gap-1.5 min-h-[48px] px-5 py-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 backdrop-blur-md text-xs sm:text-sm font-semibold text-white transition-all whitespace-nowrap shrink-0"
+                        >
+                          <span>{currentSlide.secondaryLabel}</span>
+                          <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                        </a>
+                      )}
+                    </div>
                   </div>
+                </div>
 
-                  <h2 className="text-[16px] sm:text-2xl lg:text-[26px] font-semibold leading-[1.45] line-clamp-2 max-w-3xl">
-                    {currentSlide.title}
-                  </h2>
-
-                  {currentSlide.subtitle && (
-                    <p className="hidden sm:block text-xs lg:text-sm text-[#B4BECC] max-w-2xl leading-6 lg:leading-7 line-clamp-2">
-                      {currentSlide.subtitle}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                {/* Floating Glass Product Pedestal */}
+                <div className="w-[116px] sm:w-[196px] lg:w-[244px] shrink-0 flex flex-col items-end">
+                  <div className="relative w-full rounded-[22px] overflow-hidden bg-white/[0.08] backdrop-blur-xl border border-white/20 shadow-[0_24px_48px_-16px_rgba(0,0,0,0.75)]">
                     <a
                       href={buildHref(currentSlide.ctaHref)}
                       onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
-                      data-testid="promo-slider-cta"
-                      className="inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[42px] px-4 sm:px-5 py-2 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                      aria-label={`مشاهده تصویر و مشخصات ${currentSlide.captionTitle}`}
+                      className="relative block aspect-square w-full overflow-hidden bg-white"
                     >
-                      <ShoppingBag className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                      <span>{currentSlide.ctaLabel}</span>
+                      {promoSlides.map((slide, idx) => {
+                        const isActive = idx === safeSlideIndex;
+                        const isMounted = isActive || mountedSlideIds.includes(slide.id);
+                        if (!isMounted) return null;
+                        return (
+                          <div
+                            key={slide.id}
+                            aria-hidden={!isActive}
+                            className={`absolute inset-0 transition-opacity duration-300 ${
+                              isActive ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
+                            }`}
+                          >
+                            <SmartImage
+                              src={slide.image}
+                              fallbackSrc={STORE_ASSETS.heroIphone}
+                              alt={slide.title}
+                              loading={idx === 0 ? 'eager' : 'lazy'}
+                              fetchPriority={idx === 0 ? 'high' : 'auto'}
+                              optimizeWidth={420}
+                              sizes="(max-width: 640px) 116px, (max-width: 1024px) 196px, 244px"
+                              width={320}
+                              height={320}
+                              containerClassName="w-full h-full bg-white"
+                              className="w-full h-full object-contain p-2"
+                            />
+                          </div>
+                        );
+                      })}
                     </a>
-
-                    {currentSlide.secondaryLabel && currentSlide.secondaryHref && (
-                      <a
-                        href={buildHref(currentSlide.secondaryHref)}
-                        onClick={(e) => handleLinkClick(e, currentSlide.secondaryHref)}
-                        className="hidden sm:inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-medium text-[#E2E8F0] transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <span>{currentSlide.secondaryLabel}</span>
-                        <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="w-[108px] sm:w-[180px] lg:w-[224px] shrink-0 flex flex-col items-end">
-                <div className="relative w-full rounded-xl overflow-hidden bg-[#181E29] border border-white/10">
-                  <a
-                    href={buildHref(currentSlide.ctaHref)}
-                    onClick={(e) => handleLinkClick(e, currentSlide.ctaHref)}
-                    aria-label={`مشاهده تصویر و مشخصات ${currentSlide.captionTitle}`}
-                    className="relative block aspect-square w-full overflow-hidden"
-                  >
-                    {promoSlides.map((slide, idx) => {
-                      const isActive = idx === safeSlideIndex;
-                      const isMounted = isActive || mountedSlideIds.includes(slide.id);
-                      if (!isMounted) return null;
-                      return (
-                        <div
-                          key={slide.id}
-                          aria-hidden={!isActive}
-                          className={`absolute inset-0 transition-opacity duration-300 ${
-                            isActive ? 'opacity-100 z-10' : 'opacity-0 pointer-events-none z-0'
-                          }`}
-                        >
-                          <SmartImage
-                            src={slide.image}
-                            fallbackSrc={STORE_ASSETS.heroIphone}
-                            alt={slide.title}
-                            loading={idx === 0 ? 'eager' : 'lazy'}
-                            fetchPriority={idx === 0 ? 'high' : 'auto'}
-                            optimizeWidth={420}
-                            sizes="(max-width: 640px) 108px, (max-width: 1024px) 180px, 224px"
-                            width={320}
-                            height={320}
-                            containerClassName="w-full h-full bg-[#181E29]"
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      );
-                    })}
-                  </a>
-                  <div className="hidden lg:block px-3 py-2.5 bg-[#151A23] border-t border-white/10 space-y-0.5">
-                    <p dir="auto" className="text-[11px] font-medium text-white truncate">
-                      {currentSlide.captionTitle}
-                    </p>
-                    {currentSlide.captionSub && (
-                      <p className="text-[11px] text-[#B4BECC] tabular-nums-fa truncate">
-                        {formatDigits(currentSlide.captionSub, numeralMode)}
+                    <div className="hidden lg:block px-3.5 py-2.5 bg-[#0A0E17]/95 backdrop-blur-md border-t border-white/10 space-y-0.5">
+                      <p dir="auto" className="text-xs font-bold text-white truncate">
+                        {currentSlide.captionTitle}
                       </p>
-                    )}
+                      {currentSlide.captionSub && (
+                        <p className="text-[11px] text-[#A5B4FC] font-medium tabular-nums-fa truncate">
+                          {formatDigits(currentSlide.captionSub, numeralMode)}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Single-row Compact Navigation Controls */}
-            {promoSlides.length > 1 && (
-              <div className="px-4 py-2 sm:px-7 lg:px-10 border-t border-white/10 bg-[#0F131A]/75 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1 sm:gap-2">
-                  <button
-                    type="button"
-                    data-testid="promo-slider-prev"
-                    onClick={() => {
-                      setHasInteractedWithSlider(true);
-                      setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
-                    }}
-                    aria-label="اسلاید قبلی"
-                    className="btn-tap min-w-[44px] min-h-[44px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
-                  >
-                    <ChevronRight className="w-4 h-4" strokeWidth={1.6} />
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="promo-slider-next"
-                    onClick={() => {
-                      setHasInteractedWithSlider(true);
-                      setActiveSlide((prev) => (prev + 1) % promoSlides.length);
-                    }}
-                    aria-label="اسلاید بعدی"
-                    className="btn-tap min-w-[44px] min-h-[44px] rounded-lg text-white/80 hover:text-white flex items-center justify-center transition-colors"
-                  >
-                    <ChevronLeft className="w-4 h-4" strokeWidth={1.6} />
-                  </button>
-                  <span
-                    dir="ltr"
-                    data-testid="promo-slider-counter"
-                    aria-live="polite"
-                    className="text-[11px] sm:text-xs font-medium text-[#CBD5E1] mr-1 tabular-nums-fa inline-block"
-                  >
-                    {formatDigits(safeSlideIndex + 1, numeralMode)} / {formatDigits(promoSlides.length, numeralMode)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-0.5 sm:gap-1" role="tablist" aria-label="انتخاب اسلاید بنر">
-                  {promoSlides.map((slide, idx) => (
+              {/* Sleek Navigation Bar */}
+              {promoSlides.length > 1 && (
+                <div className="relative z-10 px-5 py-2 sm:px-9 lg:px-12 border-t border-white/10 bg-black/30 backdrop-blur-md flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-1 sm:gap-2">
                     <button
-                      key={slide.id}
                       type="button"
-                      role="tab"
-                      aria-selected={idx === safeSlideIndex}
+                      data-testid="promo-slider-prev"
                       onClick={() => {
                         setHasInteractedWithSlider(true);
-                        setActiveSlide(idx);
+                        setActiveSlide((prev) => (prev - 1 + promoSlides.length) % promoSlides.length);
                       }}
-                      aria-label={`نمایش بنر ${formatDigits(idx + 1, numeralMode)}`}
-                      className="group min-h-[44px] min-w-[44px] px-1 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                      aria-label="اسلاید قبلی"
+                      className="btn-tap min-w-[44px] min-h-[44px] rounded-full text-white/80 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
                     >
-                      <span
-                        className={`w-5 sm:w-6 h-1.5 rounded-full bg-white origin-center transition-[transform,opacity] duration-200 ${
-                          idx === safeSlideIndex
-                            ? 'scale-x-100 opacity-100'
-                            : 'scale-x-[0.3] opacity-40 group-hover:opacity-70'
-                        }`}
-                      />
+                      <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
                     </button>
-                  ))}
-                </div>
-              </div>
-            )}
+                    <button
+                      type="button"
+                      data-testid="promo-slider-next"
+                      onClick={() => {
+                        setHasInteractedWithSlider(true);
+                        setActiveSlide((prev) => (prev + 1) % promoSlides.length);
+                      }}
+                      aria-label="اسلاید بعدی"
+                      className="btn-tap min-w-[44px] min-h-[44px] rounded-full text-white/80 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
+                    <span
+                      dir="ltr"
+                      data-testid="promo-slider-counter"
+                      aria-live="polite"
+                      className="text-[11px] sm:text-xs font-semibold text-[#CBD5E1] mr-1 tabular-nums-fa inline-block"
+                    >
+                      {formatDigits(safeSlideIndex + 1, numeralMode)} / {formatDigits(promoSlides.length, numeralMode)}
+                    </span>
+                  </div>
 
-            {!sliderPaused && promoSlides.length > 1 && (
-              <div
-                key={`slide-progress-${safeSlideIndex}`}
-                aria-hidden="true"
-                className="slide-progress absolute bottom-0 left-0 right-0 h-[2px] bg-[#60A5FA]/70"
-              />
-            )}
+                  <div className="flex items-center gap-0.5 sm:gap-1" role="tablist" aria-label="انتخاب اسلاید بنر">
+                    {promoSlides.map((slide, idx) => (
+                      <button
+                        key={slide.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === safeSlideIndex}
+                        onClick={() => {
+                          setHasInteractedWithSlider(true);
+                          setActiveSlide(idx);
+                        }}
+                        aria-label={`نمایش بنر ${formatDigits(idx + 1, numeralMode)}`}
+                        className="group min-h-[44px] min-w-[44px] px-1 inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                      >
+                        <span
+                          className={`w-6 h-1.5 rounded-full origin-center transition-[transform,opacity,background-color] duration-200 ${
+                            idx === safeSlideIndex
+                              ? 'scale-x-100 opacity-100 bg-[#818CF8]'
+                              : 'scale-x-[0.3] opacity-40 bg-white group-hover:opacity-75'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!sliderPaused && promoSlides.length > 1 && (
+                <div
+                  key={`slide-progress-${safeSlideIndex}`}
+                  aria-hidden="true"
+                  className="slide-progress absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-l from-[#818CF8] via-[#A855F7] to-[#38BDF8] z-20"
+                />
+              )}
+            </div>
+
+            {/* Right-to-Left Side Bento Highlight Stack */}
+            <div className="lg:col-span-4 xl:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-3.5 sm:gap-4 lg:gap-5">
+              {/* Vibrant Coral Flash Deals Tile */}
+              <a
+                href={buildHref('/catalog?cat=offers')}
+                onClick={(e) => {
+                  if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
+                    e.preventDefault();
+                    navigateToCatalog({ category: 'offers', discountedOnly: true });
+                  }
+                }}
+                className="group bento-coral relative rounded-[26px] p-4 sm:p-5 lg:p-6 text-white overflow-hidden flex flex-col justify-between gap-4 shadow-[0_18px_36px_-14px_rgba(234,88,12,0.5)] transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div className="space-y-1.5 sm:space-y-2 relative z-10">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] sm:text-[11px] font-bold">
+                    <Zap className="w-3 h-3" strokeWidth={2} />
+                    <span>تخفیف‌های امروز</span>
+                  </span>
+                  <h2 className="text-sm sm:text-lg lg:text-xl font-extrabold leading-snug">
+                    پیشنهادات طلایی و شگفت‌انگیز
+                  </h2>
+                  <p className="hidden sm:block text-xs text-white/85 leading-5">
+                    پرچمداران و لوازم جانبی با قیمت محدود و ارسال فوری
+                  </p>
+                </div>
+                <span className="relative z-10 inline-flex items-center justify-between w-full px-3.5 py-2 rounded-full bg-white text-[#C2410C] text-[11px] sm:text-xs font-extrabold group-hover:bg-[#FFF7ED] transition-colors">
+                  <span>مشاهده تخفیف‌ها</span>
+                  <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" strokeWidth={2.2} />
+                </span>
+              </a>
+
+              {/* Vibrant Electric Indigo Installments Tile */}
+              <a
+                href={buildHref('/installments')}
+                onClick={(e) => handleLinkClick(e, '/installments')}
+                className="group bento-indigo relative rounded-[26px] p-4 sm:p-5 lg:p-6 text-white overflow-hidden flex flex-col justify-between gap-4 shadow-[0_18px_36px_-14px_rgba(79,70,229,0.55)] transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <div className="space-y-1.5 sm:space-y-2 relative z-10">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] sm:text-[11px] font-bold">
+                    <ShieldCheck className="w-3 h-3" strokeWidth={2} />
+                    <span>اقساط آسان</span>
+                  </span>
+                  <h2 className="text-sm sm:text-lg lg:text-xl font-extrabold leading-snug">
+                    خرید اقساطی و تعویض گوشی
+                  </h2>
+                  <p className="hidden sm:block text-xs text-indigo-100 leading-5">
+                    محاسبه آنلاین اقساط {formatDigits('۶', numeralMode)} تا {formatDigits('۱۸', numeralMode)} ماهه با پیش‌پرداخت منعطف
+                  </p>
+                </div>
+                <span className="relative z-10 inline-flex items-center justify-between w-full px-3.5 py-2 rounded-full bg-white text-[#3730A3] text-[11px] sm:text-xs font-extrabold group-hover:bg-[#EEF2FF] transition-colors">
+                  <span>محاسبه‌گر اقساط</span>
+                  <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" strokeWidth={2.2} />
+                </span>
+              </a>
+            </div>
           </div>
         </section>
       )}
@@ -574,53 +645,53 @@ export const HomePage: React.FC = () => {
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3.5">
           {/* Review Strip */}
-          <div className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] px-4 py-3 flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#FDF1E8] dark:bg-[#2C1E10] text-[#A84500] dark:text-[#FBBF24] flex items-center justify-center shrink-0 mt-0.5">
-              <Star className="w-4 h-4 fill-current" strokeWidth={1.6} />
+          <div className="bento-card px-4 py-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF7ED] dark:bg-[#2C1810] text-[#EA580C] dark:text-[#FBBF24] flex items-center justify-center shrink-0">
+              <Star className="w-5 h-5 fill-current" strokeWidth={1.7} />
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+                <p className="text-xs sm:text-sm font-extrabold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums-fa">
                   امتیاز {formatDigits('۴.۹', numeralMode)} از {formatDigits('۵', numeralMode)} ({formatDigits('۱,۲۴۰', numeralMode)}+ نظر)
                 </p>
                 <a
                   href="#customer-reviews"
-                  className="min-h-[44px] -my-3 px-1.5 inline-flex items-center text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline whitespace-nowrap shrink-0"
+                  className="min-h-[44px] -my-3 px-2 inline-flex items-center text-[11px] font-bold text-[#4F46E5] dark:text-[#A5B4FC] hover:underline whitespace-nowrap shrink-0"
                 >
                   دیدگاه‌ها
                 </a>
               </div>
-              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1">
+              <p className="text-[11px] sm:text-xs text-[#3E4756] dark:text-[#A8B2C5] line-clamp-1">
                 «تحویل {formatDigits('۲', numeralMode)} ساعته در تهران با پلمپ اصلی شرکتی»
               </p>
             </div>
           </div>
 
           {/* Warranty Badge */}
-          <div className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] px-4 py-3 flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] text-[#067647] dark:text-[#6CE9A6] flex items-center justify-center shrink-0 mt-0.5">
-              <ShieldCheck className="w-4 h-4" strokeWidth={1.7} />
+          <div className="bento-card px-4 py-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#ECFDF3] dark:bg-[#092B1E] text-[#067647] dark:text-[#34D399] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-xs sm:text-sm font-extrabold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums-fa">
                 گارانتی {formatDigits('۱۸', numeralMode)} ماهه و رجیستری همتا
               </p>
-              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1 tabular-nums-fa">
+              <p className="text-[11px] sm:text-xs text-[#3E4756] dark:text-[#A8B2C5] line-clamp-1 tabular-nums-fa">
                 درج شناسه IMEI در فاکتور رسمی + {formatDigits('۷', numeralMode)} روز مهلت بازگشت
               </p>
             </div>
           </div>
 
           {/* Delivery Promise */}
-          <div className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] px-4 py-3 flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center shrink-0 mt-0.5">
-              <Truck className="w-4 h-4" strokeWidth={1.7} />
+          <div className="bento-card px-4 py-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center shrink-0">
+              <Truck className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums-fa">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-xs sm:text-sm font-extrabold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums-fa">
                 ارسال اکسپرس {formatDigits('۳', numeralMode)} ساعته در تهران
               </p>
-              <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] line-clamp-1 tabular-nums-fa">
+              <p className="text-[11px] sm:text-xs text-[#3E4756] dark:text-[#A8B2C5] line-clamp-1 tabular-nums-fa">
                 تحویل بیمه‌شده {formatDigits('۱', numeralMode)} تا {formatDigits('۲', numeralMode)} روز کاری به سراسر کشور
               </p>
             </div>
@@ -655,18 +726,19 @@ export const HomePage: React.FC = () => {
       <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div
           data-testid="home-amazing-deals-shelf"
-          className="bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] rounded-2xl p-4 sm:p-6 md:p-8 space-y-4 md:space-y-6"
+          className="bento-obsidian relative overflow-hidden border border-white/10 rounded-[28px] p-5 sm:p-7 md:p-9 space-y-5 md:space-y-7 shadow-[0_24px_60px_-24px_rgba(9,12,20,0.65)]"
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-9 h-9 md:w-11 md:h-11 rounded-xl bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] flex items-center justify-center shrink-0">
-                <Tag className="w-4 h-4 md:w-5 md:h-5" strokeWidth={1.6} />
+          <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 md:w-12 md:h-12 rounded-2xl bg-gradient-to-br from-[#F97316] to-[#EA580C] text-white shadow-[0_8px_20px_-6px_rgba(234,88,12,0.7)] flex items-center justify-center shrink-0">
+                <Tag className="w-5 h-5" strokeWidth={1.85} />
               </div>
               <div className="min-w-0">
-                <h2 className="text-[15px] sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
+                <h2 className="text-base sm:text-xl md:text-2xl font-extrabold text-white leading-snug">
                   {hp?.featuredDealsTitle || 'پیشنهاد شگفت‌انگیز'}
                 </h2>
-                <p className="hidden md:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-0.5">
+                <p className="hidden md:block text-xs sm:text-sm text-[#A8B2C5] mt-0.5">
                   {hp?.featuredDealsSubtitle || 'تخفیف‌های محدود روی گوشی‌های پرچمدار و تجهیزات جانبی اورجینال'}
                 </p>
               </div>
@@ -681,17 +753,17 @@ export const HomePage: React.FC = () => {
                 }
               }}
               aria-label="مشاهده همه تخفیف‌های شگفت‌انگیز"
-              className="inline-flex items-center gap-1 min-h-[44px] px-1 text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 text-xs md:text-sm font-medium transition-colors shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs md:text-sm font-semibold transition-all shrink-0 whitespace-nowrap"
             >
               <span>مشاهده همه تخفیف‌ها</span>
-              <ArrowLeft className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={1.6} />
+              <ArrowLeft className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={1.75} />
             </a>
           </div>
 
           <div
             data-testid={productsLoading ? 'home-deals-skeleton' : undefined}
             aria-busy={productsLoading || undefined}
-            className="relative flex overflow-x-auto snap-x snap-mandatory gap-2.5 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
+            className="relative z-10 flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0"
           >
             {productsLoading
               ? Array.from({ length: 4 }).map((_, idx) => (
@@ -717,23 +789,23 @@ export const HomePage: React.FC = () => {
       <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div
           data-testid="special-discounts-banner"
-          className="rounded-xl md:rounded-2xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 md:p-8 flex flex-row md:flex-row lg:items-center justify-between gap-3 sm:gap-6"
+          className="bento-card p-5 sm:p-7 md:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6 border-[#EA580C]/20 dark:border-[#F59E0B]/20"
         >
-          <div className="space-y-1.5 md:space-y-2 max-w-2xl min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 md:px-2.5 md:py-1 rounded-md bg-[#FDF1E8] dark:bg-[#2C1E10] border border-[#F5D6BE] dark:border-[#6B3A14] text-[#A84500] dark:text-[#FBBF24] text-[11px] md:text-xs font-medium">
-              <Tag className="w-3 h-3 md:w-3.5 md:h-3.5" strokeWidth={1.5} />
+          <div className="space-y-2 max-w-2xl min-w-0">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF7ED] dark:bg-[#2C1810] border border-[#FDBA74]/50 dark:border-[#6B3A14] text-[#EA580C] dark:text-[#FBBF24] text-[11px] md:text-xs font-bold">
+              <Tag className="w-3.5 h-3.5" strokeWidth={1.85} />
               <span>{hp?.specialDiscountBannerBadge || 'تخفیف‌های فصلی فروشگاه امیر'}</span>
             </div>
-            <h2 className="text-sm sm:text-lg md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
+            <h2 className="text-base sm:text-xl md:text-2xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB] leading-snug">
               {hp?.specialDiscountBannerTitle ||
                 `تا ${formatDigits('۱۵', numeralMode)}٪ تخفیف نقدی روی پرچمداران و تجهیزات جانبی منتخب`}
             </h2>
-            <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-6">
               {hp?.specialDiscountBannerBody ||
                 'تمامی محصولات دارای برچسب پیشنهاد شگفت‌انگیز با ارسال رایگان بالای سقف سفارش، گارانتی ۱۸ ماهه و تضمین اصالت عرضه می‌شوند.'}
             </p>
           </div>
-          <div className="flex items-center shrink-0 self-center">
+          <div className="flex items-center shrink-0">
             <a
               href={buildHref('/catalog?cat=offers')}
               onClick={(e) => {
@@ -742,11 +814,11 @@ export const HomePage: React.FC = () => {
                   navigateToCatalog({ category: 'offers', discountedOnly: true });
                 }
               }}
-              className="min-h-[44px] px-1 text-xs md:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="btn-primary min-h-[44px] px-5 rounded-full text-xs md:text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap"
             >
               <span className="sm:hidden">لیست تخفیف‌ها</span>
               <span className="hidden sm:inline">مشاهده لیست تخفیف‌های ویژه</span>
-              <ArrowLeft className="w-3.5 h-3.5 md:w-4 md:h-4" strokeWidth={1.5} />
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.85} />
             </a>
           </div>
         </div>
@@ -765,17 +837,17 @@ export const HomePage: React.FC = () => {
       <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-4 sm:space-y-6">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               دسته‌بندی‌های تخصصی فروشگاه
             </h2>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
+            <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1">
               دسترسی سریع به اکوسیستم کامل موبایل و گجت‌های هوشمند
             </p>
           </div>
           <a
             href={buildHref('/catalog')}
             onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+            className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
           >
             <span>همه محصولات</span>
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -793,10 +865,10 @@ export const HomePage: React.FC = () => {
                   navigateToCatalog({ category: cat.slug as CategoryId });
                 }
               }}
-              className="group card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:shadow-sm p-3 sm:p-4 text-center flex flex-col items-center gap-2 sm:gap-3"
+              className="group card-lift bento-card hover:border-[#4F46E5]/40 dark:hover:border-[#818CF8]/45 p-4 sm:p-5 text-center flex flex-col items-center gap-2.5 sm:gap-3"
             >
               {cat.image ? (
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-[#F3F5F8] dark:bg-[#10151E] overflow-hidden border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-[#F3F5F8] dark:bg-[#0D111A] overflow-hidden border border-[#E2E5EB] dark:border-[#1E2638] shrink-0">
                   <SmartImage
                     src={cat.image}
                     fallbackSrc={STORE_ASSETS.heroIphone}
@@ -809,15 +881,15 @@ export const HomePage: React.FC = () => {
                   />
                 </div>
               ) : (
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-[#F3F5F8] dark:bg-[#10151E] group-hover:bg-[#EAECEF] dark:group-hover:bg-[#253042] text-[#4A5464] dark:text-[#B4BECC] group-hover:text-[#11161E] dark:group-hover:text-[#F0F4F8] flex items-center justify-center transition-colors">
+                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-[#F3F5F8] dark:bg-[#0D111A] group-hover:bg-[#E2E5EB] dark:group-hover:bg-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] group-hover:text-[#0A0D14] dark:group-hover:text-[#F4F6FB] flex items-center justify-center transition-colors">
                   {CATEGORY_ICONS[cat.slug] ?? <Smartphone className="w-5 h-5" strokeWidth={1.5} />}
                 </div>
               )}
               <div>
-                <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] group-hover:text-[#1453D6] dark:group-hover:text-[#93B4F5] transition-colors">
+                <h3 className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] group-hover:text-[#4F46E5] dark:group-hover:text-[#A5B4FC] transition-colors">
                   {cat.label}
                 </h3>
-                <p className="text-[11px] text-[#576071] dark:text-[#8E99AA] mt-0.5 line-clamp-1">{cat.subtitle}</p>
+                <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6] mt-0.5 line-clamp-1">{cat.subtitle}</p>
               </div>
             </a>
           ))}
@@ -833,17 +905,17 @@ export const HomePage: React.FC = () => {
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 {hp?.brandsTitle || 'برندهای محبوب'}
               </h2>
-              <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
+              <p className="hidden sm:block text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1">
                 مرور سریع گوشی‌ها و لوازم جانبی بر اساس برندهای معتبر جهانی با گارانتی رسمی
               </p>
             </div>
             <a
               href={buildHref('/brands')}
               onClick={(e) => handleLinkClick(e, '/brands')}
-              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
+              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1 shrink-0"
             >
               <span>مشاهده همه برندها</span>
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
@@ -860,7 +932,7 @@ export const HomePage: React.FC = () => {
                 href={buildHref(brandUrl)}
                 data-testid={`popular-brand-card-${brand.name.toLowerCase()}`}
                 onClick={(e) => handleLinkClick(e, brandUrl)}
-                className="group w-[112px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] dark:hover:border-[#60A5FA] hover:shadow-sm p-3 sm:p-4 flex flex-col items-center justify-center text-center gap-2 transition-colors"
+                className="group card-lift w-[118px] shrink-0 snap-start md:w-auto bento-card hover:border-[#4F46E5]/45 dark:hover:border-[#818CF8]/50 p-3.5 sm:p-4 flex flex-col items-center justify-center text-center gap-2.5"
               >
                 <BrandLogo
                   brandName={brand.name}
@@ -868,11 +940,11 @@ export const HomePage: React.FC = () => {
                   logoUrl={brand.logoUrl}
                 />
                 <div className="min-w-0 w-full space-y-0.5">
-                  <p className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] group-hover:text-[#1453D6] dark:group-hover:text-[#93B4F5] truncate transition-colors">
+                  <p className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] group-hover:text-[#4F46E5] dark:group-hover:text-[#A5B4FC] truncate transition-colors">
                     {brand.labelFa || brand.name}
                   </p>
-                  <p className="text-[10px] sm:text-[11px] font-mono text-[#576071] dark:text-[#8E99AA] truncate">{brand.name}</p>
-                  <p className="text-[10px] sm:text-[11px] text-[#4A5464] dark:text-[#B4BECC] tabular-nums-fa">
+                  <p className="text-[10px] sm:text-[11px] font-mono text-[#5C6678] dark:text-[#828FA6] truncate">{brand.name}</p>
+                  <p className="text-[10px] sm:text-[11px] text-[#3E4756] dark:text-[#A8B2C5] tabular-nums-fa">
                     {brand.productCount > 0
                       ? `${formatDigits(brand.productCount, numeralMode)} کالا`
                       : 'کاتالوگ رسمی'}
@@ -890,17 +962,17 @@ export const HomePage: React.FC = () => {
         <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 جدیدترین محصولات
               </h2>
-              <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
+              <p className="hidden sm:block text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1">
                 تازه‌ترین کالاهای اضافه‌شده و موجود در انبار با گارانتی رسمی
               </p>
             </div>
             <a
               href={buildHref('/catalog')}
               onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
+              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1 shrink-0"
             >
               <span>مشاهده همه محصولات</span>
               <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
@@ -934,10 +1006,10 @@ export const HomePage: React.FC = () => {
       <section className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           <div>
-            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               {hp?.popularProductsTitle || 'پرطرفدارترین گوشی‌های هوشمند'}
             </h2>
-            <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1">
               پرفروش‌ترین مدل‌های اپل، سامسونگ، شیائومی و هواوی با رجیستری قطعی
             </p>
           </div>
@@ -947,14 +1019,14 @@ export const HomePage: React.FC = () => {
               type="button"
               aria-pressed={popularBrand === 'ALL'}
               onClick={() => setPopularBrand('ALL')}
-              className={`relative px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[38px] ${
+              className={`relative px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[40px] ${
                 popularBrand === 'ALL'
-                  ? 'text-white dark:text-[#11161E]'
-                  : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                  ? 'text-white dark:text-[#0A0D14]'
+                  : 'bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:border-[#4F46E5]/40 dark:hover:border-[#818CF8]/40 hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
               }`}
             >
               {popularBrand === 'ALL' && (
-                <span className="absolute inset-0 rounded-lg bg-[#11161E] dark:bg-[#F0F4F8]" />
+                <span className="absolute inset-0 rounded-full bg-[#0A0D14] dark:bg-white shadow-xs" />
               )}
               <span className="relative z-10">همه برندها</span>
             </button>
@@ -967,14 +1039,14 @@ export const HomePage: React.FC = () => {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setPopularBrand(bName)}
-                  className={`relative px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[38px] ${
+                  className={`relative px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 min-h-[44px] sm:min-h-[40px] ${
                     active
-                      ? 'text-white dark:text-[#11161E]'
-                      : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                      ? 'text-white dark:text-[#0A0D14]'
+                      : 'bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:border-[#4F46E5]/40 dark:hover:border-[#818CF8]/40 hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                   }`}
                 >
                   {active && (
-                    <span className="absolute inset-0 rounded-lg bg-[#11161E] dark:bg-[#F0F4F8]" />
+                    <span className="absolute inset-0 rounded-full bg-[#0A0D14] dark:bg-white shadow-xs" />
                   )}
                   <span className="relative z-10">
                     {bObj?.labelFa ? `${bObj.labelFa} (${bName})` : bName}
@@ -1010,38 +1082,39 @@ export const HomePage: React.FC = () => {
       {/* Anker GaN Accessories Promo Banner */}
       {hp?.showAnkerBanner !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
-        <div className="rounded-2xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-6 p-4 sm:p-8 lg:p-10 space-y-2.5 sm:space-y-4 flex flex-col justify-center">
-            <div className="self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] sm:text-xs font-medium">
-              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
+        <div className="bento-obsidian relative rounded-[28px] border border-white/10 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-[0_24px_56px_-22px_rgba(9,12,20,0.65)] text-white">
+          <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+          <div className="relative z-10 lg:col-span-6 p-6 sm:p-9 lg:p-12 space-y-3 sm:space-y-4 flex flex-col justify-center">
+            <div className="self-start inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4F46E5]/25 border border-[#818CF8]/30 text-[#C7D2FE] text-[11px] sm:text-xs font-bold">
+              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#A5B4FC]" strokeWidth={1.85} />
               <span>اکوسیستم انرژی و فست شارژ انکر (Anker GaNPrime)</span>
             </div>
-            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
+            <h2 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-white leading-snug text-balance">
               حفاظت از سلامت باتری گوشی پرچمدار با شارژرهای استاندارد
             </h2>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6 sm:leading-7 max-w-xl">
+            <p className="text-xs sm:text-sm text-[#CBD5E1] leading-6 sm:leading-7 max-w-xl">
               مجموعه کامل آداپتورهای ۶۵ وات GaN و پاوربانک‌های ۱۴۰ واتی انکر با گارانتی ۱۸ ماهه تعویض و تاییدیه MFi اپل آماده ارسال است.
             </p>
-            <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1 sm:pt-2">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
               <a
                 href={buildHref('/product/anker-prime-powerbank-24000')}
                 onClick={(e) => handleLinkClick(e, '/product/anker-prime-powerbank-24000')}
-                className="min-h-[44px] px-4 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+                className="btn-tap min-h-[44px] px-5 rounded-full bg-white hover:bg-[#EEF2FF] text-[#0A0D14] text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 transition-all shadow-lg"
               >
                 <span>مشاهده پاوربانک {formatDigits('۲۴۰۰۰', numeralMode)} انکر</span>
-                <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+                <ArrowLeft className="w-4 h-4" strokeWidth={1.85} />
               </a>
               <a
                 href={buildHref('/category/chargers')}
                 onClick={(e) => handleLinkClick(e, '/category/chargers')}
-                className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center transition-colors"
+                className="min-h-[44px] px-4 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-semibold text-white inline-flex items-center transition-all"
               >
                 همه شارژرها و پاوربانک‌ها
               </a>
             </div>
           </div>
 
-          <div className="lg:col-span-6 h-44 sm:h-64 lg:h-auto lg:min-h-[280px] bg-[#F3F5F8] dark:bg-[#10151E] border-t lg:border-t-0 lg:border-r border-[#E4E8EE] dark:border-[#242E3E]">
+          <div className="relative z-10 lg:col-span-6 h-52 sm:h-72 lg:h-auto lg:min-h-[300px] bg-black/20 border-t lg:border-t-0 lg:border-r border-white/10">
             <SmartImage
               src={STORE_ASSETS.ankerCharger}
               fallbackSrc={STORE_ASSETS.ankerCharger}
@@ -1060,15 +1133,16 @@ export const HomePage: React.FC = () => {
       {/* Installments, Trade-In & Comparison Services Banner */}
       {hp?.showInstallmentsBanner !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
-        <div className="rounded-2xl bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
-          <div className="space-y-1.5 sm:space-y-2 max-w-2xl">
-            <p className="text-[11px] sm:text-xs font-medium text-[#1453D6] dark:text-[#93B4F5]">
+        <div className="bento-indigo relative overflow-hidden rounded-[28px] border border-white/15 text-white p-6 sm:p-9 md:p-11 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-8 shadow-[0_24px_56px_-20px_rgba(79,70,229,0.5)]">
+          <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+          <div className="relative z-10 space-y-2 max-w-2xl">
+            <p className="text-[11px] sm:text-xs font-bold text-indigo-200">
               ابزارهای برنامه‌ریزی خرید در فروشگاه موبایل امیر
             </p>
-            <h2 className="text-base sm:text-lg md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h2 className="text-base sm:text-xl md:text-2xl font-extrabold text-white text-balance">
               خرید اقساطی منعطف، معاوضه گوشی کارکرده و مقایسه فنی دقیق
             </h2>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6">
+            <p className="text-xs sm:text-sm text-[#CBD5E1] leading-6 sm:leading-7">
               پیش از انتخاب نهایی، مشخصات فنی تا ۳ محصول را کنار هم مقایسه کنید یا قسط ماهانه و مبلغ کسرشده از طرح تعویض گوشی قبلی خود را آنلاین محاسبه نمایید.
             </p>
           </div>
@@ -1077,15 +1151,15 @@ export const HomePage: React.FC = () => {
             <a
               href={buildHref('/installments')}
               onClick={(e) => handleLinkClick(e, '/installments')}
-              className="min-h-[44px] px-4 rounded-lg bg-white dark:bg-[#141A24] hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="btn-tap min-h-[44px] px-5 rounded-xl bg-white hover:bg-[#EEF2F7] text-[#0A0D14] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-lg transition-all"
             >
               <span>محاسبه‌گر اقساط و تعویض</span>
-              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+              <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.75} />
             </a>
             <a
               href={buildHref('/compare')}
               onClick={(e) => handleLinkClick(e, '/compare')}
-              className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center transition-colors"
+              className="min-h-[44px] px-4 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 backdrop-blur-md text-xs sm:text-sm font-medium text-white inline-flex items-center transition-all"
             >
               مقایسه تخصصی موبایل‌ها
             </a>
@@ -1098,32 +1172,35 @@ export const HomePage: React.FC = () => {
       {hp?.showWhyUsSection !== false && (
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8">
         <div className="relative flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar md:grid md:grid-cols-3 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
-          <div className="w-[258px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 space-y-2 sm:space-y-2.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] flex items-center justify-center">
-              <ShieldCheck className="w-4.5 h-4.5 sm:w-5 sm:h-5" strokeWidth={1.5} />
+          <div className="relative overflow-hidden w-[264px] shrink-0 snap-start md:w-auto bento-card p-5 sm:p-7 space-y-3">
+            <span aria-hidden="true" className="absolute -bottom-3 left-3 text-6xl font-extrabold text-[#0A0D14]/[0.04] dark:text-white/[0.04] select-none pointer-events-none tabular-nums">۰۱</span>
+            <div className="w-11 h-11 rounded-2xl bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center">
+              <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">استعلام آنی رجیستری و همتا</h3>
-            <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
+            <h3 className="text-sm sm:text-base font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">استعلام آنی رجیستری و همتا</h3>
+            <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6 relative z-10">
               پیش از تحویل کالا، شناسه IMEI در فاکتور رسمی درج شده و انتقال مالکیت در سامانه همتا به شماره خریدار انجام می‌شود.
             </p>
           </div>
 
-          <div className="w-[258px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 space-y-2 sm:space-y-2.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] flex items-center justify-center">
-              <Truck className="w-4.5 h-4.5 sm:w-5 sm:h-5" strokeWidth={1.5} />
+          <div className="relative overflow-hidden w-[264px] shrink-0 snap-start md:w-auto bento-card p-5 sm:p-7 space-y-3">
+            <span aria-hidden="true" className="absolute -bottom-3 left-3 text-6xl font-extrabold text-[#0A0D14]/[0.04] dark:text-white/[0.04] select-none pointer-events-none tabular-nums">۰۲</span>
+            <div className="w-11 h-11 rounded-2xl bg-[#ECFDF3] dark:bg-[#092B1E] text-[#067647] dark:text-[#34D399] flex items-center justify-center">
+              <Truck className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">ارسال سریع تیپاکس، پست پیشتاز و پیک تهران</h3>
-            <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
+            <h3 className="text-sm sm:text-base font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">ارسال سریع تیپاکس، پست پیشتاز و پیک تهران</h3>
+            <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6 relative z-10">
               سفارش‌های شهر تهران با پیک موتوری فوری (بازه ۳ ساعته) و سفارش‌های سایر شهرها با تیپاکس یا پست پیشتاز بیمه‌شده و کد رهگیری آنلاین ارسال می‌شوند.
             </p>
           </div>
 
-          <div className="w-[258px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 space-y-2 sm:space-y-2.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] flex items-center justify-center">
-              <Award className="w-4.5 h-4.5 sm:w-5 sm:h-5" strokeWidth={1.5} />
+          <div className="relative overflow-hidden w-[264px] shrink-0 snap-start md:w-auto bento-card p-5 sm:p-7 space-y-3">
+            <span aria-hidden="true" className="absolute -bottom-3 left-3 text-6xl font-extrabold text-[#0A0D14]/[0.04] dark:text-white/[0.04] select-none pointer-events-none tabular-nums">۰۳</span>
+            <div className="w-11 h-11 rounded-2xl bg-[#FFF7ED] dark:bg-[#2C1810] text-[#EA580C] dark:text-[#FBBF24] flex items-center justify-center">
+              <Award className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <h3 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">۷ روز مهلت تعویض و پشتیبانی</h3>
-            <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
+            <h3 className="text-sm sm:text-base font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">۷ روز مهلت تعویض و پشتیبانی</h3>
+            <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6 relative z-10">
               تمامی کالاها با ۷ روز مهلت بررسی و بازگشت در صورت مغایرت فنی، به‌همراه پشتیبانی تخصصی از طریق تیکت حساب کاربری ارائه می‌شوند.
             </p>
           </div>
@@ -1139,17 +1216,17 @@ export const HomePage: React.FC = () => {
       <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               {hp?.blogTitle || 'مجله تخصصی موبایل امیر'}
             </h2>
-            <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
+            <p className="hidden sm:block text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1">
               نقد و بررسی پرچمداران و راهنمای خرید دقیق
             </p>
           </div>
           <a
             href={buildHref('/blog')}
             onClick={(e) => handleLinkClick(e, '/blog')}
-            className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
+            className="min-h-[44px] px-1 text-xs sm:text-sm font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1 shrink-0"
           >
             <span>مشاهده همه مقالات</span>
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
@@ -1179,12 +1256,12 @@ export const HomePage: React.FC = () => {
           ).map((art) => (
             <article
               key={art.id}
-              className="group card-lift w-[264px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden flex flex-col hover:border-[#C5CEDB] dark:hover:border-[#3A475E] hover:shadow-md"
+              className="group card-lift w-[272px] shrink-0 snap-start md:w-auto bento-card overflow-hidden flex flex-col hover:border-[#4F46E5]/35 dark:hover:border-[#818CF8]/40"
             >
               <a
                 href={buildHref(`/blog/${art.slug}`)}
                 onClick={(e) => handleLinkClick(e, `/blog/${art.slug}`)}
-                className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#10151E] overflow-hidden block"
+                className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#0D111A] overflow-hidden block"
               >
                 <SmartImage
                   src={art.image}
@@ -1198,26 +1275,26 @@ export const HomePage: React.FC = () => {
                 />
               </a>
               <div className="p-4 sm:p-5 flex-1 flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[11px] text-[#576071] dark:text-[#8E99AA] gap-2">
-                  <span className="px-2 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] font-medium shrink-0">
+                <div className="flex items-center justify-between text-[11px] text-[#5C6678] dark:text-[#828FA6] gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] font-medium shrink-0">
                     {art.tag}
                   </span>
                   <span className="truncate tabular-nums-fa">{art.date}</span>
                 </div>
-                <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-5 sm:leading-6 line-clamp-2">
+                <h3 className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] leading-5 sm:leading-6 line-clamp-2">
                   <a
                     href={buildHref(`/blog/${art.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/blog/${art.slug}`)}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors inline-block py-0.5"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors inline-block py-0.5"
                   >
                     {art.title}
                   </a>
                 </h3>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6 flex-1 line-clamp-2 sm:line-clamp-none">{art.excerpt}</p>
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6 flex-1 line-clamp-2 sm:line-clamp-none">{art.excerpt}</p>
                 <a
                   href={buildHref(`/blog/${art.slug}`)}
                   onClick={(e) => handleLinkClick(e, `/blog/${art.slug}`)}
-                  className="self-start min-h-[44px] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 mt-0.5"
+                  className="self-start min-h-[44px] text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1 mt-0.5"
                 >
                   <span>مطالعه مقاله</span>
                   <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1243,8 +1320,8 @@ export const HomePage: React.FC = () => {
         className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-6 scroll-mt-24"
       >
         <div>
-          <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">تجربه خرید مشتریان ما</h2>
-          <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
+          <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">تجربه خرید مشتریان ما</h2>
+          <p className="hidden sm:block text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1">
             دیدگاه خریداران واقعی درباره اصالت کالا، سرعت ارسال و پشتیبانی پس از فروش
           </p>
         </div>
@@ -1253,17 +1330,17 @@ export const HomePage: React.FC = () => {
           {CUSTOMER_TESTIMONIALS.map((item) => (
             <div
               key={item.id}
-              className="w-[268px] shrink-0 snap-start md:w-auto bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 space-y-3 sm:space-y-4 flex flex-col"
+              className="w-[268px] shrink-0 snap-start md:w-auto surface-card rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 flex flex-col"
             >
-              <Quote className="w-4 h-4 sm:w-5 sm:h-5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
-              <p className="text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] leading-6 sm:leading-7 flex-1">{item.quote}</p>
-              <div className="flex items-center gap-3 pt-2.5 sm:pt-3 border-t border-[#E4E8EE] dark:border-[#242E3E]">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#F1F3F6] dark:bg-[#1C2432] text-[#11161E] dark:text-[#F0F4F8] font-semibold text-xs flex items-center justify-center shrink-0">
+              <Quote className="w-4 h-4 sm:w-5 sm:h-5 text-[#5C6678] dark:text-[#828FA6]" strokeWidth={1.5} />
+              <p className="text-xs sm:text-sm text-[#0A0D14] dark:text-[#F4F6FB] leading-6 sm:leading-7 flex-1">{item.quote}</p>
+              <div className="flex items-center gap-3 pt-2.5 sm:pt-3 border-t border-[#E2E5EB] dark:border-[#1E2638]">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#EBEDF1] dark:bg-[#151B28] text-[#0A0D14] dark:text-[#F4F6FB] font-semibold text-xs flex items-center justify-center shrink-0">
                   {item.initials}
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">{item.name}</p>
-                  <p className="text-[11px] text-[#576071] dark:text-[#8E99AA]">{item.role}</p>
+                  <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">{item.name}</p>
+                  <p className="text-[11px] text-[#5C6678] dark:text-[#828FA6]">{item.role}</p>
                 </div>
               </div>
             </div>
@@ -1278,33 +1355,33 @@ export const HomePage: React.FC = () => {
         aria-labelledby="home-seo-heading"
         className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8"
       >
-        <div className="rounded-2xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-5 sm:p-8 space-y-5">
+        <div className="rounded-2xl bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] p-5 sm:p-8 space-y-5">
           <div className="space-y-2.5 max-w-4xl">
             <h2
               id="home-seo-heading"
-              className="text-base sm:text-lg md:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]"
+              className="text-base sm:text-lg md:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]"
             >
               خرید گوشی هوشمند، تبلت و لوازم جانبی اورجینال از فروشگاه موبایل امیر
             </h2>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6 sm:leading-7">
+            <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-6 sm:leading-7">
               فروشگاه تخصصی موبایل امیر مرجع فروش گوشی‌های هوشمند اپل، سامسونگ، شیائومی و هواوی،
               تبلت‌های حرفه‌ای، ساعت‌های هوشمند، هدفون‌های بی‌سیم و تجهیزات شارژ سریع GaN با تضمین اصالت
               پلمپ و گارانتی ۱۸ ماهه شرکتی است. تمامی گوشی‌ها با شفافیت کامل درباره پارت‌نامبر،
               وضعیت کد رجیستری سامانه همتا و فاکتور رسمی عرضه می‌شوند.
             </p>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6 sm:leading-7">
+            <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-6 sm:leading-7">
               پیش از ثبت سفارش می‌توانید قیمت به‌روز گوشی‌ها را مقایسه کنید، شرایط خرید اقساطی یا تعویض
               گوشی کارکرده را محاسبه نمایید و از ارسال اکسپرس ۳ ساعته در تهران یا ارسال بیمه‌شده ۱ تا ۲
               روزه در سراسر کشور بهره‌مند شوید.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-4 border-t border-[#E4E8EE] dark:border-[#242E3E]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-4 border-t border-[#E2E5EB] dark:border-[#1E2638]">
             <nav aria-label="لینک دسته‌بندی‌های فروشگاه" className="space-y-2">
-              <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <h3 className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 دسته‌بندی‌های تخصصی محصولات
               </h3>
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#3E4756] dark:text-[#A8B2C5]">
                 {activeCategories.map((cat) => (
                   <li key={`seo-cat-${cat.id}`}>
                     <a
@@ -1315,7 +1392,7 @@ export const HomePage: React.FC = () => {
                           navigateToCatalog({ category: cat.slug as CategoryId });
                         }
                       }}
-                      className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                      className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                     >
                       {cat.label}
                     </a>
@@ -1325,15 +1402,15 @@ export const HomePage: React.FC = () => {
             </nav>
 
             <nav aria-label="ابزارها و خدمات خرید موبایل" className="space-y-2">
-              <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <h3 className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 خدمات خرید، اقساط و مقایسه
               </h3>
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#3E4756] dark:text-[#A8B2C5]">
                 <li>
                   <a
                     href={buildHref('/catalog')}
                     onClick={(e) => handleLinkClick(e, '/catalog')}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     کاتالوگ کامل کالاها
                   </a>
@@ -1347,7 +1424,7 @@ export const HomePage: React.FC = () => {
                         navigateToCatalog({ category: 'offers', discountedOnly: true });
                       }
                     }}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     فروش ویژه و تخفیف‌ها
                   </a>
@@ -1356,7 +1433,7 @@ export const HomePage: React.FC = () => {
                   <a
                     href={buildHref('/installments')}
                     onClick={(e) => handleLinkClick(e, '/installments')}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     خرید اقساطی و تعویض
                   </a>
@@ -1365,7 +1442,7 @@ export const HomePage: React.FC = () => {
                   <a
                     href={buildHref('/compare')}
                     onClick={(e) => handleLinkClick(e, '/compare')}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     مقایسه مشخصات فنی
                   </a>
@@ -1374,15 +1451,15 @@ export const HomePage: React.FC = () => {
             </nav>
 
             <nav aria-label="برندها و راهنمای مشتریان" className="space-y-2">
-              <h3 className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <h3 className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 برندها، مجله و پشتیبانی
               </h3>
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#4A5464] dark:text-[#B4BECC]">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#3E4756] dark:text-[#A8B2C5]">
                 <li>
                   <a
                     href={buildHref('/brands')}
                     onClick={(e) => handleLinkClick(e, '/brands')}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     فهرست برندهای رسمی
                   </a>
@@ -1391,7 +1468,7 @@ export const HomePage: React.FC = () => {
                   <a
                     href={buildHref('/blog')}
                     onClick={(e) => handleLinkClick(e, '/blog')}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     مجله و بررسی تخصصی
                   </a>
@@ -1400,7 +1477,7 @@ export const HomePage: React.FC = () => {
                   <a
                     href={buildHref('/tracking')}
                     onClick={(e) => handleLinkClick(e, '/tracking')}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     پیگیری وضعیت سفارش
                   </a>
@@ -1409,7 +1486,7 @@ export const HomePage: React.FC = () => {
                   <a
                     href={buildHref('/terms')}
                     onClick={(e) => handleLinkClick(e, '/terms')}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline py-1 inline-block"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline py-1 inline-block"
                   >
                     شرایط گارانتی ۱۸ ماهه
                   </a>
@@ -1440,8 +1517,8 @@ const RecentlyViewedHomeStrip: React.FC = () => {
     <section className="below-fold-auto max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 space-y-3 sm:space-y-5">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">بازدیدهای اخیر شما</h2>
-          <p className="hidden sm:block text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1">
+          <h2 className="text-base sm:text-xl md:text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">بازدیدهای اخیر شما</h2>
+          <p className="hidden sm:block text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1">
             بازگشت سریع به محصولاتی که اخیراً بررسی کرده‌اید
           </p>
         </div>

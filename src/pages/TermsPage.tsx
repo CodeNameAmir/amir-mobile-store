@@ -131,17 +131,17 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
           },
         ]}
       />
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
+      <div className="bento-card p-6 sm:p-10 space-y-2">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium">
           <BookOpen className="w-4 h-4" strokeWidth={1.5} />
           <span>{isPrivacy ? 'حفاظت از داده‌ها و امنیت حساب' : 'ضوابط خرید، ضمانت و مرجوعی'}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
           {isPrivacy
             ? 'سیاست حفظ حریم خصوصی و امنیت داده‌های مشتریان'
             : 'قوانین، مقررات و شرایط گارانتی فروشگاه موبایل امیر'}
         </h1>
-        <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC]">
+        <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5]">
           {formatDigits(
             isPrivacy
               ? 'آخرین به‌روزرسانی: آبان 1404 · شرح کامل نحوه گردآوری، رمزنگاری و حقوق کاربران در قبال داده‌های شخصی'
@@ -155,9 +155,9 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
         {/* Table of contents */}
         <aside
           aria-label="فهرست بخش‌ها"
-          className="lg:col-span-4 bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 space-y-2 lg:sticky lg:top-28"
+          className="lg:col-span-4 surface-card rounded-2xl p-5 space-y-2 lg:sticky lg:top-28"
         >
-          <p className="text-xs font-semibold text-[#4A5464] dark:text-[#B4BECC] pb-2 border-b border-[#E4E8EE] dark:border-[#242E3E]">
+          <p className="text-xs font-semibold text-[#3E4756] dark:text-[#A8B2C5] pb-2 border-b border-[#E2E5EB] dark:border-[#1E2638]">
             فهرست بخش‌ها
           </p>
           {sections.map((sec) => (
@@ -168,18 +168,18 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
               onClick={() => jumpTo(sec.id)}
               className={`w-full min-h-[44px] text-right px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors ${
                 activeId === sec.id
-                  ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] font-semibold'
-                  : 'text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                  ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
+                  : 'text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#F4F5F7] dark:hover:bg-[#151B28] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
               }`}
             >
               {formatDigits(sec.title, numeralMode)}
             </button>
           ))}
-          <div className="pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E]">
+          <div className="pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638]">
             <a
               href={buildHref(isPrivacy ? '/terms' : '/privacy')}
               onClick={(e) => handleLinkClick(e, isPrivacy ? '/terms' : '/privacy')}
-              className="min-h-[44px] px-3.5 rounded-lg text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:bg-[#F7F8FA] dark:hover:bg-[#1C2432] flex items-center transition-colors"
+              className="min-h-[44px] px-3.5 rounded-lg text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#F4F5F7] dark:hover:bg-[#151B28] flex items-center transition-colors"
             >
               {isPrivacy ? 'مشاهده شرایط گارانتی و قوانین خرید' : 'مشاهده سیاست حفظ حریم خصوصی'}
             </a>
@@ -192,20 +192,20 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
             <article
               key={sec.id}
               id={`legal-${sec.id}`}
-              className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-3 scroll-mt-28"
+              className="bento-card p-6 sm:p-8 space-y-3 scroll-mt-28"
             >
-              <h2 className="text-base sm:text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
                 <ShieldCheck
-                  className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5] shrink-0"
+                  className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0"
                   strokeWidth={1.5}
                 />
                 <span>{formatDigits(sec.title, numeralMode)}</span>
               </h2>
-              <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-8">
+              <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-8">
                 {formatDigits(sec.body, numeralMode)}
               </p>
               {sec.bullets && sec.bullets.length > 0 && (
-                <ul className="space-y-2.5 pt-2 border-t border-[#F1F3F6] dark:border-[#242E3E] text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7 list-disc pr-5">
+                <ul className="space-y-2.5 pt-2 border-t border-[#EBEDF1] dark:border-[#1E2638] text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7 list-disc pr-5">
                   {sec.bullets.map((bullet, idx) => (
                     <li key={idx}>{formatDigits(bullet, numeralMode)}</li>
                   ))}
@@ -214,8 +214,8 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
             </article>
           ))}
 
-          <div className="bg-[#F1F3F6] dark:bg-[#10151E] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">
+          <div className="bg-[#EBEDF1] dark:bg-[#0D111A] rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] p-5 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
               {isPrivacy
                 ? 'پرسشی درباره امنیت داده‌ها یا درخواست حذف اطلاعات حساب دارید؟'
                 : 'پرسشی درباره شرایط گارانتی، رجیستری یا ۷ روز مهلت بازگشت دارید؟'}
@@ -223,7 +223,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ initialSection = 'terms' }
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="min-h-[44px] px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center transition-colors"
+              className="min-h-[44px] px-5 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center transition-colors"
             >
               گفتگو با پشتیبانی
             </a>

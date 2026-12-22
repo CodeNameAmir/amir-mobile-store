@@ -27,7 +27,7 @@ export const MobileBottomNav: React.FC = () => {
     <nav
       aria-label="ناوبری پایین موبایل"
       data-testid="mobile-bottom-nav"
-      className="md:hidden fixed bottom-0 left-0 right-0 w-full max-w-[100vw] z-40 bg-white/95 dark:bg-[#141A24]/95 backdrop-blur-md border-t border-[#E4E8EE] dark:border-[#242E3E] shadow-[0_-4px_20px_rgba(17,22,30,0.06)] no-print pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 left-0 right-0 w-full max-w-[100vw] z-40 glass-bar border-t border-[#0A0D14]/[0.08] dark:border-white/[0.08] shadow-[0_-8px_28px_-8px_rgba(14,19,27,0.12)] dark:shadow-[0_-8px_28px_-8px_rgba(0,0,0,0.6)] no-print pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-4 h-[60px] w-full max-w-lg mx-auto px-1">
         <a
@@ -37,14 +37,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-home"
           className={`flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'home'
-              ? 'text-[#11161E] dark:text-[#F0F4F8] font-semibold'
-              : 'text-[#576071] dark:text-[#8E99AA]'
+              ? 'text-[#0A0D14] dark:text-[#F4F6FB] font-semibold'
+              : 'text-[#5C6678] dark:text-[#828FA6]'
           }`}
         >
           <span
             className={`w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'home'
-                ? 'bg-[#11161E] dark:bg-[#4D88FF] text-white'
+                ? 'bg-[#0A0D14] dark:bg-[#818CF8] text-white'
                 : ''
             }`}
           >
@@ -65,14 +65,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-categories"
           className={`flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'categories'
-              ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
-              : 'text-[#576071] dark:text-[#8E99AA]'
+              ? 'text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
+              : 'text-[#5C6678] dark:text-[#828FA6]'
           }`}
         >
           <span
             className={`w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'categories'
-                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
                 : ''
             }`}
           >
@@ -105,14 +105,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-cart"
           className={`relative flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'cart'
-              ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
-              : 'text-[#576071] dark:text-[#8E99AA]'
+              ? 'text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
+              : 'text-[#5C6678] dark:text-[#828FA6]'
           }`}
         >
           <span
             className={`relative w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'cart'
-                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
                 : ''
             }`}
           >
@@ -120,7 +120,7 @@ export const MobileBottomNav: React.FC = () => {
             {cartSummary.itemCount > 0 && (
               <span
                 data-testid="mobile-bottom-cart-badge"
-                className="absolute -top-1 -left-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#D92D20] text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums-fa leading-none border border-white dark:border-[#141A24]"
+                className="absolute -top-1 -left-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#D92D20] text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums-fa leading-none border border-white dark:border-[#0F131C]"
               >
                 {formatDigits(cartSummary.itemCount, numeralMode)}
               </span>
@@ -136,14 +136,14 @@ export const MobileBottomNav: React.FC = () => {
           data-testid="mobile-tab-account"
           className={`flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
             activeTab === 'account'
-              ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
-              : 'text-[#576071] dark:text-[#8E99AA]'
+              ? 'text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
+              : 'text-[#5C6678] dark:text-[#828FA6]'
           }`}
         >
           <span
             className={`w-9 h-6 rounded-full flex items-center justify-center transition-colors ${
               activeTab === 'account'
-                ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
+                ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
                 : ''
             }`}
           >

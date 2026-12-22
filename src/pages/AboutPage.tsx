@@ -49,37 +49,38 @@ export const AboutPage: React.FC = () => {
         ]}
       />
       {/* Story Hero */}
-      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-6 p-7 sm:p-12 space-y-5 flex flex-col justify-center">
-          <span className="inline-block w-fit px-3 py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
+      <section className="bento-obsidian relative overflow-hidden rounded-[28px] border border-white/10 grid grid-cols-1 lg:grid-cols-12 items-stretch text-white shadow-[0_24px_60px_-24px_rgba(9,12,20,0.65)]">
+        <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 lg:col-span-6 p-7 sm:p-12 space-y-5 flex flex-col justify-center">
+          <span className="inline-block w-fit px-3.5 py-1 rounded-full bg-white/12 border border-white/15 text-[#C7D2FE] text-xs font-bold">
             داستان {storeName}
           </span>
-          <h1 className="text-2xl sm:text-4xl font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-snug">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-white leading-snug text-balance">
             تعریف دوباره خرید مطمئن موبایل و تکنولوژی در ایران
           </h1>
-          <p className="text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+          <p className="text-sm text-[#CBD5E1] leading-7">
             {storeName} با تمرکز بر اصالت صددرصدی، شفافیت کامل رجیستری همتا، تست فنی ۱۸ مرحله‌ای و خدمات پس از فروش واقعی شکل گرفته تا تجربه خرید آنلاین پرچمداران اپل، سامسونگ و شیائومی بدون هیچ نگرانی باشد.
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <a
               href={buildHref('/catalog')}
               onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="min-h-[42px] px-5 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#EAECEF] dark:hover:bg-[#253042] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors"
+              className="btn-primary min-h-[44px] px-5 rounded-xl text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
             >
               <span>مشاهده محصولات</span>
-              <ArrowLeft className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
             </a>
             <a
               href={buildHref('/contact')}
               onClick={(e) => handleLinkClick(e, '/contact')}
-              className="text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center py-1.5 transition-colors"
+              className="text-xs sm:text-sm font-medium text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline underline-offset-4 inline-flex items-center py-1.5 transition-colors"
             >
               ارتباط با کارشناسان
             </a>
           </div>
         </div>
 
-        <div className="lg:col-span-6 h-72 lg:h-auto lg:min-h-[400px] bg-[#F3F5F8] dark:bg-[#1C2432] border-t lg:border-t-0 lg:border-r border-[#E4E8EE] dark:border-[#242E3E]">
+        <div className="lg:col-span-6 h-72 lg:h-auto lg:min-h-[400px] bg-[#F3F5F8] dark:bg-[#151B28] border-t lg:border-t-0 lg:border-r border-[#E2E5EB] dark:border-[#1E2638]">
           <SmartImage
             src={STORE_ASSETS.aboutLab}
             fallbackSrc={STORE_ASSETS.aboutLab}
@@ -105,19 +106,19 @@ export const AboutPage: React.FC = () => {
         ].map((stat) => (
           <div
             key={stat.label}
-            className="bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 text-center space-y-1.5"
+            className="surface-card rounded-2xl p-6 text-center space-y-1.5"
           >
-            <p className="text-2xl sm:text-3xl font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+            <p className="text-2xl sm:text-3xl font-extrabold text-[#4F46E5] dark:text-[#A5B4FC] tabular-nums">
               {stat.value}
             </p>
-            <p className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">{stat.label}</p>
+            <p className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5]">{stat.label}</p>
           </div>
         ))}
       </section>
 
       {/* 4 Organizational Pillars */}
       <section className="space-y-5">
-        <h2 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+        <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
           ارکان کیفیت در موبایل امیر
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -145,30 +146,30 @@ export const AboutPage: React.FC = () => {
           ].map((pillar) => (
             <div
               key={pillar.title}
-              className="bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-3"
+              className="surface-card rounded-2xl p-6 space-y-3"
             >
-              <div className="w-10 h-10 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center">
                 {pillar.icon}
               </div>
-              <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 {pillar.title}
               </h3>
-              <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">{pillar.desc}</p>
+              <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">{pillar.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Lab Showcase + Accreditations */}
-      <section className="bg-[#F1F3F6] dark:bg-[#10151E] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section className="bg-[#EBEDF1] dark:bg-[#0D111A] rounded-2xl border border-[#E2E5EB] dark:border-[#1E2638] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-4">
-          <h2 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
             پروتکل بازرسی ۱۸ مرحله‌ای پیش از ارسال
           </h2>
-          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+          <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7">
             هیچ دستگاهی بدون ثبت شناسه IMEI در فاکتور رسمی و بررسی اصالت لیبل پلمپ از انبار خارج نمی‌شود. کارشناسان ما پارت‌نامبرهای منطقه‌ای (ZAA، CH، گارانتی شرکتی سامسونگ و پک گلوبال شیائومی) را دقیقاً مطابق صفحه محصول تطبیق می‌دهند.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
             {[
               'تطبیق IMEI روی جعبه با سامانه همتا',
               'کنترل لیبل پلمپ کارخانه (Apple / Samsung)',
@@ -177,10 +178,10 @@ export const AboutPage: React.FC = () => {
             ].map((item) => (
               <div
                 key={item}
-                className="flex items-center gap-2 bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-3 rounded-lg"
+                className="flex items-center gap-2 bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] p-3 rounded-lg"
               >
                 <CheckCircle2
-                  className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0"
+                  className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0"
                   strokeWidth={1.5}
                 />
                 <span>{item}</span>
@@ -189,18 +190,18 @@ export const AboutPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-[#1453D6] dark:text-[#93B4F5] font-semibold text-sm">
+        <div className="lg:col-span-5 surface-card rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-2 text-[#4F46E5] dark:text-[#A5B4FC] font-semibold text-sm">
             <Award className="w-5 h-5" strokeWidth={1.5} />
             <span>تعهد به اصالت و رضایت خریدار</span>
           </div>
-          <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
+          <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">
             تمامی کالاهای ارائه‌شده در فروشگاه موبایل امیر پیش از ارسال از نظر سلامت پلمپ، کد رجیستری همتا و مشخصات فنی بررسی می‌شوند و با ضمانت‌نامه رسمی و پشتیبانی مستمر به دست شما می‌رسند.
           </p>
           <a
             href={buildHref('/contact')}
             onClick={(e) => handleLinkClick(e, '/contact')}
-            className="w-full min-h-[44px] rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#E4E8EE] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs font-semibold transition-colors inline-flex items-center justify-center"
+            className="w-full min-h-[44px] rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-semibold transition-colors inline-flex items-center justify-center"
           >
             گفتگو با کارشناسان پشتیبانی
           </a>

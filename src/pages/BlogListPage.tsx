@@ -123,22 +123,23 @@ export const BlogListPage: React.FC = () => {
         ]}
       />
 
-      {/* Editorial Header + Search */}
-      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
-            <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
+      {/* Bento Obsidian Magazine Header + Search */}
+      <section className="bento-obsidian relative overflow-hidden rounded-[28px] border border-white/10 p-6 sm:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-white shadow-[0_20px_50px_-22px_rgba(9,12,20,0.55)]">
+        <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/15 text-[#C7D2FE] text-xs font-bold">
+            <BookOpen className="w-3.5 h-3.5" strokeWidth={1.85} />
             <span>بررسی تخصصی و راهنمای خرید</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white">
             مجله تخصصی موبایل امیر
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+          <p className="text-xs sm:text-sm text-[#CBD5E1] leading-7">
             مقایسه‌های میدانی دوربین پرچمداران، راهنمای انتخاب لوازم جانبی اورجینال، آموزش رجیستری همتا و بررسی فناوری‌های نوین موبایل.
           </p>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="w-full lg:w-96 flex items-center gap-2">
+        <form onSubmit={handleSearchSubmit} className="relative z-10 w-full lg:w-96 flex items-center gap-2">
           <div className="relative flex-1">
             <input
               type="search"
@@ -146,16 +147,16 @@ export const BlogListPage: React.FC = () => {
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="جستجو در عنوان یا برچسب مقالات"
               aria-label="جستجو در مقالات مجله"
-              className="w-full h-11 pr-10 pl-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+              className="w-full h-11 pr-10 pl-4 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs sm:text-sm text-white placeholder:text-white/60 focus:bg-white/15 focus:outline-none focus:border-[#818CF8]"
             />
             <Search
-              className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute right-3 top-1/2 -translate-y-1/2"
-              strokeWidth={1.5}
+              className="w-4 h-4 text-white/70 absolute right-3.5 top-1/2 -translate-y-1/2"
+              strokeWidth={1.75}
             />
           </div>
           <button
             type="submit"
-            className="h-11 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-medium shrink-0 transition-colors"
+            className="h-11 px-5 rounded-full bg-white hover:bg-[#EEF2FF] text-[#0A0D14] text-xs sm:text-sm font-extrabold shrink-0 transition-colors"
           >
             جستجو
           </button>
@@ -172,10 +173,10 @@ export const BlogListPage: React.FC = () => {
               setSelectedCategory('all');
               setPage(1);
             }}
-            className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium border transition-colors ${
+            className={`min-h-[40px] px-4 rounded-full text-xs font-bold border transition-all ${
               selectedCategory === 'all'
-                ? 'bg-[#1453D6] text-white border-[#1453D6]'
-                : 'bg-white dark:bg-[#141A24] text-[#4A5464] dark:text-[#B4BECC] border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
+                ? 'bg-[#0A0D14] dark:bg-white text-white dark:text-[#0A0D14] border-transparent shadow-xs'
+                : 'bg-white dark:bg-[#0F131C] text-[#3E4756] dark:text-[#A8B2C5] border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#4F46E5]/40 dark:hover:border-[#818CF8]/40'
             }`}
           >
             همه مقالات
@@ -191,8 +192,8 @@ export const BlogListPage: React.FC = () => {
               }}
               className={`min-h-[38px] px-3.5 rounded-lg text-xs font-medium border transition-colors ${
                 selectedCategory === cat
-                  ? 'bg-[#1453D6] text-white border-[#1453D6]'
-                  : 'bg-white dark:bg-[#141A24] text-[#4A5464] dark:text-[#B4BECC] border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
+                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                  : 'bg-white dark:bg-[#0F131C] text-[#3E4756] dark:text-[#A8B2C5] border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
               }`}
             >
               {cat}
@@ -207,7 +208,7 @@ export const BlogListPage: React.FC = () => {
                 setPage(1);
               }}
               aria-label={`حذف فیلتر برچسب ${selectedTag}`}
-              className="min-h-[38px] px-3 rounded-lg text-xs font-medium bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] border border-[#D4E2FC] dark:border-[#2A4270] inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-3 rounded-lg text-xs font-medium bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] border border-[#D4E2FC] dark:border-[#2A4270] inline-flex items-center gap-1.5"
             >
               <Tag className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>برچسب: {selectedTag}</span>
@@ -216,13 +217,13 @@ export const BlogListPage: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-[#576071] dark:text-[#8E99AA] tabular-nums">
+        <div className="flex items-center gap-3 text-xs text-[#5C6678] dark:text-[#828FA6] tabular-nums">
           {!loading && <span>{formatDigits(total, numeralMode)} مقاله منتشرشده</span>}
           {hasActiveFilters && (
             <button
               type="button"
               onClick={resetFilters}
-              className="text-[#1453D6] dark:text-[#93B4F5] hover:underline font-medium"
+              className="text-[#4F46E5] dark:text-[#A5B4FC] hover:underline font-medium"
             >
               پاک کردن فیلترها
             </button>
@@ -240,7 +241,7 @@ export const BlogListPage: React.FC = () => {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
+              className="surface-card rounded-2xl overflow-hidden"
             >
               <div className="aspect-[16/9] skeleton-shimmer" />
               <div className="p-5 space-y-3">
@@ -271,12 +272,12 @@ export const BlogListPage: React.FC = () => {
             <article
               key={post.id}
               data-testid={`blog-card-${post.slug}`}
-              className="group card-lift bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden flex flex-col hover:border-[#C5CEDB] dark:hover:border-[#394862] hover:shadow-md transition-[border-color,box-shadow]"
+              className="group card-lift surface-card rounded-2xl overflow-hidden flex flex-col hover:border-[#C5CEDB] dark:hover:border-[#394862] hover:shadow-md transition-[border-color,box-shadow]"
             >
               <a
                 href={buildHref(`/blog/${post.slug}`)}
                 onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#1C2432] overflow-hidden block"
+                className="aspect-[16/9] bg-[#F3F5F8] dark:bg-[#151B28] overflow-hidden block"
               >
                 <SmartImage
                   src={resolveBlogCoverImage(post.coverImage)}
@@ -291,8 +292,8 @@ export const BlogListPage: React.FC = () => {
               </a>
 
               <div className="p-5 flex-1 flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#576071] dark:text-[#8E99AA]">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] font-medium">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C6678] dark:text-[#828FA6]">
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] font-medium">
                     {post.category}
                   </span>
                   <span className="inline-flex items-center gap-1 tabular-nums">
@@ -301,17 +302,17 @@ export const BlogListPage: React.FC = () => {
                   </span>
                 </div>
 
-                <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] leading-7">
+                <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] leading-7">
                   <a
                     href={buildHref(`/blog/${post.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                    className="hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
+                    className="hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors"
                   >
                     {post.title}
                   </a>
                 </h2>
 
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6 flex-1 line-clamp-3">
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6 flex-1 line-clamp-3">
                   {post.excerpt}
                 </p>
 
@@ -325,7 +326,7 @@ export const BlogListPage: React.FC = () => {
                           setSelectedTag(tag);
                           setPage(1);
                         }}
-                        className="px-2 py-0.5 rounded bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EEF3FC] dark:hover:bg-[#1B2B4A] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
+                        className="px-2 py-0.5 rounded bg-[#F4F5F7] dark:bg-[#0D111A] hover:bg-[#EEF2FF] dark:hover:bg-[#1E1B4B] border border-[#E2E5EB] dark:border-[#1E2638] text-[11px] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors"
                       >
                         #{tag}
                       </button>
@@ -333,7 +334,7 @@ export const BlogListPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between text-[11px] text-[#576071] dark:text-[#8E99AA]">
+                <div className="pt-3 border-t border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between text-[11px] text-[#5C6678] dark:text-[#828FA6]">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1">
                       <User className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -348,7 +349,7 @@ export const BlogListPage: React.FC = () => {
                   <a
                     href={buildHref(`/blog/${post.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/blog/${post.slug}`)}
-                    className="text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1 shrink-0"
+                    className="text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1 shrink-0"
                   >
                     <span>ادامه مطلب</span>
                     <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -372,8 +373,8 @@ export const BlogListPage: React.FC = () => {
               onClick={() => setPage(num)}
               className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg text-xs font-medium border tabular-nums transition-colors ${
                 page === num
-                  ? 'bg-[#1453D6] text-white border-[#1453D6]'
-                  : 'bg-white dark:bg-[#141A24] text-[#11161E] dark:text-[#F0F4F8] border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
+                  ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
+                  : 'bg-white dark:bg-[#0F131C] text-[#0A0D14] dark:text-[#F4F6FB] border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#C5CEDB] dark:hover:border-[#394862]'
               }`}
             >
               {formatDigits(num, numeralMode)}

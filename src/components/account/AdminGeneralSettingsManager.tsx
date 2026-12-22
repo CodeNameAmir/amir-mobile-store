@@ -162,10 +162,10 @@ const EMPTY_BANNER_FORM: {
 };
 
 const INPUT_CLASS =
-  'w-full h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]';
+  'w-full h-10 px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]';
 
 const TEXTAREA_CLASS =
-  'w-full p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]';
+  'w-full p-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]';
 
 function mergeSettingsDraft(raw?: StoreSettings | null): NormalizedGeneralDraft {
   const fb = DEFAULT_STORE_SETTINGS_FALLBACK;
@@ -326,12 +326,12 @@ const ToggleSwitch: React.FC<{
 }> = ({ id, label, description, checked, onChange }) => (
   <label
     htmlFor={id}
-    className="flex items-start justify-between gap-4 p-3 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer hover:border-[#C7D2E2] dark:hover:border-[#334155] transition-colors"
+    className="flex items-start justify-between gap-4 p-3 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] cursor-pointer hover:border-[#C7D2E2] dark:hover:border-[#334155] transition-colors"
   >
     <div className="min-w-0 space-y-0.5">
-      <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">{label}</span>
+      <span className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">{label}</span>
       {description && (
-        <span className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block leading-5">
+        <span className="text-[11px] text-[#64748B] dark:text-[#828FA6] block leading-5">
           {description}
         </span>
       )}
@@ -341,7 +341,7 @@ const ToggleSwitch: React.FC<{
       type="checkbox"
       checked={checked}
       onChange={(e) => onChange(e.target.checked)}
-      className="mt-0.5 w-4 h-4 accent-[#1453D6] rounded shrink-0 cursor-pointer"
+      className="mt-0.5 w-4 h-4 accent-[#4F46E5] rounded shrink-0 cursor-pointer"
     />
   </label>
 );
@@ -666,9 +666,9 @@ export const AdminGeneralSettingsManager: React.FC<{
 
   if (loading) {
     return (
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-8 text-center space-y-3">
-        <RefreshCw className="w-6 h-6 mx-auto text-[#1453D6] animate-spin" strokeWidth={1.5} />
-        <p className="text-xs text-[#64748B] dark:text-[#8E99AA]">
+      <div className="bento-card p-8 text-center space-y-3">
+        <RefreshCw className="w-6 h-6 mx-auto text-[#4F46E5] animate-spin" strokeWidth={1.5} />
+        <p className="text-xs text-[#64748B] dark:text-[#828FA6]">
           در حال بارگذاری تنظیمات عمومی فروشگاه...
         </p>
       </div>
@@ -678,20 +678,20 @@ export const AdminGeneralSettingsManager: React.FC<{
   return (
     <div className="space-y-5" data-testid="admin-general-settings-manager">
       {/* Header Toolbar */}
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="bento-card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Settings2 className="w-5 h-5 text-[#1453D6]" strokeWidth={1.5} />
-            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <Settings2 className="w-5 h-5 text-[#4F46E5]" strokeWidth={1.5} />
+            <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               تنظیمات عمومی فروشگاه
             </h2>
             {dirty && (
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 dark:bg-[#2C1E10] text-amber-700 dark:text-[#FBBF24] border border-amber-200 dark:border-[#6B3A14]">
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 dark:bg-[#2C1810] text-amber-700 dark:text-[#FBBF24] border border-amber-200 dark:border-[#6B3A14]">
                 تغییرات ذخیره نشده
               </span>
             )}
           </div>
-          <p className="text-xs text-[#64748B] dark:text-[#8E99AA] leading-6">
+          <p className="text-xs text-[#64748B] dark:text-[#828FA6] leading-6">
             مدیریت متمرکز هویت برند، اطلاعات تماس، واحد پول و مالیات، روش‌های پرداخت و ارسال، اعلان‌ها، چیدمان صفحه اصلی، بنرها، منوها، فوتر و حالت تعمیرات.
           </p>
         </div>
@@ -701,7 +701,7 @@ export const AdminGeneralSettingsManager: React.FC<{
             <button
               type="button"
               onClick={() => setResetConfirmOpen(true)}
-              className="h-9 px-3.5 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F7F8FA] dark:hover:bg-[#10151E] inline-flex items-center gap-1.5 transition-colors"
+              className="h-9 px-3.5 rounded-lg border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#F4F5F7] dark:hover:bg-[#0D111A] inline-flex items-center gap-1.5 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
               بازنشانی به پیش‌فرض
@@ -720,7 +720,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               <button
                 type="button"
                 onClick={() => setResetConfirmOpen(false)}
-                className="text-[11px] px-1.5 py-0.5 text-[#4A5464] dark:text-[#B4BECC]"
+                className="text-[11px] px-1.5 py-0.5 text-[#3E4756] dark:text-[#A8B2C5]"
               >
                 انصراف
               </button>
@@ -732,7 +732,7 @@ export const AdminGeneralSettingsManager: React.FC<{
             onClick={() => void handleSaveSettings()}
             disabled={saving}
             data-testid="save-general-settings-btn"
-            className="h-9 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B8] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            className="h-9 px-4 rounded-lg bg-[#4F46E5] hover:bg-[#0F44B8] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
             {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات فروشگاه'}
@@ -741,7 +741,7 @@ export const AdminGeneralSettingsManager: React.FC<{
       </div>
 
       {/* Section Navigation */}
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-2">
+      <div className="bento-card p-2">
         <div className="flex flex-wrap gap-1.5">
           {SECTION_TABS.map((tab) => {
             const active = activeSection === tab.id;
@@ -753,8 +753,8 @@ export const AdminGeneralSettingsManager: React.FC<{
                 data-testid={`settings-subtab-${tab.id}`}
                 className={`h-9 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                   active
-                    ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] border border-[#D4E2FC] dark:border-[#2A4270]'
-                    : 'text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F7F8FA] dark:hover:bg-[#10151E] border border-transparent'
+                    ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] border border-[#D4E2FC] dark:border-[#2A4270]'
+                    : 'text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#F4F5F7] dark:hover:bg-[#0D111A] border border-transparent'
                 }`}
               >
                 {tab.icon}
@@ -768,14 +768,14 @@ export const AdminGeneralSettingsManager: React.FC<{
       {/* 1. Identity & Branding */}
       {activeSection === 'identity' && (
         <form onSubmit={handleSaveSettings} className="space-y-5">
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-5">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               نام، لوگو و فاوآیکون فروشگاه
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   نام فروشگاه (فارسی)
                 </label>
                 <input
@@ -794,7 +794,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   نام فروشگاه (انگلیسی)
                 </label>
                 <input
@@ -813,7 +813,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   شعار برند (Tagline)
                 </label>
                 <input
@@ -833,13 +833,13 @@ export const AdminGeneralSettingsManager: React.FC<{
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
               {/* Logo */}
-              <div className="p-4 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] space-y-3">
+              <div className="p-4 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5">
-                    <ImageIcon className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                  <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB] inline-flex items-center gap-1.5">
+                    <ImageIcon className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
                     لوگوی فروشگاه
                   </span>
-                  <label className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1 cursor-pointer hover:border-[#1453D6]">
+                  <label className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[11px] font-medium text-[#0A0D14] dark:text-[#F4F6FB] inline-flex items-center gap-1 cursor-pointer hover:border-[#4F46E5]">
                     <Upload className="w-3.5 h-3.5" strokeWidth={1.5} />
                     بارگذاری تصویر
                     <input
@@ -852,7 +852,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-16 h-16 rounded-xl bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-center overflow-hidden shrink-0">
                     <img
                       src={safeLogoPreview}
                       alt="پیش‌نمایش لوگو"
@@ -860,7 +860,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                     />
                   </div>
                   <div className="flex-1 space-y-1">
-                    <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                    <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                       مسیر یا URL لوگو
                     </label>
                     <input
@@ -874,20 +874,20 @@ export const AdminGeneralSettingsManager: React.FC<{
                         }))
                       }
                       placeholder="/assets/aistudio/logo_9d83163d.png"
-                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
+                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB]"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Favicon */}
-              <div className="p-4 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] space-y-3">
+              <div className="p-4 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5">
-                    <Globe className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                  <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB] inline-flex items-center gap-1.5">
+                    <Globe className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
                     فاوآیکون (Favicon)
                   </span>
-                  <label className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1 cursor-pointer hover:border-[#1453D6]">
+                  <label className="h-8 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[11px] font-medium text-[#0A0D14] dark:text-[#F4F6FB] inline-flex items-center gap-1 cursor-pointer hover:border-[#4F46E5]">
                     <Upload className="w-3.5 h-3.5" strokeWidth={1.5} />
                     بارگذاری آیکون
                     <input
@@ -900,7 +900,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-center gap-2 shrink-0">
+                  <div className="w-16 h-16 rounded-xl bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-center gap-2 shrink-0">
                     <img
                       src={safeFaviconPreview}
                       alt="پیش‌نمایش فاوآیکون ۱۶"
@@ -913,7 +913,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                     />
                   </div>
                   <div className="flex-1 space-y-1">
-                    <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                    <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                       مسیر یا URL فاوآیکون (PNG / ICO)
                     </label>
                     <input
@@ -927,7 +927,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                         }))
                       }
                       placeholder="/assets/aistudio/logo_9d83163d.png"
-                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
+                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB]"
                     />
                   </div>
                 </div>
@@ -940,13 +940,13 @@ export const AdminGeneralSettingsManager: React.FC<{
       {/* 2. Contact, Social Links, Working Hours & Holidays */}
       {activeSection === 'contact' && (
         <div className="space-y-5">
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-5">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               اطلاعات تماس و آدرس فروشگاه
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   شماره تماس اصلی
                 </label>
                 <input
@@ -964,7 +964,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   شماره تماس دوم / موبایل پشتیبانی
                 </label>
                 <input
@@ -981,7 +981,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   ایمیل اصلی فروشگاه
                 </label>
                 <input
@@ -998,7 +998,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   ایمیل پشتیبانی
                 </label>
                 <input
@@ -1015,7 +1015,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   آدرس فروشگاه (فیزیکی)
                 </label>
                 <textarea
@@ -1031,7 +1031,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   کد پستی
                 </label>
                 <input
@@ -1048,7 +1048,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   لینک نقشه (Google Maps / نشان / بلد)
                 </label>
                 <input
@@ -1068,8 +1068,8 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Social Links */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               لینک شبکه‌های اجتماعی
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1086,7 +1086,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     {label}
                   </label>
                   <input
@@ -1114,15 +1114,15 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Working Hours & Holidays */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3 flex items-center gap-2">
-              <CalendarOff className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+          <div className="bento-card p-6 space-y-5">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3 flex items-center gap-2">
+              <CalendarOff className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
               تنظیم ساعت کاری و روزهای تعطیل
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   روزهای کاری
                 </label>
                 <input
@@ -1138,7 +1138,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   ساعات کاری فروشگاه
                 </label>
                 <input
@@ -1154,7 +1154,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   ساعات پاسخگویی پشتیبانی
                 </label>
                 <input
@@ -1170,7 +1170,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 />
               </div>
               <div className="md:col-span-3 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   یادداشت روزهای تعطیل (نمایش در صفحه تماس با ما)
                 </label>
                 <input
@@ -1187,7 +1187,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
             </div>
 
-            <div className="pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E] space-y-3">
+            <div className="pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638] space-y-3">
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
@@ -1195,19 +1195,19 @@ export const AdminGeneralSettingsManager: React.FC<{
                   value={newHolidayDate}
                   onChange={(e) => setNewHolidayDate(e.target.value)}
                   placeholder="1405/01/01"
-                  className="sm:w-40 h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left tabular-nums text-[#11161E] dark:text-[#F0F4F8]"
+                  className="sm:w-40 h-9 px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left tabular-nums text-[#0A0D14] dark:text-[#F4F6FB]"
                 />
                 <input
                   type="text"
                   value={newHolidayTitle}
                   onChange={(e) => setNewHolidayTitle(e.target.value)}
                   placeholder="عنوان روز تعطیل (مثلاً تعطیلات نوروز یا عید فطر)"
-                  className="flex-1 h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                  className="flex-1 h-9 px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                 />
                 <button
                   type="button"
                   onClick={handleAddHoliday}
-                  className="h-9 px-3.5 rounded-lg bg-[#1453D6] text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+                  className="h-9 px-3.5 rounded-lg bg-[#4F46E5] text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   افزودن تعطیلی
@@ -1215,7 +1215,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               {draft.schedule.holidays.length === 0 ? (
-                <p className="text-xs text-[#64748B] dark:text-[#8E99AA]">
+                <p className="text-xs text-[#64748B] dark:text-[#828FA6]">
                   هنوز روز تعطیل خاصی در تقویم فروشگاه ثبت نشده است.
                 </p>
               ) : (
@@ -1223,7 +1223,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                   {draft.schedule.holidays.map((hol) => (
                     <div
                       key={hol.id}
-                      className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]"
+                      className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A]"
                     >
                       <div className="flex items-center gap-3">
                         <input
@@ -1240,15 +1240,15 @@ export const AdminGeneralSettingsManager: React.FC<{
                               },
                             }))
                           }
-                          className="w-4 h-4 accent-[#1453D6]"
+                          className="w-4 h-4 accent-[#4F46E5]"
                         />
                         <span
                           dir="ltr"
-                          className="text-xs font-mono px-2 py-0.5 rounded bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] tabular-nums"
+                          className="text-xs font-mono px-2 py-0.5 rounded bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums"
                         >
                           {hol.dateJalali}
                         </span>
-                        <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">
+                        <span className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
                           {hol.title}
                         </span>
                       </div>
@@ -1280,19 +1280,19 @@ export const AdminGeneralSettingsManager: React.FC<{
       {/* 3. Currency, Price Display & Tax */}
       {activeSection === 'currency' && (
         <div className="space-y-5">
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
-              <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+          <div className="bento-card p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
+              <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 واحد پول و فرمت نمایش قیمت
               </h3>
-              <div className="text-xs text-[#4A5464] dark:text-[#B4BECC] bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] px-3 py-1.5 rounded-lg tabular-nums">
-                پیش‌نمایش قیمت ۳۲,۵۰۰,۰۰۰ تومان: <strong className="text-[#1453D6] dark:text-[#93B4F5]">{pricePreviewFormatted.formatted}</strong>
+              <div className="text-xs text-[#3E4756] dark:text-[#A8B2C5] bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] px-3 py-1.5 rounded-lg tabular-nums">
+                پیش‌نمایش قیمت ۳۲,۵۰۰,۰۰۰ تومان: <strong className="text-[#4F46E5] dark:text-[#A5B4FC]">{pricePreviewFormatted.formatted}</strong>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   واحد پول پایه (Currency)
                 </label>
                 <select
@@ -1316,7 +1316,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان واحد پول
                 </label>
                 <input
@@ -1333,7 +1333,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   واحد نمایش قیمت در فروشگاه
                 </label>
                 <select
@@ -1366,7 +1366,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   پسوند دلخواه کنار قیمت
                 </label>
                 <input
@@ -1383,7 +1383,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   نوع ارقام پیش‌فرض
                 </label>
                 <select
@@ -1407,8 +1407,8 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Tax Settings */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               تنظیم مالیات بر ارزش افزوده
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1445,7 +1445,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               />
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   درصد مالیات (۰ تا ۵۰٪)
                 </label>
                 <input
@@ -1471,7 +1471,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان سطر مالیات در فاکتور
                 </label>
                 <input
@@ -1497,13 +1497,13 @@ export const AdminGeneralSettingsManager: React.FC<{
       {/* 4. Payment, Shipping, Min Order & Free Shipping */}
       {activeSection === 'checkout' && (
         <div className="space-y-5">
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               قوانین سبد خرید، حداقل سفارش و ارسال رایگان
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   حداقل مبلغ سفارش (تومان)
                 </label>
                 <input
@@ -1522,13 +1522,13 @@ export const AdminGeneralSettingsManager: React.FC<{
                   data-testid="settings-min-order-amount"
                   className={`${INPUT_CLASS} text-left tabular-nums`}
                 />
-                <p className="text-[11px] text-[#64748B] dark:text-[#8E99AA]">
+                <p className="text-[11px] text-[#64748B] dark:text-[#828FA6]">
                   مقدار ۰ به معنای نبود محدودیت حداقل خرید است.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   مبلغ ارسال رایگان سراسری (تومان)
                 </label>
                 <input
@@ -1569,16 +1569,16 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Payment Methods */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3 flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3 flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
               تنظیم روش‌های پرداخت
             </h3>
             <div className="space-y-3">
               {draft.checkout.paymentMethods.map((pm) => (
                 <div
                   key={pm.id}
-                  className="p-4 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] space-y-3"
+                  className="p-4 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] space-y-3"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -1596,19 +1596,19 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-4 h-4 accent-[#1453D6]"
+                        className="w-4 h-4 accent-[#4F46E5]"
                       />
-                      <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                      <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                         {pm.label}
                       </span>
-                      <span dir="ltr" className="text-[11px] font-mono text-[#64748B] dark:text-[#8E99AA]">
+                      <span dir="ltr" className="text-[11px] font-mono text-[#64748B] dark:text-[#828FA6]">
                         ({pm.id})
                       </span>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         عنوان نمایشی
                       </label>
                       <input
@@ -1625,11 +1625,11 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         برچسب کوتاه (Badge)
                       </label>
                       <input
@@ -1646,11 +1646,11 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         حداقل مبلغ مجاز (تومان)
                       </label>
                       <input
@@ -1673,11 +1673,11 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }));
                         }}
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left tabular-nums text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left tabular-nums text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         حداکثر مبلغ مجاز (تومان)
                       </label>
                       <input
@@ -1700,11 +1700,11 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }));
                         }}
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left tabular-nums text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left tabular-nums text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
                     <div className="md:col-span-2 lg:col-span-4 space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         توضیحات روش پرداخت
                       </label>
                       <input
@@ -1721,7 +1721,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
                   </div>
@@ -1731,16 +1731,16 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Shipping Methods */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3 flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3 flex items-center gap-2">
+              <Truck className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
               تنظیم روش‌های ارسال و تعرفه حمل‌ونقل
             </h3>
             <div className="space-y-3">
               {draft.checkout.shippingMethods.map((sm) => (
                 <div
                   key={sm.id}
-                  className="p-4 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] space-y-3"
+                  className="p-4 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] space-y-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -1758,14 +1758,14 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-4 h-4 accent-[#1453D6]"
+                        className="w-4 h-4 accent-[#4F46E5]"
                       />
-                      <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                      <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                         {sm.label}
                       </span>
                     </div>
 
-                    <label className="inline-flex items-center gap-1.5 text-xs text-[#4A5464] dark:text-[#B4BECC] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 text-xs text-[#3E4756] dark:text-[#A8B2C5] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={sm.tehranOnly}
@@ -1780,7 +1780,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-4 h-4 accent-[#1453D6]"
+                        className="w-4 h-4 accent-[#4F46E5]"
                       />
                       فقط ویژه شهر تهران
                     </label>
@@ -1788,7 +1788,7 @@ export const AdminGeneralSettingsManager: React.FC<{
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         عنوان روش ارسال
                       </label>
                       <input
@@ -1805,12 +1805,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         هزینه پایه (تومان)
                       </label>
                       <input
@@ -1831,12 +1831,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left tabular-nums text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left tabular-nums text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         ارسال رایگان بالای (تومان)
                       </label>
                       <input
@@ -1862,12 +1862,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }));
                         }}
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left tabular-nums text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left tabular-nums text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         مدت زمان تحویل
                       </label>
                       <input
@@ -1884,12 +1884,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
 
                     <div className="md:col-span-2 lg:col-span-3 space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         توضیحات نمایشی در تسویه حساب
                       </label>
                       <input
@@ -1906,12 +1906,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                      <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                         نوع بازه تحویل
                       </label>
                       <select
@@ -1932,7 +1932,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                        className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                       >
                         <option value="express">فوری (Express)</option>
                         <option value="standard">استاندارد (Standard)</option>
@@ -1951,44 +1951,44 @@ export const AdminGeneralSettingsManager: React.FC<{
         <div className="space-y-5">
           {/* Read-only provider health */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 space-y-2">
+            <div className="bento-card p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5">
-                  <MessageSquare className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB] inline-flex items-center gap-1.5">
+                  <MessageSquare className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
                   وضعیت درگاه پیامک (سرور)
                 </span>
                 <span
                   className={`text-[11px] font-medium px-2 py-0.5 rounded border ${
                     providerStatus?.sms?.smsConfigured
                       ? 'bg-emerald-50 dark:bg-[#052E1C] text-emerald-700 dark:text-[#6CE9A6] border-emerald-200 dark:border-[#0B5E39]'
-                      : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#64748B] dark:text-[#8E99AA] border-[#E4E8EE] dark:border-[#242E3E]'
+                      : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#64748B] dark:text-[#828FA6] border-[#E2E5EB] dark:border-[#1E2638]'
                   }`}
                 >
                   {providerStatus?.sms?.smsConfigured ? 'متصل به وب‌هوک/درگاه' : 'حالت پیش‌نمایش داخلی'}
                 </span>
               </div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#8E99AA]">
+              <p className="text-[11px] text-[#64748B] dark:text-[#828FA6]">
                 کلیدهای API پیامک به صورت امن فقط در متغیرهای محیطی سرور نگهداری می‌شوند.
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 space-y-2">
+            <div className="bento-card p-5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5">
-                  <Mail className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+                <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB] inline-flex items-center gap-1.5">
+                  <Mail className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
                   وضعیت سرویس ایمیل (Resend)
                 </span>
                 <span
                   className={`text-[11px] font-medium px-2 py-0.5 rounded border ${
                     providerStatus?.email?.resendConfigured
                       ? 'bg-emerald-50 dark:bg-[#052E1C] text-emerald-700 dark:text-[#6CE9A6] border-emerald-200 dark:border-[#0B5E39]'
-                      : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#64748B] dark:text-[#8E99AA] border-[#E4E8EE] dark:border-[#242E3E]'
+                      : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#64748B] dark:text-[#828FA6] border-[#E2E5EB] dark:border-[#1E2638]'
                   }`}
                 >
                   {providerStatus?.email?.resendConfigured ? 'متصل به Resend API' : 'حالت پیش‌نمایش بدون کلید'}
                 </span>
               </div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#8E99AA]">
+              <p className="text-[11px] text-[#64748B] dark:text-[#828FA6]">
                 {providerStatus?.email?.fromAddress
                   ? `آدرس فرستنده سرور: ${providerStatus.email.fromAddress}`
                   : 'فرستنده ایمیل تراکنشی سرور بدون افشای کلید API.'}
@@ -1997,8 +1997,8 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* SMS Config */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               تنظیمات پیامک اطلاع‌رسانی
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2018,7 +2018,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               />
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   سرویس‌دهنده پیامک
                 </label>
                 <select
@@ -2043,7 +2043,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   شماره خط ارسال‌کننده
                 </label>
                 <input
@@ -2126,7 +2126,7 @@ export const AdminGeneralSettingsManager: React.FC<{
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   قالب متن پیامک ثبت سفارش (متغیرها: {'{orderCode}'}, {'{storeName}'})
                 </label>
                 <textarea
@@ -2146,7 +2146,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   قالب متن تغییر وضعیت (متغیرها: {'{orderCode}'}, {'{status}'})
                 </label>
                 <textarea
@@ -2168,8 +2168,8 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Email Config */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               تنظیمات ایمیل تراکنشی
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2189,7 +2189,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               />
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   نام فرستنده (Sender Name)
                 </label>
                 <input
@@ -2209,7 +2209,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   آدرس ایمیل فرستنده (From)
                 </label>
                 <input
@@ -2230,7 +2230,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   ایمیل دریافت پاسخ (Reply-To)
                 </label>
                 <input
@@ -2353,7 +2353,7 @@ export const AdminGeneralSettingsManager: React.FC<{
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+              <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                 امضای انتهای ایمیل‌ها
               </label>
               <input
@@ -2379,16 +2379,16 @@ export const AdminGeneralSettingsManager: React.FC<{
       {activeSection === 'storefront' && (
         <div className="space-y-5">
           {/* Homepage layout & section titles */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
-              <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+          <div className="bento-card p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
+              <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 تنظیمات بخش‌های صفحه اصلی
               </h3>
               {onOpenTab && (
                 <button
                   type="button"
                   onClick={() => onOpenTab('home-slider')}
-                  className="h-8 px-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium inline-flex items-center gap-1.5"
+                  className="h-8 px-3 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium inline-flex items-center gap-1.5"
                 >
                   مدیریت اسلایدهای هیرو
                   <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -2430,7 +2430,7 @@ export const AdminGeneralSettingsManager: React.FC<{
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   سرعت تعویض خودکار اسلایدر (ثانیه)
                 </label>
                 <input
@@ -2453,7 +2453,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان پیشنهادات طلایی
                 </label>
                 <input
@@ -2470,7 +2470,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   زیرعنوان پیشنهادات طلایی
                 </label>
                 <input
@@ -2487,7 +2487,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   برچسب بنر جشنواره ویژه
                 </label>
                 <input
@@ -2504,7 +2504,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان بنر جشنواره ویژه
                 </label>
                 <input
@@ -2521,7 +2521,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان کالاهای محبوب
                 </label>
                 <input
@@ -2538,7 +2538,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   متن توضیح بنر جشنواره ویژه
                 </label>
                 <input
@@ -2555,7 +2555,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان بخش برندها / مجله
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -2589,13 +2589,13 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Promotional Banners CRUD */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                   مدیریت بنرهای تبلیغاتی فروشگاه
                 </h3>
-                <p className="text-[11px] text-[#64748B] dark:text-[#8E99AA]">
+                <p className="text-[11px] text-[#64748B] dark:text-[#828FA6]">
                   تغییرات بنرها مستقیماً از طریق API ذخیره و بلافاصله روی سایت نمایش داده می‌شوند.
                 </p>
               </div>
@@ -2603,7 +2603,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 <button
                   type="button"
                   onClick={() => setBannerForm(EMPTY_BANNER_FORM)}
-                  className="text-xs text-[#1453D6] hover:underline"
+                  className="text-xs text-[#4F46E5] hover:underline"
                 >
                   انصراف از ویرایش
                 </button>
@@ -2612,10 +2612,10 @@ export const AdminGeneralSettingsManager: React.FC<{
 
             <form
               onSubmit={handleSaveBanner}
-              className="p-4 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] grid grid-cols-1 md:grid-cols-3 gap-3"
+              className="p-4 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] grid grid-cols-1 md:grid-cols-3 gap-3"
             >
               <div className="space-y-1">
-                <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                   عنوان بنر *
                 </label>
                 <input
@@ -2624,12 +2624,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                   onChange={(e) => setBannerForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder="جشنواره تابستانی آیفون و سامسونگ"
                   data-testid="banner-title-input"
-                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                   زیرعنوان / توضیح کوتاه
                 </label>
                 <input
@@ -2637,12 +2637,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                   value={bannerForm.subtitle}
                   onChange={(e) => setBannerForm((f) => ({ ...f, subtitle: e.target.value }))}
                   placeholder="تخفیف ویژه تا ۱۰٪ همراه با ارسال فوری"
-                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                   جایگاه نمایش
                 </label>
                 <select
@@ -2654,7 +2654,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                     }))
                   }
                   data-testid="banner-placement-select"
-                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                 >
                   {(Object.keys(BANNER_PLACEMENT_LABELS) as StoreBannerPlacement[]).map((pl) => (
                     <option key={pl} value={pl}>
@@ -2665,7 +2665,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                   لینک مقصد
                 </label>
                 <input
@@ -2674,12 +2674,12 @@ export const AdminGeneralSettingsManager: React.FC<{
                   value={bannerForm.linkUrl}
                   onChange={(e) => setBannerForm((f) => ({ ...f, linkUrl: e.target.value }))}
                   placeholder="/catalog?category=offers"
-                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB]"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                   آدرس تصویر (اختیاری)
                 </label>
                 <input
@@ -2688,24 +2688,24 @@ export const AdminGeneralSettingsManager: React.FC<{
                   value={bannerForm.imageUrl}
                   onChange={(e) => setBannerForm((f) => ({ ...f, imageUrl: e.target.value }))}
                   placeholder="/assets/..."
-                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
+                  className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                  <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                     متن دکمه
                   </label>
                   <input
                     type="text"
                     value={bannerForm.ctaLabel}
                     onChange={(e) => setBannerForm((f) => ({ ...f, ctaLabel: e.target.value }))}
-                    className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                    className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] text-[#64748B] dark:text-[#8E99AA] block">
+                  <label className="text-[11px] text-[#64748B] dark:text-[#828FA6] block">
                     برچسب (Badge)
                   </label>
                   <input
@@ -2713,25 +2713,25 @@ export const AdminGeneralSettingsManager: React.FC<{
                     value={bannerForm.badgeText}
                     onChange={(e) => setBannerForm((f) => ({ ...f, badgeText: e.target.value }))}
                     placeholder="پیشنهاد ویژه"
-                    className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                    className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                   />
                 </div>
               </div>
 
               <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-4">
-                  <label className="inline-flex items-center gap-1.5 text-xs text-[#11161E] dark:text-[#F0F4F8] cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-xs text-[#0A0D14] dark:text-[#F4F6FB] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={bannerForm.isActive}
                       onChange={(e) =>
                         setBannerForm((f) => ({ ...f, isActive: e.target.checked }))
                       }
-                      className="w-4 h-4 accent-[#1453D6]"
+                      className="w-4 h-4 accent-[#4F46E5]"
                     />
                     بنر فعال باشد
                   </label>
-                  <div className="inline-flex items-center gap-2 text-xs text-[#64748B] dark:text-[#8E99AA]">
+                  <div className="inline-flex items-center gap-2 text-xs text-[#64748B] dark:text-[#828FA6]">
                     <span>ترتیب:</span>
                     <input
                       type="number"
@@ -2744,7 +2744,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                           sortOrder: Math.max(1, Number(e.target.value) || 1),
                         }))
                       }
-                      className="w-16 h-8 px-2 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left tabular-nums text-[#11161E] dark:text-[#F0F4F8]"
+                      className="w-16 h-8 px-2 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left tabular-nums text-[#0A0D14] dark:text-[#F4F6FB]"
                     />
                   </div>
                 </div>
@@ -2752,7 +2752,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                   type="submit"
                   disabled={bannerBusy}
                   data-testid="save-banner-btn"
-                  className="h-9 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B8] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-lg bg-[#4F46E5] hover:bg-[#0F44B8] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                   {bannerBusy
@@ -2765,7 +2765,7 @@ export const AdminGeneralSettingsManager: React.FC<{
             </form>
 
             {banners.length === 0 ? (
-              <p className="text-xs text-[#64748B] dark:text-[#8E99AA]">
+              <p className="text-xs text-[#64748B] dark:text-[#828FA6]">
                 هنوز بنر تبلیغاتی اختصاصی ثبت نشده است.
               </p>
             ) : (
@@ -2773,28 +2773,28 @@ export const AdminGeneralSettingsManager: React.FC<{
                 {banners.map((b) => (
                   <div
                     key={b.id}
-                    className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]"
+                    className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A]"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                        <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                           {b.title}
                         </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC]">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5]">
                           {BANNER_PLACEMENT_LABELS[b.placement]}
                         </span>
                         <span
                           className={`text-[11px] px-2 py-0.5 rounded ${
                             b.isActive
                               ? 'bg-emerald-50 dark:bg-[#052E1C] text-emerald-700 dark:text-[#6CE9A6]'
-                              : 'bg-slate-200 dark:bg-[#242E3E] text-[#4A5464] dark:text-[#8E99AA]'
+                              : 'bg-slate-200 dark:bg-[#1E2638] text-[#3E4756] dark:text-[#828FA6]'
                           }`}
                         >
                           {b.isActive ? 'فعال' : 'غیرفعال'}
                         </span>
                       </div>
                       {b.subtitle && (
-                        <p className="text-[11px] text-[#64748B] dark:text-[#8E99AA]">
+                        <p className="text-[11px] text-[#64748B] dark:text-[#828FA6]">
                           {b.subtitle}
                         </p>
                       )}
@@ -2805,7 +2805,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                         type="button"
                         onClick={() => void handleToggleBannerActive(b)}
                         disabled={bannerBusy}
-                        className="h-8 px-2.5 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] text-[11px] text-[#4A5464] dark:text-[#B4BECC]"
+                        className="h-8 px-2.5 rounded-lg border border-[#E2E5EB] dark:border-[#1E2638] bg-white dark:bg-[#0F131C] text-[11px] text-[#3E4756] dark:text-[#A8B2C5]"
                       >
                         {b.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
                       </button>
@@ -2825,7 +2825,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                             badgeText: b.badgeText || '',
                           })
                         }
-                        className="h-8 px-2.5 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] text-[11px] text-[#1453D6] dark:text-[#93B4F5]"
+                        className="h-8 px-2.5 rounded-lg border border-[#E2E5EB] dark:border-[#1E2638] bg-white dark:bg-[#0F131C] text-[11px] text-[#4F46E5] dark:text-[#A5B4FC]"
                       >
                         ویرایش
                       </button>
@@ -2863,16 +2863,16 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Header Menus */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
-              <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-[#1453D6]" strokeWidth={1.5} />
+          <div className="bento-card p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
+              <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-[#4F46E5]" strokeWidth={1.5} />
                 مدیریت منوهای ناوبری بالا (Header)
               </h3>
               <button
                 type="button"
                 onClick={handleAddMenuLink}
-                className="h-8 px-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium inline-flex items-center gap-1"
+                className="h-8 px-3 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium inline-flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                 افزودن آیتم منو
@@ -2883,7 +2883,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               {draft.menus.headerLinks.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="p-3 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center"
+                  className="p-3 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center"
                 >
                   <div className="md:col-span-3">
                     <input
@@ -2900,7 +2900,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                         }))
                       }
                       placeholder="عنوان منو"
-                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                     />
                   </div>
                   <div className="md:col-span-4">
@@ -2919,10 +2919,10 @@ export const AdminGeneralSettingsManager: React.FC<{
                         }))
                       }
                       placeholder="/catalog"
-                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
+                      className="w-full h-9 px-2.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB]"
                     />
                   </div>
-                  <div className="md:col-span-3 flex flex-wrap items-center gap-3 text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
+                  <div className="md:col-span-3 flex flex-wrap items-center gap-3 text-[11px] text-[#3E4756] dark:text-[#A8B2C5]">
                     <label className="inline-flex items-center gap-1 cursor-pointer">
                       <input
                         type="checkbox"
@@ -2937,7 +2937,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-3.5 h-3.5 accent-[#1453D6]"
+                        className="w-3.5 h-3.5 accent-[#4F46E5]"
                       />
                       فعال
                     </label>
@@ -2955,7 +2955,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-3.5 h-3.5 accent-[#1453D6]"
+                        className="w-3.5 h-3.5 accent-[#4F46E5]"
                       />
                       تاکید
                     </label>
@@ -2973,7 +2973,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                             },
                           }))
                         }
-                        className="w-3.5 h-3.5 accent-[#1453D6]"
+                        className="w-3.5 h-3.5 accent-[#4F46E5]"
                       />
                       تب جدید
                     </label>
@@ -2984,7 +2984,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                       disabled={idx === 0}
                       onClick={() => handleMoveMenuLink(idx, -1)}
                       aria-label="انتقال به بالا"
-                      className="w-8 h-8 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] flex items-center justify-center disabled:opacity-40"
+                      className="w-8 h-8 rounded-lg border border-[#E2E5EB] dark:border-[#1E2638] bg-white dark:bg-[#0F131C] flex items-center justify-center disabled:opacity-40"
                     >
                       <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
@@ -2993,7 +2993,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                       disabled={idx === draft.menus.headerLinks.length - 1}
                       onClick={() => handleMoveMenuLink(idx, 1)}
                       aria-label="انتقال به پایین"
-                      className="w-8 h-8 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24] flex items-center justify-center disabled:opacity-40"
+                      className="w-8 h-8 rounded-lg border border-[#E2E5EB] dark:border-[#1E2638] bg-white dark:bg-[#0F131C] flex items-center justify-center disabled:opacity-40"
                     >
                       <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </button>
@@ -3019,14 +3019,14 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Footer Management */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-5">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               مدیریت محتوا و لینک‌های فوتر
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان ستون درباره ما در فوتر
                 </label>
                 <input
@@ -3043,7 +3043,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   متن کپی‌رایت فوتر
                 </label>
                 <input
@@ -3060,7 +3060,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   توضیحات درباره فروشگاه در فوتر
                 </label>
                 <textarea
@@ -3077,7 +3077,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   شعار خط پایینی فوتر
                 </label>
                 <input
@@ -3119,7 +3119,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   عنوان خبرنامه فوتر
                 </label>
                 <input
@@ -3136,7 +3136,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   توضیحات خبرنامه فوتر
                 </label>
                 <input
@@ -3162,16 +3162,16 @@ export const AdminGeneralSettingsManager: React.FC<{
               ).map(([bucket, title]) => (
                 <div
                   key={bucket}
-                  className="p-4 rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] space-y-3"
+                  className="p-4 rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                    <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                       {title}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleAddFooterLink(bucket)}
-                      className="text-xs text-[#1453D6] inline-flex items-center gap-1"
+                      className="text-xs text-[#4F46E5] inline-flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
                       افزودن
@@ -3194,7 +3194,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                               },
                             }))
                           }
-                          className="w-3.5 h-3.5 accent-[#1453D6]"
+                          className="w-3.5 h-3.5 accent-[#4F46E5]"
                         />
                         <input
                           type="text"
@@ -3210,7 +3210,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                               },
                             }))
                           }
-                          className="flex-1 h-8 px-2 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8]"
+                          className="flex-1 h-8 px-2 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB]"
                         />
                         <input
                           type="text"
@@ -3227,7 +3227,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                               },
                             }))
                           }
-                          className="w-32 h-8 px-2 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
+                          className="w-32 h-8 px-2 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB]"
                         />
                         <button
                           type="button"
@@ -3259,13 +3259,13 @@ export const AdminGeneralSettingsManager: React.FC<{
       {activeSection === 'system' && (
         <div className="space-y-5">
           {/* General SEO bridge */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-3">
+          <div className="bento-card p-6 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                   تنظیمات SEO عمومی فروشگاه
                 </h3>
-                <p className="text-xs text-[#64748B] dark:text-[#8E99AA] mt-0.5">
+                <p className="text-xs text-[#64748B] dark:text-[#828FA6] mt-0.5">
                   عنوان سئو فعلی: {storeSettings.seoSettings?.siteTitle || 'پیش‌فرض فروشگاه'}
                 </p>
               </div>
@@ -3273,7 +3273,7 @@ export const AdminGeneralSettingsManager: React.FC<{
                 <button
                   type="button"
                   onClick={() => onOpenTab('seo')}
-                  className="h-9 px-4 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   باز کردن تنظیمات کامل سئو
                   <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -3283,14 +3283,14 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Maintenance Mode */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3 flex items-center gap-2">
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-[#B42318]" strokeWidth={1.5} />
               حالت تعمیر و نگهداری سایت (Maintenance Mode)
             </h3>
 
             {draft.maintenance.enabled && (
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-[#2C1E10] border border-amber-200 dark:border-[#6B3A14] flex items-center gap-2 text-xs text-amber-800 dark:text-[#FBBF24]">
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-[#2C1810] border border-amber-200 dark:border-[#6B3A14] flex items-center gap-2 text-xs text-amber-800 dark:text-[#FBBF24]">
                 <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 <span>
                   هشدار: حالت تعمیر و نگهداری فعال است؛ پس از ذخیره، ویترین عمومی برای مشتریان قفل می‌شود.
@@ -3326,7 +3326,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               />
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   تیتر صفحه تعمیرات
                 </label>
                 <input
@@ -3343,7 +3343,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   برچسب زمان بازگشت تقریبی
                 </label>
                 <input
@@ -3360,7 +3360,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   پیام توضیحی صفحه تعمیر و نگهداری
                 </label>
                 <textarea
@@ -3379,8 +3379,8 @@ export const AdminGeneralSettingsManager: React.FC<{
           </div>
 
           {/* Public Store Messages */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h3 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               تنظیم پیام‌های عمومی فروشگاه
             </h3>
 
@@ -3398,7 +3398,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               />
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   لینک کلیک روی نوار اطلاع‌رسانی
                 </label>
                 <input
@@ -3416,7 +3416,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   متن نوار اطلاع‌رسانی بالای سایت
                 </label>
                 <input
@@ -3435,7 +3435,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   نشان امنیت / اصالت هدر (Top Security Badge)
                 </label>
                 <input
@@ -3452,7 +3452,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   بنر اطلاع‌رسانی تعطیلات در صفحه اصلی (در صورت پربودن نمایش داده می‌شود)
                 </label>
                 <input
@@ -3470,7 +3470,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   اعلان ویژه سبد خرید
                 </label>
                 <textarea
@@ -3487,7 +3487,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   اعلان صفحه تسویه حساب
                 </label>
                 <textarea
@@ -3504,7 +3504,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   پیام سبد خرید خالی
                 </label>
                 <textarea
@@ -3521,7 +3521,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   پیام تایید ثبت موفق سفارش
                 </label>
                 <textarea
@@ -3538,7 +3538,7 @@ export const AdminGeneralSettingsManager: React.FC<{
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                <label className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                   پیام راهنمای کالای ناموجود در صفحه محصول
                 </label>
                 <input
@@ -3559,8 +3559,8 @@ export const AdminGeneralSettingsManager: React.FC<{
       )}
 
       {/* Bottom Sticky Save Bar */}
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#8E99AA]">
+      <div className="bento-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#828FA6]">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-[#6CE9A6]" strokeWidth={1.5} />
           <span>
             {draft.updatedAt
@@ -3572,7 +3572,7 @@ export const AdminGeneralSettingsManager: React.FC<{
           type="button"
           onClick={() => void handleSaveSettings()}
           disabled={saving}
-          className="h-9 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B8] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+          className="h-9 px-5 rounded-lg bg-[#4F46E5] hover:bg-[#0F44B8] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
         >
           <Save className="w-3.5 h-3.5" strokeWidth={1.5} />
           {saving ? 'در حال ذخیره...' : 'ذخیره تنظیمات فروشگاه'}

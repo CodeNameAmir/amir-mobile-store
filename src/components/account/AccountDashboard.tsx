@@ -767,9 +767,9 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Sidebar Navigation */}
-      <aside className="lg:col-span-3 bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 space-y-5 lg:sticky lg:top-28">
-        <div className="flex items-center gap-3 pb-4 border-b border-[#E4E8EE] dark:border-[#242E3E]">
-          <div className="w-12 h-12 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center shrink-0 overflow-hidden">
+      <aside className="lg:col-span-3 bento-card p-5 space-y-5 lg:sticky lg:top-28">
+        <div className="flex items-center gap-3 pb-4 border-b border-[#E2E5EB] dark:border-[#1E2638]">
+          <div className="w-12 h-12 rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center shrink-0 overflow-hidden">
             {avatarUrl || user.avatarUrl ? (
               <img
                 src={avatarUrl || user.avatarUrl}
@@ -782,14 +782,14 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] truncate">{user.fullName}</p>
+            <p className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] truncate">{user.fullName}</p>
             {user.username ? (
               <a
                 href={buildHref(`/u/${user.username}`)}
                 onClick={(e) => handleLinkClick(e, `/u/${user.username}`)}
                 dir="ltr"
                 data-testid="sidebar-username-link"
-                className="text-xs font-mono font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline truncate block text-right"
+                className="text-xs font-mono font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline truncate block text-right"
               >
                 @{user.username}
               </a>
@@ -797,12 +797,12 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
               <button
                 type="button"
                 onClick={() => handleTabChange('profile')}
-                className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline block"
+                className="text-[11px] font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline block"
               >
                 + تنظیم نام کاربری
               </button>
             )}
-            <p dir="ltr" className="text-xs text-[#4A5464] dark:text-[#B4BECC] truncate text-right">
+            <p dir="ltr" className="text-xs text-[#3E4756] dark:text-[#A8B2C5] truncate text-right">
               {user.email}
             </p>
             <p className="text-[11px] font-medium text-[#067647] dark:text-[#6CE9A6] mt-0.5">
@@ -823,8 +823,8 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 data-testid={`dashboard-tab-${item.id}`}
                 className={`min-h-[40px] flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap text-right ${
                   active
-                    ? 'bg-[#1453D6] text-white font-semibold'
-                    : 'bg-[#F7F8FA] dark:bg-[#10151E] lg:bg-transparent lg:dark:bg-transparent text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                    ? 'bg-[#4F46E5] text-white font-semibold'
+                    : 'bg-[#F4F5F7] dark:bg-[#0D111A] lg:bg-transparent lg:dark:bg-transparent text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                 }`}
               >
                 {item.icon}
@@ -834,14 +834,14 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
           })}
         </nav>
 
-        <div className="pt-3 border-t border-[#E4E8EE] dark:border-[#242E3E] space-y-2">
+        <div className="pt-3 border-t border-[#E2E5EB] dark:border-[#1E2638] space-y-2">
           {user.role === 'admin' && (
             <a
               href="https://admin-panel-ams.codenameamir.ir/#/"
               target="_blank"
               rel="noopener noreferrer"
               data-testid="sidebar-admin-panel-link"
-              className="w-full h-10 px-3.5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-10 px-3.5 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Settings2 className="w-4 h-4" strokeWidth={1.5} />
               <span>ورود به پنل مدیریت</span>
@@ -863,11 +863,11 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
       <div ref={workspaceRef} className="lg:col-span-9 space-y-6 scroll-mt-24">
         {activeTab === 'overview' && (
           <div className="space-y-6">
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-6">
+            <section className="bento-card p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                    <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
                       سلام {user.fullName}
                     </h1>
                     {user.username && (
@@ -876,14 +876,14 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                         onClick={(e) => handleLinkClick(e, `/u/${user.username}`)}
                         dir="ltr"
                         data-testid="overview-username-badge"
-                        className="px-2.5 py-0.5 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] font-mono text-xs font-medium transition-colors"
+                        className="px-2.5 py-0.5 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] font-mono text-xs font-medium transition-colors"
                       >
                         @{user.username}
                       </a>
                     )}
                   </div>
-                  <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] mt-1 tabular-nums">
-                    نشانی ایمیل <span dir="ltr" className="font-medium text-[#11161E] dark:text-[#F0F4F8]">{user.email}</span>
+                  <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] mt-1 tabular-nums">
+                    نشانی ایمیل <span dir="ltr" className="font-medium text-[#0A0D14] dark:text-[#F4F6FB]">{user.email}</span>
                     {user.phone ? ` · موبایل ${formatDigits(user.phone, numeralMode)}` : ' · شماره موبایل ثبت نشده'}
                   </p>
                 </div>
@@ -892,40 +892,40 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     <a
                       href={buildHref(`/u/${user.username}`)}
                       onClick={(e) => handleLinkClick(e, `/u/${user.username}`)}
-                      className="h-10 px-4 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors"
+                      className="h-10 px-4 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] border border-[#E2E5EB] dark:border-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <ExternalLink className="w-3.5 h-3.5 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                      <ExternalLink className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                       <span>پروفایل عمومی</span>
                     </a>
                   )}
                   <button
                     type="button"
                     onClick={() => handleTabChange('profile')}
-                    className="h-10 px-4 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#E4E8EE] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium whitespace-nowrap transition-colors"
+                    className="h-10 px-4 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-medium whitespace-nowrap transition-colors"
                   >
                     ویرایش اطلاعات
                   </button>
                   <a
                     href={buildHref('/catalog')}
                     onClick={(e) => handleLinkClick(e, '/catalog')}
-                    className="h-10 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold whitespace-nowrap inline-flex items-center transition-colors"
+                    className="h-10 px-4 rounded-full btn-primary text-white text-xs font-semibold whitespace-nowrap inline-flex items-center transition-colors"
                   >
                     مشاهده فروشگاه
                   </a>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#E4E8EE] dark:border-[#242E3E]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#E2E5EB] dark:border-[#1E2638]">
                 <button
                   type="button"
                   onClick={() => handleTabChange('orders')}
-                  className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] text-right transition-colors"
+                  className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] text-right transition-colors"
                 >
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">سفارش‌های ثبت‌شده</p>
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">سفارش‌های ثبت‌شده</p>
                   {ordersLoading ? (
                     <SkeletonBox className="h-8 w-12 mt-1.5 rounded-lg" />
                   ) : (
-                    <p className="text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] mt-1 tabular-nums">
+                    <p className="text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] mt-1 tabular-nums">
                       {formatDigits(orders.length, numeralMode)}
                     </p>
                   )}
@@ -933,30 +933,30 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 <button
                   type="button"
                   onClick={() => handleTabChange('addresses')}
-                  className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] text-right transition-colors"
+                  className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] text-right transition-colors"
                 >
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">آدرس‌های ذخیره‌شده</p>
-                  <p className="text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] mt-1 tabular-nums">
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">آدرس‌های ذخیره‌شده</p>
+                  <p className="text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] mt-1 tabular-nums">
                     {formatDigits(addresses.length, numeralMode)}
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleTabChange('wishlist')}
-                  className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] text-right transition-colors"
+                  className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] text-right transition-colors"
                 >
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">علاقه‌مندی‌ها</p>
-                  <p className="text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] mt-1 tabular-nums">
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">علاقه‌مندی‌ها</p>
+                  <p className="text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] mt-1 tabular-nums">
                     {formatDigits(wishlistProducts.length, numeralMode)}
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleTabChange('wishlist')}
-                  className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] text-right transition-colors"
+                  className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] hover:border-[#DCE1E8] dark:hover:border-[#3A475E] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] text-right transition-colors"
                 >
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">اعلان موجودی</p>
-                  <p className="text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] mt-1 tabular-nums">
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">اعلان موجودی</p>
+                  <p className="text-2xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] mt-1 tabular-nums">
                     {formatDigits(alertProducts.length, numeralMode)}
                   </p>
                 </button>
@@ -964,14 +964,14 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             </section>
 
             {/* Recent Order Snapshot */}
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4">
+            <section className="bento-card p-6 sm:p-8 space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">آخرین سفارش‌ها</h2>
+                <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">آخرین سفارش‌ها</h2>
                 {!ordersLoading && orders.length > 0 && (
                   <button
                     type="button"
                     onClick={() => handleTabChange('orders')}
-                    className="min-h-[36px] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                    className="min-h-[36px] text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
                   >
                     مشاهده همه
                   </button>
@@ -1000,17 +1000,17 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 orders.slice(0, 2).map((ord) => (
                   <div
                     key={ord.orderCode}
-                    className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="space-y-1">
-                      <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
-                        <strong dir="ltr" className="text-sm text-[#1453D6] dark:text-[#93B4F5] font-mono font-semibold">
+                      <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] tabular-nums">
+                        <strong dir="ltr" className="text-sm text-[#4F46E5] dark:text-[#A5B4FC] font-mono font-semibold">
                           {ord.orderCode}
                         </strong>{' '}
                         · {STATUS_LABELS[ord.status]} · {getPaymentStatusLabel(ord.paymentStatus)} ·{' '}
                         {formatPersianDate(ord.createdAt, numeralMode)}
                       </p>
-                      <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                      <p className="text-xs text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
                         {ord.customerName} · {formatDigits(ord.items.length, numeralMode)} کالا ·{' '}
                         <strong className="font-semibold">{formatToman(ord.totalAmount, numeralMode)} تومان</strong>
                       </p>
@@ -1019,7 +1019,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       <a
                         href={buildHref(`/tracking/${ord.orderCode}`)}
                         onClick={(e) => handleLinkClick(e, `/tracking/${ord.orderCode}`)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center transition-colors"
+                        className="min-h-[40px] px-3.5 py-2 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center transition-colors"
                       >
                         رهگیری مرسوله
                       </a>
@@ -1036,19 +1036,19 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             <form
               onSubmit={handleSaveProfile}
               noValidate
-              className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-5"
+              className="bento-card p-6 sm:p-8 space-y-5"
             >
               <div>
-                <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">اطلاعات فردی و تماس</h1>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
+                <h1 className="text-lg sm:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">اطلاعات فردی و تماس</h1>
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1">
                   این مشخصات برای صدور فاکتور رسمی و رجیستری قانونی همتا استفاده می‌شوند.
                 </p>
               </div>
 
               {/* Profile Photo Upload */}
-              <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-wrap items-center justify-between gap-4">
+              <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-16 h-16 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] overflow-hidden flex items-center justify-center shrink-0">
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -1057,18 +1057,18 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <UserCheck className="w-6 h-6 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                      <UserCheck className="w-6 h-6 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                     )}
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">تصویر پروفایل کاربری</p>
-                    <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
+                    <p className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">تصویر پروفایل کاربری</p>
+                    <p className="text-[11px] text-[#3E4756] dark:text-[#A8B2C5]">
                       فرمت‌های JPG، PNG و WebP (حداکثر ۵ مگابایت) پشتیبانی می‌شوند و تصویر به‌صورت خودکار بهینه می‌گردد.
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="h-10 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                  <label className="h-10 px-4 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
                     <Camera className="w-4 h-4" strokeWidth={1.5} />
                     <span>{avatarBusy ? 'در حال بارگذاری...' : 'انتخاب / تغییر تصویر'}</span>
                     <input
@@ -1096,7 +1096,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="prof-fullname" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label htmlFor="prof-fullname" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     نام و نام خانوادگی
                   </label>
                   <input
@@ -1106,7 +1106,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     onChange={(e) => setFullName(e.target.value)}
                     aria-invalid={Boolean(profileErrors.fullName)}
                     aria-describedby={profileErrors.fullName ? 'prof-fullname-err' : undefined}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
                   />
                   {profileErrors.fullName && (
                     <p id="prof-fullname-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1116,7 +1116,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="prof-phone" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label htmlFor="prof-phone" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     شماره موبایل
                   </label>
                   <input
@@ -1128,7 +1128,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     placeholder="09123456789"
                     aria-invalid={Boolean(profileErrors.phone)}
                     aria-describedby={profileErrors.phone ? 'prof-phone-err' : undefined}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                   />
                   {profileErrors.phone && (
                     <p id="prof-phone-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1138,7 +1138,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="prof-national-id" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label htmlFor="prof-national-id" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     کد ملی (اختیاری - جهت صدور فاکتور رسمی)
                   </label>
                   <input
@@ -1151,7 +1151,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     placeholder="0499370899"
                     aria-invalid={Boolean(profileErrors.nationalId)}
                     aria-describedby={profileErrors.nationalId ? 'prof-national-err' : undefined}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                   />
                   {profileErrors.nationalId && (
                     <p id="prof-national-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1161,7 +1161,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="prof-birthdate" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label htmlFor="prof-birthdate" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     تاریخ تولد (اختیاری)
                   </label>
                   <input
@@ -1171,17 +1171,17 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     value={birthDate}
                     onChange={(e) => setBirthDate(e.target.value)}
                     placeholder="1376/04/18"
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 text-xs text-[#11161E] dark:text-[#F0F4F8] cursor-pointer pt-1">
+              <label className="flex items-center gap-2.5 text-xs text-[#0A0D14] dark:text-[#F4F6FB] cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={newsletterOptIn}
                   onChange={(e) => setNewsletterOptIn(e.target.checked)}
-                  className="w-4 h-4 accent-[#1453D6]"
+                  className="w-4 h-4 accent-[#4F46E5]"
                 />
                 <span>اطلاع‌رسانی جشنواره‌ها و پیشنهادات ویژه از طریق ایمیل</span>
               </label>
@@ -1191,7 +1191,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   type="submit"
                   disabled={savingProfile}
                   data-testid="save-profile-btn"
-                  className="h-11 px-6 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors"
+                  className="h-11 px-6 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors"
                 >
                   {savingProfile ? 'در حال ذخیره...' : 'ذخیره تغییرات پروفایل'}
                 </button>
@@ -1199,16 +1199,16 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             </form>
 
             {/* Username & Public Profile Card */}
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4">
+            <section className="bento-card p-6 sm:p-8 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
-                    <AtSign className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                  <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
+                    <AtSign className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                     <span>نام کاربری و پروفایل عمومی</span>
                   </h2>
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1 leading-6">
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1 leading-6">
                     با ثبت نام کاربری اختصاصی، می‌توانید با{' '}
-                    <span dir="ltr" className="font-mono font-medium text-[#11161E] dark:text-[#F0F4F8]">
+                    <span dir="ltr" className="font-mono font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
                       @username
                     </span>{' '}
                     وارد حساب شوید و لینک پروفایل عمومی خود را به اشتراک بگذارید.
@@ -1225,7 +1225,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           'نام کاربری در حافظه کپی شد.'
                         )
                       }
-                      className="min-h-[38px] px-3 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      className="min-h-[38px] px-3 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                     >
                       <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span dir="ltr" className="font-mono">
@@ -1236,7 +1236,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       href={buildHref(`/u/${user.username}`)}
                       onClick={(e) => handleLinkClick(e, `/u/${user.username}`)}
                       data-testid="view-public-profile-link"
-                      className="min-h-[38px] px-3 rounded-lg bg-[#13171F] dark:bg-[#F0F4F8] hover:bg-[#1453D6] dark:hover:bg-white text-white dark:text-[#11161E] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      className="min-h-[38px] px-3 rounded-lg bg-[#13171F] dark:bg-[#F4F6FB] hover:bg-[#4F46E5] dark:hover:bg-white text-white dark:text-[#0A0D14] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                       <span>مشاهده صفحه عمومی</span>
@@ -1256,7 +1256,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
 
               <form onSubmit={handleSaveUsername} className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="prof-username" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">
+                  <label htmlFor="prof-username" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">
                     نام کاربری (۳ تا ۲۴ کاراکتر انگلیسی، عدد، نقطه و خط زیر)
                   </label>
                   {normalizeUsername(usernameInput) && (
@@ -1264,9 +1264,9 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       data-testid="profile-username-availability"
                       className={`text-[11px] font-medium ${
                         usernameCheck.checking
-                          ? 'text-[#4A5464] dark:text-[#B4BECC]'
+                          ? 'text-[#3E4756] dark:text-[#A8B2C5]'
                           : usernameCheck.isCurrent
-                          ? 'text-[#1453D6] dark:text-[#93B4F5]'
+                          ? 'text-[#4F46E5] dark:text-[#A5B4FC]'
                           : usernameCheck.available
                           ? 'text-[#067647] dark:text-[#6CE9A6]'
                           : 'text-[#B42318] dark:text-[#FDA29B]'
@@ -1297,15 +1297,15 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       placeholder="amir_mobile"
                       data-testid="profile-username-input"
                       aria-invalid={Boolean(usernameError)}
-                      className="w-full h-11 pr-3.5 pl-9 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] font-mono text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-11 pr-3.5 pl-9 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] font-mono text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                     />
-                    <AtSign className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                    <AtSign className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
                   </div>
                   <button
                     type="submit"
                     disabled={savingUsername}
                     data-testid="save-username-btn"
-                    className="h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
+                    className="h-11 px-5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
                   >
                     <span>
                       {savingUsername
@@ -1319,7 +1319,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
 
                 {defaultUsernameSuggestions.length > 0 && !usernameCheck.available && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">پیشنهادها:</span>
+                    <span className="text-[11px] text-[#3E4756] dark:text-[#A8B2C5]">پیشنهادها:</span>
                     {defaultUsernameSuggestions.slice(0, 4).map((sug) => (
                       <button
                         key={sug}
@@ -1329,7 +1329,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           setUsernameInput(sug);
                           setUsernameError(null);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] text-[#1453D6] dark:text-[#93B4F5] font-mono text-[11px] font-medium transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#243963] text-[#4F46E5] dark:text-[#A5B4FC] font-mono text-[11px] font-medium transition-colors"
                       >
                         @{sug}
                       </button>
@@ -1338,10 +1338,10 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 )}
 
                 {user.username && (
-                  <div className="p-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-[#4A5464] dark:text-[#B4BECC]">
+                  <div className="p-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[#3E4756] dark:text-[#A8B2C5]">
                       نشانی صفحه عمومی شما:{' '}
-                      <span dir="ltr" className="font-mono font-medium text-[#1453D6] dark:text-[#93B4F5]">
+                      <span dir="ltr" className="font-mono font-medium text-[#4F46E5] dark:text-[#A5B4FC]">
                         /u/{user.username}
                       </span>
                     </span>
@@ -1353,7 +1353,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           'لینک صفحه عمومی کپی شد.'
                         )
                       }
-                      className="min-h-[32px] text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline inline-flex items-center gap-1"
+                      className="min-h-[32px] text-[11px] font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline inline-flex items-center gap-1"
                     >
                       <Copy className="w-3 h-3" strokeWidth={1.5} />
                       <span>کپی لینک عمومی</span>
@@ -1364,11 +1364,11 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             </section>
 
             {/* Change Email with Resend Verification */}
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4">
+            <section className="bento-card p-6 sm:p-8 space-y-4">
               <div>
-                <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">تغییر آدرس ایمیل حساب</h2>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
-                  ایمیل فعلی: <span dir="ltr" className="font-medium text-[#11161E] dark:text-[#F0F4F8]">{user.email}</span> · برای تغییر ایمیل، کد تایید ۶ رقمی از طریق Resend به نشانی جدید ارسال می‌شود.
+                <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">تغییر آدرس ایمیل حساب</h2>
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1">
+                  ایمیل فعلی: <span dir="ltr" className="font-medium text-[#0A0D14] dark:text-[#F4F6FB]">{user.email}</span> · برای تغییر ایمیل، کد تایید ۶ رقمی از طریق Resend به نشانی جدید ارسال می‌شود.
                 </p>
               </div>
 
@@ -1390,12 +1390,12 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     value={newEmailInput}
                     onChange={(e) => setNewEmailInput(e.target.value)}
                     placeholder="new-email@example.com"
-                    className="flex-1 h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs sm:text-sm text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                    className="flex-1 h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs sm:text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                   />
                   <button
                     type="submit"
                     disabled={emailChangeBusy}
-                    className="h-11 px-5 rounded-lg bg-[#13171F] dark:bg-[#F0F4F8] hover:bg-[#1453D6] dark:hover:bg-white text-white dark:text-[#11161E] text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
+                    className="h-11 px-5 rounded-lg bg-[#13171F] dark:bg-[#F4F6FB] hover:bg-[#4F46E5] dark:hover:bg-white text-white dark:text-[#0A0D14] text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
                   >
                     <Mail className="w-4 h-4" strokeWidth={1.5} />
                     <span>{emailChangeBusy ? 'در حال ارسال...' : 'ارسال کد تایید به ایمیل جدید'}</span>
@@ -1404,7 +1404,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
               ) : (
                 <form onSubmit={handleVerifyEmailChange} className="space-y-3">
                   {emailChangePending.provider === 'sandbox-preview' && emailChangePending.previewCode && (
-                    <p className="text-xs text-[#1453D6] dark:text-[#93B4F5] font-medium">
+                    <p className="text-xs text-[#4F46E5] dark:text-[#A5B4FC] font-medium">
                       کد پیش‌نمایش تغییر ایمیل:{' '}
                       <span dir="ltr" className="font-mono font-semibold">
                         {emailChangePending.previewCode}
@@ -1420,19 +1420,19 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       value={emailChangeOtp}
                       onChange={(e) => setEmailChangeOtp(e.target.value)}
                       placeholder="کد ۶ رقمی"
-                      className="flex-1 h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-center font-mono text-sm text-[#11161E] dark:text-[#F0F4F8]"
+                      className="flex-1 h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-center font-mono text-sm text-[#0A0D14] dark:text-[#F4F6FB]"
                     />
                     <button
                       type="submit"
                       disabled={emailChangeBusy}
-                      className="h-11 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                      className="h-11 px-5 rounded-full btn-primary text-white text-xs font-semibold whitespace-nowrap transition-colors"
                     >
                       تایید و ثبت ایمیل جدید
                     </button>
                     <button
                       type="button"
                       onClick={() => setEmailChangePending(null)}
-                      className="h-11 px-4 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] text-xs font-medium whitespace-nowrap transition-colors"
+                      className="h-11 px-4 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] text-[#3E4756] dark:text-[#A8B2C5] text-xs font-medium whitespace-nowrap transition-colors"
                     >
                       انصراف
                     </button>
@@ -1444,11 +1444,11 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
         )}
 
         {activeTab === 'addresses' && (
-          <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-6">
+          <section className="bento-card p-6 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">دفترچه آدرس‌های ارسال</h1>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
+                <h1 className="text-lg sm:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">دفترچه آدرس‌های ارسال</h1>
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1">
                   آدرس پیش‌فرض شما به‌صورت خودکار در فرم تسویه حساب انتخاب می‌شود.
                 </p>
               </div>
@@ -1457,7 +1457,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   type="button"
                   onClick={openNewAddressForm}
                   data-testid="open-new-address-btn"
-                  className="h-10 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="h-10 px-4 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <Plus className="w-4 h-4" strokeWidth={1.5} />
                   <span>افزودن آدرس جدید</span>
@@ -1469,16 +1469,16 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
               <form
                 onSubmit={handleSaveAddress}
                 noValidate
-                className="p-5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-4"
+                className="p-5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-4"
               >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                  <h2 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                     {editingAddressId ? 'ویرایش آدرس' : 'ثبت آدرس جدید'}
                   </h2>
                   <button
                     type="button"
                     onClick={() => setAddressFormOpen(false)}
-                    className="min-h-[36px] px-2 text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]"
+                    className="min-h-[36px] px-2 text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]"
                   >
                     بستن
                   </button>
@@ -1486,7 +1486,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label htmlFor="addr-label" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                    <label htmlFor="addr-label" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                       عنوان آدرس (مثال: منزل، محل کار)
                     </label>
                     <input
@@ -1497,7 +1497,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       placeholder="منزل"
                       aria-invalid={Boolean(addressErrors.label)}
                       aria-describedby={addressErrors.label ? 'addr-label-err' : undefined}
-                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                     />
                     {addressErrors.label && (
                       <p id="addr-label-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1507,7 +1507,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="addr-receiver" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                    <label htmlFor="addr-receiver" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                       نام و نام خانوادگی تحویل‌گیرنده
                     </label>
                     <input
@@ -1517,7 +1517,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       onChange={(e) => setAddressForm((p) => ({ ...p, receiverName: e.target.value }))}
                       aria-invalid={Boolean(addressErrors.receiverName)}
                       aria-describedby={addressErrors.receiverName ? 'addr-receiver-err' : undefined}
-                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
                     />
                     {addressErrors.receiverName && (
                       <p id="addr-receiver-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1527,7 +1527,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="addr-phone" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                    <label htmlFor="addr-phone" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                       شماره موبایل تحویل‌گیرنده
                     </label>
                     <input
@@ -1539,7 +1539,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       placeholder="09123456789"
                       aria-invalid={Boolean(addressErrors.phone)}
                       aria-describedby={addressErrors.phone ? 'addr-phone-err' : undefined}
-                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                     />
                     {addressErrors.phone && (
                       <p id="addr-phone-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1549,7 +1549,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="addr-city" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                    <label htmlFor="addr-city" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                       استان / شهر
                     </label>
                     <input
@@ -1559,7 +1559,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       onChange={(e) => setAddressForm((p) => ({ ...p, city: e.target.value }))}
                       aria-invalid={Boolean(addressErrors.city)}
                       aria-describedby={addressErrors.city ? 'addr-city-err' : undefined}
-                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
                     />
                     {addressErrors.city && (
                       <p id="addr-city-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1569,7 +1569,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="addr-postal" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                    <label htmlFor="addr-postal" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                       کد پستی ۱۰ رقمی
                     </label>
                     <input
@@ -1582,7 +1582,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       placeholder="1988233145"
                       aria-invalid={Boolean(addressErrors.postalCode)}
                       aria-describedby={addressErrors.postalCode ? 'addr-postal-err' : undefined}
-                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                     />
                     {addressErrors.postalCode && (
                       <p id="addr-postal-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1592,12 +1592,12 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   </div>
 
                   <div className="flex items-end pb-2">
-                    <label className="flex items-center gap-2 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={addressForm.isDefault}
                         onChange={(e) => setAddressForm((p) => ({ ...p, isDefault: e.target.checked }))}
-                        className="w-4 h-4 accent-[#1453D6]"
+                        className="w-4 h-4 accent-[#4F46E5]"
                       />
                       <span>تنظیم به عنوان آدرس پیش‌فرض</span>
                     </label>
@@ -1605,7 +1605,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 </div>
 
                 <div className="space-y-1">
-                  <label htmlFor="addr-full" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label htmlFor="addr-full" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     نشانی کامل پستی
                   </label>
                   <textarea
@@ -1616,7 +1616,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     placeholder="خیابان، کوچه، پلاک، طبقه و واحد"
                     aria-invalid={Boolean(addressErrors.address)}
                     aria-describedby={addressErrors.address ? 'addr-full-err' : undefined}
-                    className="w-full p-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#737E8F] dark:placeholder:text-[#8E99AA] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full p-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#737E8F] dark:placeholder:text-[#828FA6] focus:outline-none focus:border-[#4F46E5]"
                   />
                   {addressErrors.address && (
                     <p id="addr-full-err" role="alert" className="text-[11px] font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -1629,7 +1629,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   <button
                     type="button"
                     onClick={() => setAddressFormOpen(false)}
-                    className="h-10 px-4 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]"
+                    className="h-10 px-4 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5]"
                   >
                     انصراف
                   </button>
@@ -1637,7 +1637,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     type="submit"
                     disabled={savingAddress}
                     data-testid="save-address-btn"
-                    className="h-10 px-5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold transition-colors"
+                    className="h-10 px-5 rounded-full btn-primary text-white text-xs font-semibold transition-colors"
                   >
                     {savingAddress ? 'در حال ذخیره...' : 'ذخیره آدرس'}
                   </button>
@@ -1660,15 +1660,15 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     key={addr.id}
                     className={`p-5 rounded-xl border space-y-3 ${
                       addr.isDefault
-                        ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-[#1453D6] dark:border-[#5C93FF]'
-                        : 'bg-[#F7F8FA] dark:bg-[#10151E] border-[#E4E8EE] dark:border-[#242E3E]'
+                        ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] border-[#4F46E5] dark:border-[#5C93FF]'
+                        : 'bg-[#F4F5F7] dark:bg-[#0D111A] border-[#E2E5EB] dark:border-[#1E2638]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                      <span className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                         {addr.label}
                         {addr.isDefault && (
-                          <span className="mr-2 text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5]">
+                          <span className="mr-2 text-[11px] font-medium text-[#4F46E5] dark:text-[#A5B4FC]">
                             · پیش‌فرض
                           </span>
                         )}
@@ -1678,7 +1678,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           type="button"
                           onClick={() => openEditAddressForm(addr)}
                           aria-label={`ویرایش آدرس ${addr.label}`}
-                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] transition-colors"
+                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
@@ -1686,17 +1686,17 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           type="button"
                           onClick={() => deleteUserAddress(addr.id)}
                           aria-label={`حذف آدرس ${addr.label}`}
-                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] transition-colors"
+                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                         </button>
                       </div>
                     </div>
 
-                    <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6">
+                    <p className="text-xs text-[#0A0D14] dark:text-[#F4F6FB] leading-6">
                       {addr.city}، {addr.address}
                     </p>
-                    <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                    <p className="text-[11px] text-[#3E4756] dark:text-[#A8B2C5] tabular-nums">
                       تحویل‌گیرنده: {addr.receiverName} · {formatDigits(addr.phone, numeralMode)} · کد پستی:{' '}
                       {formatDigits(addr.postalCode, numeralMode)}
                     </p>
@@ -1705,7 +1705,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       <button
                         type="button"
                         onClick={() => setDefaultUserAddress(addr.id)}
-                        className="min-h-[32px] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                        className="min-h-[32px] text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
                       >
                         تنظیم به عنوان پیش‌فرض
                       </button>
@@ -1718,14 +1718,14 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
         )}
 
         {activeTab === 'orders' && (
-          <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-5">
+          <section className="bento-card p-6 sm:p-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+              <h1 className="text-lg sm:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
                 {ordersLoading
                   ? 'سفارش‌های ثبت‌شده'
                   : `سفارش‌های ثبت‌شده (${formatDigits(filteredOrders.length, numeralMode)})`}
               </h1>
-              <div className="flex items-center gap-1 p-1 bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] rounded-lg overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-1 p-1 bg-[#EBEDF1] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] rounded-lg overflow-x-auto no-scrollbar">
                 {(
                   [
                     { id: 'all', label: 'همه' },
@@ -1745,8 +1745,8 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     onClick={() => setOrderStatusFilter(f.id)}
                     className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                       orderStatusFilter === f.id
-                        ? 'bg-white dark:bg-[#141A24] text-[#1453D6] dark:text-[#93B4F5] font-semibold border border-[#E4E8EE] dark:border-[#242E3E]'
-                        : 'text-[#4A5464] dark:text-[#B4BECC] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                        ? 'bg-white dark:bg-[#0F131C] text-[#4F46E5] dark:text-[#A5B4FC] font-semibold border border-[#E2E5EB] dark:border-[#1E2638]'
+                        : 'text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                     }`}
                   >
                     {f.label}
@@ -1788,19 +1788,19 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 {filteredOrders.map((ord) => (
                   <div
                     key={ord.orderCode}
-                    className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1">
-                      <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
-                        <span dir="ltr" className="text-sm font-mono font-semibold text-[#1453D6] dark:text-[#93B4F5]">
+                      <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] tabular-nums">
+                        <span dir="ltr" className="text-sm font-mono font-semibold text-[#4F46E5] dark:text-[#A5B4FC]">
                           {ord.orderCode}
                         </span>{' '}
                         · {STATUS_LABELS[ord.status]} · {getPaymentStatusLabel(ord.paymentStatus)} ·{' '}
                         {formatPersianDate(ord.createdAt, numeralMode)}
                       </p>
-                      <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                      <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] tabular-nums">
                         تحویل‌گیرنده: {ord.customerName} · {formatDigits(ord.items.length, numeralMode)} کالا ·{' '}
-                        <strong className="text-[#11161E] dark:text-[#F0F4F8] font-semibold">
+                        <strong className="text-[#0A0D14] dark:text-[#F4F6FB] font-semibold">
                           {formatToman(ord.totalAmount, numeralMode)} تومان
                         </strong>
                       </p>
@@ -1819,7 +1819,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           }
                         }}
                         data-testid={`reorder-btn-${ord.orderCode}`}
-                        className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-xs font-medium text-[#1453D6] dark:text-[#93B4F5] hover:bg-[#1453D6] hover:text-white disabled:opacity-60 inline-flex items-center transition-colors"
+                        className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-xs font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:bg-[#4F46E5] hover:text-white disabled:opacity-60 inline-flex items-center transition-colors"
                       >
                         {reorderingCode === ord.orderCode ? 'در حال بررسی...' : 'تکرار خرید'}
                       </button>
@@ -1857,7 +1857,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                               type="button"
                               disabled={cancellingOrderCode === ord.orderCode}
                               onClick={() => setConfirmCancelCode(null)}
-                              className="min-h-[34px] px-2 py-1 rounded bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] text-[11px]"
+                              className="min-h-[34px] px-2 py-1 rounded bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] text-[11px]"
                             >
                               انصراف
                             </button>
@@ -1876,14 +1876,14 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       <a
                         href={buildHref(`/order-confirmed/${ord.orderCode}`)}
                         onClick={(e) => handleLinkClick(e, `/order-confirmed/${ord.orderCode}`)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] hover:border-[#1453D6] hover:text-[#1453D6] dark:hover:text-[#93B4F5] inline-flex items-center transition-colors"
+                        className="min-h-[40px] px-3.5 py-2 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] hover:border-[#4F46E5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] inline-flex items-center transition-colors"
                       >
                         مشاهده فاکتور
                       </a>
                       <a
                         href={buildHref(`/tracking/${ord.orderCode}`)}
                         onClick={(e) => handleLinkClick(e, `/tracking/${ord.orderCode}`)}
-                        className="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center transition-colors"
+                        className="min-h-[40px] px-3.5 py-2 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center transition-colors"
                       >
                         رهگیری مرسوله
                       </a>
@@ -1897,12 +1897,12 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
 
         {activeTab === 'wishlist' && (
           <div className="space-y-6">
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4">
+            <section className="bento-card p-6 sm:p-8 space-y-4">
               <div>
-                <h1 className="text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                <h1 className="text-lg font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
                   لیست علاقه‌مندی‌ها ({formatDigits(wishlistProducts.length, numeralMode)})
                 </h1>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1">
                   محصولات منتخب شما در حساب کاربری و پایگاه داده ذخیره می‌شوند و در همه دستگاه‌ها در دسترس هستند.
                 </p>
               </div>
@@ -1923,13 +1923,13 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
               )}
             </section>
 
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4">
-              <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2 tabular-nums">
-                <Bell className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+            <section className="bento-card p-6 sm:p-8 space-y-4">
+              <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2 tabular-nums">
+                <Bell className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                 <span>اعلان‌های موجودی کالا ({formatDigits(alertProducts.length, numeralMode)})</span>
               </h2>
               {alertProducts.length === 0 ? (
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">
                   برای هیچ کالای ناموجودی درخواست اطلاع‌رسانی ثبت نکرده‌اید.
                 </p>
               ) : (
@@ -1937,19 +1937,19 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   {alertProducts.map((p) => (
                     <div
                       key={p.id}
-                      className="p-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-3"
+                      className="p-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-3"
                     >
                       <a
                         href={buildHref(`/product/${p.slug}`)}
                         onClick={(e) => handleLinkClick(e, `/product/${p.slug}`)}
-                        className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] text-right transition-colors"
+                        className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] text-right transition-colors"
                       >
                         {p.nameFa}
                       </a>
                       <button
                         type="button"
                         onClick={() => toggleStockAlert(p.id)}
-                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] shrink-0 transition-colors"
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] shrink-0 transition-colors"
                       >
                         لغو اعلان
                       </button>
@@ -1958,13 +1958,13 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 </div>
               )}
             </section>
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4">
-              <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2 tabular-nums">
-                <TrendingDown className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+            <section className="bento-card p-6 sm:p-8 space-y-4">
+              <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2 tabular-nums">
+                <TrendingDown className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                 <span>اعلان‌های کاهش قیمت کالا ({formatDigits(priceAlertProducts.length, numeralMode)})</span>
               </h2>
               {priceAlertProducts.length === 0 ? (
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">
                   برای هیچ کالایی هشدار کاهش قیمت فعال نکرده‌اید.
                 </p>
               ) : (
@@ -1972,19 +1972,19 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   {priceAlertProducts.map((p) => (
                     <div
                       key={p.id}
-                      className="p-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-3"
+                      className="p-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-3"
                     >
                       <a
                         href={buildHref(`/product/${p.slug}`)}
                         onClick={(e) => handleLinkClick(e, `/product/${p.slug}`)}
-                        className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] text-right tabular-nums transition-colors"
+                        className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] text-right tabular-nums transition-colors"
                       >
                         {p.nameFa} — {formatToman(p.price, numeralMode)} تومان
                       </a>
                       <button
                         type="button"
                         onClick={() => togglePriceAlert(p.id)}
-                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] shrink-0 transition-colors"
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#B42318] dark:text-[#FDA29B] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] shrink-0 transition-colors"
                       >
                         لغو هشدار قیمت
                       </button>
@@ -2007,22 +2007,22 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
         {activeTab === 'tickets' && (
           <section
             data-testid="account-tickets-panel"
-            className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-5"
+            className="bento-card p-6 sm:p-8 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
-                  <MessageSquare className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                <h1 className="text-lg sm:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                   <span>تاریخچه تیکت‌های پشتیبانی</span>
                 </h1>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1">
                   تمام درخواست‌های ثبت‌شده با حساب کاربری یا شماره موبایل شما همراه با پاسخ کارشناسان نمایش داده می‌شوند.
                 </p>
               </div>
               <a
                 href={buildHref('/contact')}
                 onClick={(e) => handleLinkClick(e, '/contact')}
-                className="h-10 px-4 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="h-10 px-4 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Plus className="w-4 h-4" strokeWidth={1.5} />
                 <span>ثبت تیکت جدید</span>
@@ -2059,27 +2059,27 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       : ticket.status === 'in_progress'
                       ? {
                           label: 'در حال بررسی کارشناس',
-                          cls: 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] border-[#D4E2FC] dark:border-[#2A4270]',
+                          cls: 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] border-[#D4E2FC] dark:border-[#2A4270]',
                         }
                       : {
                           label: 'باز · در صف پاسخ‌گویی',
-                          cls: 'bg-[#FDF1E8] dark:bg-[#2C1E10] text-[#A84500] dark:text-[#FBBF24] border-[#F5D6BE] dark:border-[#6B3A14]',
+                          cls: 'bg-[#FFF7ED] dark:bg-[#2C1810] text-[#EA580C] dark:text-[#FBBF24] border-[#F5D6BE] dark:border-[#6B3A14]',
                         };
 
                   return (
                     <div
                       key={ticket.ticketCode}
                       data-testid={`ticket-card-${ticket.ticketCode}`}
-                      className="p-5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-3"
+                      className="p-5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span dir="ltr" className="font-mono font-semibold text-[#1453D6] dark:text-[#93B4F5]">
+                          <span dir="ltr" className="font-mono font-semibold text-[#4F46E5] dark:text-[#A5B4FC]">
                             {ticket.ticketCode}
                           </span>
-                          <span className="text-[#4A5464] dark:text-[#B4BECC]">· {ticket.department}</span>
+                          <span className="text-[#3E4756] dark:text-[#A8B2C5]">· {ticket.department}</span>
                           {ticket.orderCode && (
-                            <span dir="ltr" className="font-mono text-[11px] px-2 py-0.5 rounded bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#11161E] dark:text-[#F0F4F8]">
+                            <span dir="ltr" className="font-mono text-[11px] px-2 py-0.5 rounded bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB]">
                               سفارش {ticket.orderCode}
                             </span>
                           )}
@@ -2090,13 +2090,13 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           >
                             {statusInfo.label}
                           </span>
-                          <span className="text-[11px] text-[#576071] dark:text-[#8E99AA] tabular-nums">
+                          <span className="text-[11px] text-[#5C6678] dark:text-[#828FA6] tabular-nums">
                             {formatPersianDate(ticket.createdAt, numeralMode)}
                           </span>
                         </div>
                       </div>
 
-                      <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6 whitespace-pre-line">
+                      <p className="text-xs text-[#0A0D14] dark:text-[#F4F6FB] leading-6 whitespace-pre-line">
                         {ticket.message}
                       </p>
 
@@ -2105,7 +2105,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           <p className="text-[11px] font-semibold text-[#067647] dark:text-[#6CE9A6]">
                             پاسخ پشتیبانی فروشگاه امیر:
                           </p>
-                          <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6 whitespace-pre-line">
+                          <p className="text-xs text-[#0A0D14] dark:text-[#F4F6FB] leading-6 whitespace-pre-line">
                             {ticket.adminReply}
                           </p>
                         </div>
@@ -2123,14 +2123,14 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             <form
               onSubmit={handlePasswordChange}
               noValidate
-              className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4"
+              className="bento-card p-6 sm:p-8 space-y-4"
             >
               <div>
-                <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
-                  <KeyRound className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                <h1 className="text-lg sm:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
+                  <KeyRound className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                   <span>{user.hasPassword ? 'تغییر رمز عبور' : 'تنظیم رمز عبور برای حساب'}</span>
                 </h1>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1">
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1">
                   {user.hasPassword
                     ? 'پس از تغییر رمز عبور، ایمیل اطلاع‌رسانی امنیتی از طریق Resend برایتان ارسال می‌شود.'
                     : 'شما با کد تایید ایمیل وارد شده‌اید؛ در صورت تمایل می‌توانید یک رمز عبور نیز برای ورود سریع‌تر تنظیم کنید.'}
@@ -2149,7 +2149,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {user.hasPassword && (
                   <div className="space-y-1.5">
-                    <label htmlFor="sec-cur-pw" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                    <label htmlFor="sec-cur-pw" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                       رمز عبور فعلی
                     </label>
                     <input
@@ -2158,13 +2158,13 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       dir="ltr"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
                     />
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <label htmlFor="sec-new-pw" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label htmlFor="sec-new-pw" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     رمز عبور جدید
                   </label>
                   <input
@@ -2173,17 +2173,17 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     dir="ltr"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
                   />
                   {newPassword && (
-                    <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC]">
-                      قدرت: <strong className="font-semibold text-[#11161E] dark:text-[#F0F4F8]">{pwStrength.labelFa}</strong>
+                    <p className="text-[11px] text-[#3E4756] dark:text-[#A8B2C5]">
+                      قدرت: <strong className="font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">{pwStrength.labelFa}</strong>
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="sec-confirm-pw" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                  <label htmlFor="sec-confirm-pw" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                     تکرار رمز عبور جدید
                   </label>
                   <input
@@ -2192,7 +2192,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     dir="ltr"
                     value={confirmNewPassword}
                     onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
                   />
                 </div>
               </div>
@@ -2201,7 +2201,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="h-11 px-6 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold transition-colors"
+                  className="h-11 px-6 rounded-full btn-primary text-white text-xs sm:text-sm font-semibold transition-colors"
                 >
                   {savingPassword ? 'در حال ثبت...' : 'ذخیره رمز عبور'}
                 </button>
@@ -2212,15 +2212,15 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
             <form
               onSubmit={handleToggleTwoFactor}
               noValidate
-              className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-4"
+              className="bento-card p-6 sm:p-8 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base sm:text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                  <h2 className="text-base sm:text-lg font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                     <span>تایید دومرحله‌ای (2FA) با ایمیل</span>
                   </h2>
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] mt-1 leading-6">
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] mt-1 leading-6">
                     با فعال‌سازی این گزینه، هنگام ورود به حساب ابتدا رمز عبور شما بررسی می‌شود و سپس کد تایید ۶ رقمی به ایمیلتان ارسال خواهد شد.
                   </p>
                 </div>
@@ -2229,7 +2229,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap ${
                     user.twoFactorEnabled
                       ? 'bg-[#ECFDF3] dark:bg-[#052E1C] text-[#067647] dark:text-[#6CE9A6] border border-[#ABEFC6] dark:border-[#0B5E39]'
-                      : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] border border-[#E4E8EE] dark:border-[#242E3E]'
+                      : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] border border-[#E2E5EB] dark:border-[#1E2638]'
                   }`}
                 >
                   {user.twoFactorEnabled ? 'فعال' : 'غیرفعال'}
@@ -2246,13 +2246,13 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
               )}
 
               {!user.hasPassword ? (
-                <p className="p-3.5 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6">
+                <p className="p-3.5 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-xs text-[#0A0D14] dark:text-[#F4F6FB] leading-6">
                   برای فعال‌سازی تایید دومرحله‌ای، ابتدا باید از فرم «تنظیم رمز عبور برای حساب» در بالا یک رمز عبور ثبت کنید.
                 </p>
               ) : (
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
                   <div className="flex-1 space-y-1.5">
-                    <label htmlFor="two-factor-pw" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                    <label htmlFor="two-factor-pw" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                       رمز عبور فعلی برای تایید
                     </label>
                     <input
@@ -2262,7 +2262,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                       value={twoFactorPw}
                       onChange={(e) => setTwoFactorPw(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-left text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+                      className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
                     />
                   </div>
                   <button
@@ -2272,7 +2272,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                     className={`h-11 px-5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
                       user.twoFactorEnabled
                         ? 'bg-[#FEF3F2] dark:bg-[#2F1517] border border-[#FECDCA] dark:border-[#7A271A] hover:bg-[#FEE4E2] dark:hover:bg-[#3B1B1D] text-[#B42318] dark:text-[#FDA29B]'
-                        : 'bg-[#1453D6] hover:bg-[#0F44B5] text-white'
+                        : 'bg-[#4F46E5] hover:bg-[#4338CA] text-white'
                     }`}
                   >
                     {twoFactorBusy
@@ -2285,13 +2285,13 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
               )}
             </form>
 
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <section className="bento-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
+                <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#067647] dark:text-[#6CE9A6]" strokeWidth={1.5} />
                   <span>مدیریت نشست‌های فعال</span>
                 </h2>
-                <p className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
+                <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">
                   اگر در دستگاه دیگری وارد حساب خود شده‌اید، می‌توانید همه نشست‌های فعال را یکجا ببندید.
                 </p>
               </div>
@@ -2299,21 +2299,21 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                 type="button"
                 onClick={() => logoutDemoUser(true)}
                 data-testid="logout-all-devices-btn"
-                className="h-11 px-5 rounded-lg bg-[#FDF1E8] dark:bg-[#2C1E10] hover:bg-[#FCE6D6] dark:hover:bg-[#3B2815] text-[#A84500] dark:text-[#FBBF24] border border-[#F5D6BE] dark:border-[#6B3A14] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                className="h-11 px-5 rounded-lg bg-[#FFF7ED] dark:bg-[#2C1810] hover:bg-[#FCE6D6] dark:hover:bg-[#3B2815] text-[#EA580C] dark:text-[#FBBF24] border border-[#F5D6BE] dark:border-[#6B3A14] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
               >
                 خروج از همه دستگاه‌ها
               </button>
             </section>
 
             {/* Delete Account Section */}
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#FECDCA] dark:border-[#7A271A] p-6 sm:p-8 space-y-4">
+            <section className="bg-white dark:bg-[#0F131C] rounded-2xl border border-[#FECDCA] dark:border-[#7A271A] p-6 sm:p-8 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h2 className="text-base font-semibold text-[#B42318] dark:text-[#FDA29B] flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-[#B42318] dark:text-[#FDA29B]" strokeWidth={1.5} />
                     <span>حذف دائمی حساب کاربری</span>
                   </h2>
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">
                     با حذف حساب کاربری، اطلاعات پروفایل، آدرس‌ها، لیست علاقه‌مندی و همه نشست‌های فعال شما به‌طور دائمی پاک می‌شوند.
                   </p>
                 </div>
@@ -2344,7 +2344,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   {deleteError && (
                     <p
                       role="alert"
-                      className="text-xs font-medium text-[#B42318] dark:text-[#FDA29B] bg-white dark:bg-[#141A24] p-2.5 rounded-lg border border-[#FECDCA] dark:border-[#7A271A]"
+                      className="text-xs font-medium text-[#B42318] dark:text-[#FDA29B] bg-white dark:bg-[#0F131C] p-2.5 rounded-lg border border-[#FECDCA] dark:border-[#7A271A]"
                     >
                       {deleteError}
                     </p>
@@ -2352,7 +2352,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
                     {user.hasPassword && (
                       <div className="flex-1 space-y-1">
-                        <label htmlFor="delete-account-pw" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+                        <label htmlFor="delete-account-pw" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                           رمز عبور فعلی برای تایید حذف
                         </label>
                         <input
@@ -2363,7 +2363,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                           onChange={(e) => setDeletePassword(e.target.value)}
                           placeholder="••••••••"
                           data-testid="delete-account-password"
-                          className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#FECDCA] dark:border-[#7A271A] text-xs text-left text-[#11161E] dark:text-[#F0F4F8]"
+                          className="w-full h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#FECDCA] dark:border-[#7A271A] text-xs text-left text-[#0A0D14] dark:text-[#F4F6FB]"
                         />
                       </div>
                     )}
@@ -2382,7 +2382,7 @@ export const AccountDashboard: React.FC<{ user: DemoUser }> = ({ user }) => {
                         setDeletePassword('');
                         setDeleteError(null);
                       }}
-                      className="h-10 px-4 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] whitespace-nowrap"
+                      className="h-10 px-4 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5] whitespace-nowrap"
                     >
                       انصراف
                     </button>

@@ -127,15 +127,15 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   if (!order && lookup?.requiresVerification) {
     return (
       <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-12">
-        <div className="max-w-lg mx-auto bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-7 sm:p-9 space-y-5 text-center">
-          <div className="w-14 h-14 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center mx-auto">
+        <div className="max-w-lg mx-auto bento-card p-7 sm:p-9 space-y-5 text-center">
+          <div className="w-14 h-14 rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" strokeWidth={1.5} />
           </div>
           <div className="space-y-2">
-            <h1 className="text-lg sm:text-xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h1 className="text-lg sm:text-xl font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               تایید دسترسی به فاکتور سفارش <span dir="ltr">{orderCode}</span>
             </h1>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-6">
+            <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-6">
               {lookup.isGuestOrder
                 ? 'برای حفاظت از اطلاعات شخصی، جهت مشاهده جزئیات و فاکتور این سفارش مهمان، شماره موبایل ثبت‌شده را وارد کنید.'
                 : 'این سفارش متعلق به یک حساب کاربری ثبت‌شده است. برای مشاهده فاکتور، ابتدا وارد حساب کاربری خود شوید.'}
@@ -144,7 +144,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
 
           {lookup.isGuestOrder ? (
             <form onSubmit={handleVerifyGuest} className="space-y-3 text-right">
-              <label htmlFor="confirm-verify-phone" className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] block">
+              <label htmlFor="confirm-verify-phone" className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] block">
                 شماره موبایل ثبت‌شده در سفارش
               </label>
               <input
@@ -156,7 +156,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                 placeholder="09123456789"
                 aria-invalid={verifyError ? true : undefined}
                 aria-describedby={verifyError ? 'confirm-verify-error' : undefined}
-                className="w-full h-11 px-3.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-sm text-left text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6] dark:focus:border-[#60A5FA]"
+                className="w-full h-11 px-3.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-sm text-left text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5] dark:focus:border-[#60A5FA]"
               />
               {verifyError && (
                 <p id="confirm-verify-error" role="alert" className="text-xs font-medium text-[#B42318] dark:text-[#FDA29B]">
@@ -166,7 +166,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               <button
                 type="submit"
                 disabled={verifying}
-                className="w-full min-h-[44px] h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors"
+                className="w-full min-h-[44px] h-11 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors"
               >
                 {verifying ? 'در حال بررسی...' : 'تایید و نمایش فاکتور'}
               </button>
@@ -175,7 +175,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <a
               href={buildHref('/account')}
               onClick={(e) => handleLinkClick(e, '/account')}
-              className="w-full min-h-[44px] h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center transition-colors"
+              className="w-full min-h-[44px] h-11 rounded-full btn-primary text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center transition-colors"
             >
               ورود به حساب کاربری
             </a>
@@ -237,16 +237,16 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-8 space-y-6">
       {/* Dynamic Status Header Banner */}
-      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-10 text-center space-y-5">
+      <section className="bento-card p-6 sm:p-10 text-center space-y-5">
         <div
           className={`w-14 h-14 rounded-xl border flex items-center justify-center mx-auto ${
             flow.isCancelled
               ? 'bg-[#FEF3F2] dark:bg-[#2F1517] border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B]'
               : flow.isExpired
-              ? 'bg-[#FFFAEB] dark:bg-[#2C1E10] border-[#FEDF89] dark:border-[#6B3A14] text-[#B54708] dark:text-[#FBBF24]'
+              ? 'bg-[#FFFAEB] dark:bg-[#2C1810] border-[#FEDF89] dark:border-[#6B3A14] text-[#B54708] dark:text-[#FBBF24]'
               : flow.isDelivered
               ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-              : 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5]'
+              : 'bg-[#EEF2FF] dark:bg-[#1E1B4B] border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC]'
           }`}
         >
           {flow.isCancelled ? (
@@ -266,10 +266,10 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               flow.isCancelled
                 ? 'bg-[#FEF3F2] dark:bg-[#2F1517] border-[#FECDCA] dark:border-[#7A271A] text-[#B42318] dark:text-[#FDA29B]'
                 : flow.isExpired
-                ? 'bg-[#FFFAEB] dark:bg-[#2C1E10] border-[#FEDF89] dark:border-[#6B3A14] text-[#B54708] dark:text-[#FBBF24]'
+                ? 'bg-[#FFFAEB] dark:bg-[#2C1810] border-[#FEDF89] dark:border-[#6B3A14] text-[#B54708] dark:text-[#FBBF24]'
                 : flow.isDelivered
                 ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-                : 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5]'
+                : 'bg-[#EEF2FF] dark:bg-[#1E1B4B] border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC]'
             }`}
           >
             وضعیت سفارش: {flow.badgeLabel}
@@ -279,7 +279,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             className={`inline-block px-3 py-1 rounded-lg border text-xs font-medium ${
               order.paymentStatus === 'paid'
                 ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-                : 'bg-[#F7F8FA] dark:bg-[#10151E] border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC]'
+                : 'bg-[#F4F5F7] dark:bg-[#0D111A] border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5]'
             }`}
           >
             وضعیت پرداخت: {paymentStatusLabel}
@@ -287,14 +287,14 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           {order.paymentMethod && (
             <span
               data-testid="invoice-payment-method-badge"
-              className="inline-block px-3 py-1 rounded-lg border border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium"
+              className="inline-block px-3 py-1 rounded-lg border border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-medium"
             >
               روش انتخابی: {getPaymentMethodLabel(order.paymentMethod)}
             </span>
           )}
         </div>
-        <h1 className="text-xl sm:text-3xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">{flow.headlineText}</h1>
-        <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] max-w-2xl mx-auto leading-7">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">{flow.headlineText}</h1>
+        <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] max-w-2xl mx-auto leading-7">
           {flow.summaryText}
         </p>
 
@@ -311,13 +311,13 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
 
         {/* Order Code + Payment Ref */}
         <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">شماره سفارش:</span>
+          <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5]">شماره سفارش:</span>
             <div className="flex items-center gap-2">
               <span
                 data-testid="confirmed-order-code"
                 dir="ltr"
-                className="text-sm sm:text-base font-semibold font-mono text-[#1453D6] dark:text-[#93B4F5]"
+                className="text-sm sm:text-base font-semibold font-mono text-[#4F46E5] dark:text-[#A5B4FC]"
               >
                 {order.orderCode}
               </span>
@@ -325,25 +325,25 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                 type="button"
                 onClick={() => copyText(order.orderCode, 'شماره سفارش')}
                 aria-label="کپی شماره سفارش"
-                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white dark:bg-[#141A24] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] border border-[#E4E8EE] dark:border-[#242E3E] inline-flex items-center justify-center transition-colors"
+                className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white dark:bg-[#0F131C] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] border border-[#E2E5EB] dark:border-[#1E2638] inline-flex items-center justify-center transition-colors"
               >
                 <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">وضعیت / کد رهگیری پرداخت:</span>
+          <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5]">وضعیت / کد رهگیری پرداخت:</span>
             {hasShaparakRef ? (
               <div className="flex items-center gap-2">
-                <span dir="ltr" className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                <span dir="ltr" className="text-sm sm:text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
                   {formatDigits(order.shaparakRef, numeralMode)}
                 </span>
                 <button
                   type="button"
                   onClick={() => copyText(order.shaparakRef, 'کد پیگیری')}
                   aria-label="کپی کد پیگیری"
-                  className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white dark:bg-[#141A24] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] border border-[#E4E8EE] dark:border-[#242E3E] inline-flex items-center justify-center transition-colors"
+                  className="min-w-[36px] min-h-[36px] p-1.5 rounded-lg bg-white dark:bg-[#0F131C] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] border border-[#E2E5EB] dark:border-[#1E2638] inline-flex items-center justify-center transition-colors"
                 >
                   <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
@@ -351,7 +351,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             ) : (
               <span
                 data-testid="invoice-payment-unpaid-note"
-                className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]"
+                className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5]"
               >
                 {paymentStatusLabel}
               </span>
@@ -363,10 +363,10 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       {/* Dynamic 4-Stage Fulfillment Status */}
       <section
         data-testid="invoice-fulfillment-section"
-        className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5"
+        className="bento-card p-6 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">وضعیت پردازش زنجیره تامین</h2>
+          <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">وضعیت پردازش زنجیره تامین</h2>
           <span
             data-testid="invoice-active-stage-label"
             className={`text-xs font-medium ${
@@ -376,7 +376,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                 ? 'text-[#B54708] dark:text-[#FBBF24]'
                 : flow.isDelivered
                 ? 'text-[#067647] dark:text-[#6CE9A6]'
-                : 'text-[#1453D6] dark:text-[#93B4F5]'
+                : 'text-[#4F46E5] dark:text-[#A5B4FC]'
             }`}
           >
             وضعیت فعلی: {flow.badgeLabel}
@@ -384,8 +384,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         </div>
 
         {order.adminNote && (
-          <div className="p-3.5 rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] flex items-center gap-2">
-            <MessageSquareText className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0" strokeWidth={1.5} />
+          <div className="p-3.5 rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] flex items-center gap-2">
+            <MessageSquareText className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0" strokeWidth={1.5} />
             <span>یادداشت واحد ارسال: {order.adminNote}</span>
           </div>
         )}
@@ -403,7 +403,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         ) : flow.isExpired ? (
           <div
             data-testid="invoice-expired-notice"
-            className="p-5 rounded-xl bg-[#FFFAEB] dark:bg-[#2C1E10] border border-[#FEDF89] dark:border-[#6B3A14] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[#B54708] dark:text-[#FBBF24]"
+            className="p-5 rounded-xl bg-[#FFFAEB] dark:bg-[#2C1810] border border-[#FEDF89] dark:border-[#6B3A14] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[#B54708] dark:text-[#FBBF24]"
           >
             <div className="flex items-start gap-3">
               <Clock className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.5} />
@@ -442,10 +442,10 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                   data-stage-state={isCompleted ? 'completed' : isActive ? 'active' : 'pending'}
                   className={`p-4 rounded-xl space-y-2 transition-colors ${
                     isActive
-                      ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] border-2 border-[#1453D6] dark:border-[#93B4F5]'
+                      ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] border-2 border-[#4F46E5] dark:border-[#A5B4FC]'
                       : isCompleted
                       ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39]'
-                      : 'bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] opacity-75'
+                      : 'bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] opacity-75'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -454,8 +454,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                         isCompleted
                           ? 'text-[#067647] dark:text-[#6CE9A6]'
                           : isActive
-                          ? 'text-[#1453D6] dark:text-[#93B4F5]'
-                          : 'text-[#576071] dark:text-[#8E99AA]'
+                          ? 'text-[#4F46E5] dark:text-[#A5B4FC]'
+                          : 'text-[#5C6678] dark:text-[#828FA6]'
                       }`}
                       strokeWidth={1.5}
                     />
@@ -464,15 +464,15 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                         isCompleted
                           ? 'text-[#067647] dark:text-[#6CE9A6]'
                           : isActive
-                          ? 'text-[#1453D6] dark:text-[#93B4F5] font-semibold'
-                          : 'text-[#576071] dark:text-[#8E99AA]'
+                          ? 'text-[#4F46E5] dark:text-[#A5B4FC] font-semibold'
+                          : 'text-[#5C6678] dark:text-[#828FA6]'
                       }`}
                     >
                       {statusText}
                     </span>
                   </div>
-                  <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">{stage.title}</p>
-                  <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] tabular-nums">{stage.desc}</p>
+                  <p className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">{stage.title}</p>
+                  <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] tabular-nums">{stage.desc}</p>
                 </div>
               );
             })}
@@ -483,12 +483,12 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       {/* Details 2-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Items Summary */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-5">
-          <div className="flex items-center justify-between border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
-            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+        <div className="lg:col-span-7 bento-card p-6 space-y-5">
+          <div className="flex items-center justify-between border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
+            <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
               اقلام سفارش ({formatDigits(order.items.length, numeralMode)} کالا)
             </h2>
-            <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC]">فاکتور رسمی الکترونیک</span>
+            <span className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5]">فاکتور رسمی الکترونیک</span>
           </div>
 
           <div className="space-y-3">
@@ -497,9 +497,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               return (
               <div
                 key={item.key}
-                className="p-3.5 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] flex items-center gap-3.5"
+                className="p-3.5 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] flex items-center gap-3.5"
               >
-                <div className="w-16 h-16 rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden shrink-0">
+                <div className="w-16 h-16 rounded-lg bg-white border border-[#E2E5EB] dark:border-[#1E2638] overflow-hidden shrink-0">
                   <SmartImage
                     src={item.image}
                     fallbackSrc={resolveFallbackProductImage(item.nameFa, item.slug)}
@@ -515,15 +515,15 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                   <a
                     href={buildHref(`/product/${item.slug}`)}
                     onClick={(e) => handleLinkClick(e, `/product/${item.slug}`)}
-                    className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] line-clamp-1 transition-colors"
+                    className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] line-clamp-1 transition-colors"
                   >
                     {displayTitle}
                   </a>
-                  <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                  <p className="text-[11px] text-[#3E4756] dark:text-[#A8B2C5] tabular-nums">
                     {item.colorName} · {item.storageLabel} · {formatDigits(item.qty, numeralMode)} عدد
                   </p>
                 </div>
-                <p className="text-xs sm:text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums shrink-0">
+                <p className="text-xs sm:text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums shrink-0">
                   {formatStorePrice(item.unitPrice * item.qty, storeSettings, numeralMode).formatted}
                 </p>
               </div>
@@ -531,14 +531,14 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             })}
           </div>
 
-          <div className="border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4 space-y-2.5 text-xs">
-            <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
+          <div className="border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4 space-y-2.5 text-xs">
+            <div className="flex justify-between text-[#3E4756] dark:text-[#A8B2C5]">
               <span>
                 {(order.productDiscount ?? 0) > 0
                   ? 'قیمت اولیه کالاها:'
                   : 'جمع قیمت کالاها:'}
               </span>
-              <span className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+              <span className="font-medium text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
                 {formatStorePrice(order.subtotal + (order.productDiscount || 0), storeSettings, numeralMode).formatted}
               </span>
             </div>
@@ -561,24 +561,24 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               </div>
             )}
             {(order.taxAmount ?? 0) > 0 && (
-              <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
+              <div className="flex justify-between text-[#3E4756] dark:text-[#A8B2C5]">
                 <span>{storeSettings.currencyAndTax?.tax?.labelFa || 'مالیات بر ارزش افزوده'}:</span>
-                <span data-testid="invoice-tax-amount" className="font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+                <span data-testid="invoice-tax-amount" className="font-medium text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
                   {formatStorePrice(order.taxAmount ?? 0, storeSettings, numeralMode).formatted}
                 </span>
               </div>
             )}
-            <div className="flex justify-between text-[#4A5464] dark:text-[#B4BECC]">
+            <div className="flex justify-between text-[#3E4756] dark:text-[#A8B2C5]">
               <span>روش ارسال ({getShippingCarrierLabel(order.shippingCarrier, order.deliverySlot)}):</span>
-              <span className="font-medium text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+              <span className="font-medium text-[#4F46E5] dark:text-[#A5B4FC] tabular-nums">
                 {order.shippingCost === 0
                   ? 'رایگان'
                   : formatStorePrice(order.shippingCost, storeSettings, numeralMode).formatted}
               </span>
             </div>
-            <div className="flex justify-between items-center pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E] text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <div className="flex justify-between items-center pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638] text-sm sm:text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               <span>مبلغ نهایی سفارش:</span>
-              <span className="text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+              <span className="text-[#4F46E5] dark:text-[#A5B4FC] tabular-nums">
                 {formatStorePrice(order.totalAmount, storeSettings, numeralMode).formatted}
               </span>
             </div>
@@ -587,32 +587,32 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
 
         {/* Recipient Info + Actions */}
         <div className="lg:col-span-5 space-y-5">
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] border-b border-[#E4E8EE] dark:border-[#242E3E] pb-3">
+          <div className="bento-card p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] border-b border-[#E2E5EB] dark:border-[#1E2638] pb-3">
               مشخصات تحویل‌گیرنده
             </h2>
             <div className="space-y-3 text-xs">
               <div className="flex items-start gap-2.5">
-                <User className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <User className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div>
-                  <p className="text-[#4A5464] dark:text-[#B4BECC]">نام و نام خانوادگی</p>
-                  <p className="font-semibold text-[#11161E] dark:text-[#F0F4F8] mt-0.5">{order.customerName}</p>
+                  <p className="text-[#3E4756] dark:text-[#A8B2C5]">نام و نام خانوادگی</p>
+                  <p className="font-semibold text-[#0A0D14] dark:text-[#F4F6FB] mt-0.5">{order.customerName}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <Phone className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <Phone className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div>
-                  <p className="text-[#4A5464] dark:text-[#B4BECC]">شماره تماس هماهنگی</p>
-                  <p dir="ltr" className="font-semibold text-[#11161E] dark:text-[#F0F4F8] mt-0.5 tabular-nums">
+                  <p className="text-[#3E4756] dark:text-[#A8B2C5]">شماره تماس هماهنگی</p>
+                  <p dir="ltr" className="font-semibold text-[#0A0D14] dark:text-[#F4F6FB] mt-0.5 tabular-nums">
                     {formatDigits(order.customerPhone, numeralMode)}
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <MapPin className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <div>
-                  <p className="text-[#4A5464] dark:text-[#B4BECC]">نشانی تحویل</p>
-                  <p className="font-medium text-[#11161E] dark:text-[#F0F4F8] mt-0.5 leading-6 tabular-nums">
+                  <p className="text-[#3E4756] dark:text-[#A8B2C5]">نشانی تحویل</p>
+                  <p className="font-medium text-[#0A0D14] dark:text-[#F4F6FB] mt-0.5 leading-6 tabular-nums">
                     {order.city ? `${order.city}، ` : ''}
                     {order.shippingAddress} (کد پستی: {formatDigits(order.postalCode, numeralMode)})
                   </p>
@@ -621,21 +621,21 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-3 no-print">
-            <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">اقدامات بعدی</h2>
+          <div className="bento-card p-6 space-y-3 no-print">
+            <h2 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">اقدامات بعدی</h2>
 
             {order.status !== 'cancelled' &&
               order.status !== 'expired' &&
               order.paymentStatus !== 'paid' && (
                 <div
                   data-testid="order-payment-gateway-card"
-                  className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-3"
+                  className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-3"
                 >
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">
-                    <CreditCard className="w-4 h-4 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
+                    <CreditCard className="w-4 h-4 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                     <span>تکمیل پرداخت آنلاین شاپرک</span>
                   </div>
-                  <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] leading-5">
+                  <p className="text-[11px] text-[#3E4756] dark:text-[#A8B2C5] leading-5">
                     این سفارش در انتظار پرداخت است. می‌توانید نتیجه تراکنش درگاه را ثبت کنید تا تاییدیه و اعلان وضعیت ارسال شود.
                   </p>
                   <div className="space-y-2">
@@ -681,7 +681,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                           setPaymentBusy(null);
                         }
                       }}
-                      className="btn-tap w-full h-10 rounded-lg bg-white dark:bg-[#141A24] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] border border-[#E4E8EE] dark:border-[#242E3E] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium transition-colors"
+                      className="btn-tap w-full h-10 rounded-lg bg-white dark:bg-[#0F131C] hover:bg-[#FEF3F2] dark:hover:bg-[#2F1517] border border-[#E2E5EB] dark:border-[#1E2638] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium transition-colors"
                     >
                       {paymentBusy === 'failed' ? 'در حال ثبت...' : 'شبیه‌سازی پرداخت ناموفق'}
                     </button>
@@ -693,7 +693,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               href={buildHref(`/tracking/${order.orderCode}`)}
               onClick={(e) => handleLinkClick(e, `/tracking/${order.orderCode}`)}
               data-testid="open-live-tracking-btn"
-              className="btn-tap w-full h-11 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+              className="btn-tap w-full h-11 rounded-full btn-primary text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Send className="w-4 h-4" strokeWidth={1.5} />
               <span>پیگیری لحظه‌ای وضعیت مرسوله</span>
@@ -702,7 +702,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <button
               type="button"
               onClick={() => window.print()}
-              className="btn-tap w-full h-10 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#E4E8EE] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              className="btn-tap w-full h-10 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Printer className="w-4 h-4" strokeWidth={1.5} />
               <span>چاپ رسید سفارش و فاکتور رسمی</span>
@@ -755,7 +755,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                       type="button"
                       disabled={cancelling}
                       onClick={() => setCancelConfirmOpen(false)}
-                      className="btn-tap px-4 h-10 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] text-xs font-medium transition-colors"
+                      className="btn-tap px-4 h-10 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] text-xs font-medium transition-colors"
                     >
                       انصراف
                     </button>
@@ -766,7 +766,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <a
               href={buildHref('/catalog')}
               onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="w-full min-h-[40px] text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full min-h-[40px] text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <span>بازگشت به فروشگاه و ادامه خرید</span>
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />

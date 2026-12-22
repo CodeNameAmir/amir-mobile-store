@@ -34,7 +34,7 @@ export const CompareTray: React.FC = () => {
         aria-label="سینی مقایسه محصولات"
         className="ui-tray-enter fixed bottom-[76px] md:bottom-4 right-3 md:right-5 z-40 no-print"
       >
-        <div className="bg-[#13171F] dark:bg-[#1A2230] text-white rounded-xl border border-white/10 dark:border-[#2E3A4E] p-1.5 shadow-lg flex items-center gap-1.5">
+        <div className="bg-[#0B0F17]/95 dark:bg-[#141B27]/95 backdrop-blur-md text-white rounded-2xl border border-white/15 p-1.5 shadow-xl flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setCollapsed(false)}
@@ -48,7 +48,7 @@ export const CompareTray: React.FC = () => {
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
             data-testid="open-compare-page-btn"
-            className="min-h-[40px] px-3 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+            className="min-h-[40px] px-3 rounded-lg bg-white hover:bg-[#EBEDF1] text-[#0A0D14] text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap"
           >
             <span>مقایسه</span>
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -65,7 +65,7 @@ export const CompareTray: React.FC = () => {
       aria-label="سینی مقایسه محصولات"
       className="ui-tray-enter fixed bottom-[76px] md:bottom-4 right-3 left-3 md:left-auto md:right-6 md:max-w-xl z-40 no-print"
     >
-      <div className="bg-[#13171F] dark:bg-[#1A2230] text-white rounded-2xl border border-white/10 dark:border-[#2E3A4E] px-3 py-2.5 sm:p-3 shadow-lg flex items-center justify-between gap-2 sm:gap-3">
+      <div className="bg-[#0B0F17]/95 dark:bg-[#141B27]/95 backdrop-blur-md text-white rounded-2xl border border-white/15 px-3 py-2.5 sm:p-3 shadow-2xl flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <button
             type="button"
@@ -76,7 +76,7 @@ export const CompareTray: React.FC = () => {
           >
             <ChevronDown className="w-4 h-4" strokeWidth={1.6} />
           </button>
-          <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#1453D6] text-white items-center justify-center shrink-0">
+          <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#4F46E5] text-white items-center justify-center shrink-0">
             <Scale className="w-4 h-4" strokeWidth={1.5} />
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
@@ -125,7 +125,7 @@ export const CompareTray: React.FC = () => {
             href={buildHref('/compare')}
             onClick={(e) => handleLinkClick(e, '/compare')}
             data-testid="open-compare-page-btn"
-            className="h-10 sm:h-9 px-3 sm:px-4 rounded-lg bg-white hover:bg-[#F1F3F6] text-[#11161E] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="h-10 sm:h-9 px-3 sm:px-4 rounded-lg bg-white hover:bg-[#EBEDF1] text-[#0A0D14] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <span>مقایسه ({formatDigits(selected.length, numeralMode)} از {formatDigits(3, numeralMode)})</span>
             <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} />

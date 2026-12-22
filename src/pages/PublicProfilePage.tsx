@@ -84,7 +84,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 lg:px-8 py-12" aria-busy="true">
-        <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-8 space-y-6">
+        <div className="bento-card p-8 space-y-6">
           <div className="flex items-center gap-5">
             <SkeletonBox className="w-20 h-20 rounded-xl shrink-0" />
             <div className="space-y-3 flex-1">
@@ -121,14 +121,14 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
     <div className="max-w-3xl mx-auto px-4 lg:px-8 py-10 space-y-6">
       <section
         data-testid="public-profile-card"
-        className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
+        className="bento-card overflow-hidden"
       >
         <div className="h-24 sm:h-28 bg-[#13171F] border-b border-[#232936]" />
         <div className="px-6 sm:px-8 pb-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-              <div className="-mt-14 sm:-mt-16 w-24 h-24 rounded-2xl bg-white dark:bg-[#141A24] p-1.5 border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
-                <div className="w-full h-full rounded-xl bg-[#EEF3FC] dark:bg-[#1B2B4A] border border-[#D4E2FC] dark:border-[#2A4270] text-[#1453D6] dark:text-[#93B4F5] flex items-center justify-center overflow-hidden">
+              <div className="-mt-14 sm:-mt-16 w-24 h-24 rounded-2xl bg-white dark:bg-[#0F131C] p-1.5 border border-[#E2E5EB] dark:border-[#1E2638] shrink-0">
+                <div className="w-full h-full rounded-xl bg-[#EEF2FF] dark:bg-[#1E1B4B] border border-[#D4E2FC] dark:border-[#2A4270] text-[#4F46E5] dark:text-[#A5B4FC] flex items-center justify-center overflow-hidden">
                   {profile.avatarUrl ? (
                     <img
                       src={profile.avatarUrl}
@@ -142,7 +142,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
               </div>
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
                     {profile.fullName}
                   </h1>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#ECFDF3] dark:bg-[#052E1C] text-[#067647] dark:text-[#6CE9A6] border border-[#ABEFC6] dark:border-[#0B5E39] text-[11px] font-medium">
@@ -153,7 +153,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
                 <p
                   dir="ltr"
                   data-testid="public-profile-username"
-                  className="text-sm font-mono font-medium text-[#1453D6] dark:text-[#93B4F5] text-right"
+                  className="text-sm font-mono font-medium text-[#4F46E5] dark:text-[#A5B4FC] text-right"
                 >
                   @{profile.username}
                 </p>
@@ -164,7 +164,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
               <button
                 type="button"
                 onClick={() => handleCopy('username')}
-                className="min-h-[40px] px-3.5 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#E4E8EE] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-[40px] px-3.5 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 {copiedType === 'username' ? (
                   <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -176,7 +176,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
               <button
                 type="button"
                 onClick={() => handleCopy('link')}
-                className="min-h-[40px] px-3.5 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-[40px] px-3.5 rounded-full btn-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 {copiedType === 'link' ? (
                   <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -188,21 +188,21 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#E4E8EE] dark:border-[#242E3E]">
-            <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-1">
-              <p className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#1453D6] dark:text-[#93B4F5]" strokeWidth={1.5} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#E2E5EB] dark:border-[#1E2638]">
+            <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-1">
+              <p className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#A5B4FC]" strokeWidth={1.5} />
                 <span>تاریخ عضویت</span>
               </p>
-              <p className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+              <p className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
                 {joinedLabel || 'عضو فروشگاه'}
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] space-y-1">
-              <p className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC]">
+            <div className="p-4 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] space-y-1">
+              <p className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5]">
                 حریم خصوصی پروفایل عمومی
               </p>
-              <p className="text-xs text-[#11161E] dark:text-[#F0F4F8] leading-6">
+              <p className="text-xs text-[#0A0D14] dark:text-[#F4F6FB] leading-6">
                 اطلاعات تماس، ایمیل، نشانی‌ها و سوابق سفارش در صفحه عمومی نمایش داده نمی‌شوند.
               </p>
             </div>
@@ -212,7 +212,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
             <a
               href={buildHref('/catalog')}
               onClick={(e) => handleLinkClick(e, '/catalog')}
-              className="min-h-[44px] px-4 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#E4E8EE] dark:hover:bg-[#253042] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
+              className="min-h-[44px] px-4 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] text-[#0A0D14] dark:text-[#F4F6FB] text-xs font-medium inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
             >
               <ShoppingBag className="w-4 h-4" strokeWidth={1.5} />
               <span>ورود به کاتالوگ محصولات</span>
@@ -222,7 +222,7 @@ export const PublicProfilePage: React.FC<PublicProfilePageProps> = ({ username }
               <a
                 href={buildHref('/account')}
                 onClick={(e) => handleLinkClick(e, '/account')}
-                className="min-h-[44px] px-4 rounded-lg bg-[#13171F] dark:bg-[#1B2B4A] hover:bg-[#1453D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
+                className="min-h-[44px] px-4 rounded-lg bg-[#13171F] dark:bg-[#1E1B4B] hover:bg-[#4F46E5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 w-full sm:w-auto transition-colors"
               >
                 <span>مدیریت نام کاربری در پنل حساب</span>
               </a>

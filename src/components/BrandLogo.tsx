@@ -21,7 +21,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   if (logoUrl && logoUrl.trim()) {
     return (
       <div
-        className={`w-12 h-12 rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden flex items-center justify-center shrink-0 ${className}`}
+        className={`w-12 h-12 rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] overflow-hidden flex items-center justify-center shrink-0 ${className}`}
       >
         <SmartImage
           src={logoUrl}
@@ -42,7 +42,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     switch (key) {
       case 'apple':
         return (
-          <svg viewBox="0 0 24 24" className="w-6 h-6 text-[#11161E] dark:text-[#F0F4F8]" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="w-6 h-6 text-[#0A0D14] dark:text-[#F4F6FB]" fill="currentColor" aria-hidden="true">
             <path d="M16.365 12.64c-.022-2.29 1.87-3.39 1.955-3.44-1.066-1.56-2.725-1.774-3.314-1.799-1.41-.143-2.753.83-3.467.83-.715 0-1.82-.81-2.99-.788-1.538.023-2.956.895-3.748 2.273-1.6 2.776-.409 6.889 1.15 9.14.763 1.102 1.67 2.34 2.86 2.295 1.15-.046 1.584-.743 2.974-.743 1.39 0 1.78.743 2.994.72 1.235-.022 2.017-1.123 2.774-2.228.875-1.278 1.236-2.515 1.257-2.58-.028-.012-2.415-.927-2.445-3.68zM14.086 5.915c.633-.768 1.06-1.834.943-2.9-.912.037-2.017.607-2.671 1.375-.587.678-1.101 1.763-.963 2.804 1.018.08 2.057-.511 2.691-1.279z" />
           </svg>
         );
@@ -92,7 +92,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'honor':
         return (
-          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#11161E] dark:text-[#F0F4F8]" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" fill="currentColor" aria-hidden="true">
             <text
               x="44"
               y="16.5"
@@ -109,7 +109,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'anker':
         return (
-          <svg viewBox="0 0 88 26" className="w-16 h-5 text-[#11161E] dark:text-[#F0F4F8]" aria-hidden="true">
+          <svg viewBox="0 0 88 26" className="w-16 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" aria-hidden="true">
             <path
               d="M9.5 20.5L15 5.5l5.5 15h-2.8l-1-3h-3.5l-1 3H9.5zm4.4-5.4h2.2L15 11.4l-1.1 3.7z"
               fill="#00A9E0"
@@ -126,7 +126,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'motorola':
         return (
-          <svg viewBox="0 0 32 32" className="w-7 h-7 text-[#11161E] dark:text-[#F0F4F8]" aria-hidden="true">
+          <svg viewBox="0 0 32 32" className="w-7 h-7 text-[#0A0D14] dark:text-[#F4F6FB]" aria-hidden="true">
             <circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" strokeWidth="2.1" />
             <path
               d="M8.5 22.8L12.6 8.8l3.4 9.2 3.4-9.2 4.1 14h-2.3l-2-7.1-3.2 8-3.2-8-2 7.1H8.5z"
@@ -137,7 +137,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'nothing':
         return (
-          <svg viewBox="0 0 92 24" className="w-16 h-5 text-[#11161E] dark:text-[#F0F4F8]" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 92 24" className="w-16 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" fill="currentColor" aria-hidden="true">
             <circle cx="10" cy="12" r="1.4" />
             <circle cx="14" cy="12" r="1.4" />
             <circle cx="18" cy="8" r="1.4" />
@@ -158,7 +158,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'qcy':
         return (
-          <svg viewBox="0 0 76 26" className="w-15 h-5 text-[#11161E] dark:text-[#F0F4F8]" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 76 26" className="w-15 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" fill="currentColor" aria-hidden="true">
             <circle cx="21" cy="13" r="6.8" fill="none" stroke="currentColor" strokeWidth="2.5" />
             <path d="M23.5 15.2l3.8 3.8" stroke="#3B82F6" strokeWidth="2.5" strokeLinecap="round" />
             <path
@@ -181,7 +181,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'romoss':
         return (
-          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#11161E] dark:text-[#F0F4F8]" aria-hidden="true">
+          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" aria-hidden="true">
             <circle cx="12" cy="12" r="7.5" fill="none" stroke="#E53935" strokeWidth="2" />
             <path d="M13 7l-3.5 5.5h3L11 17l4-5.5h-3L13 7z" fill="#E53935" />
             <text
@@ -201,7 +201,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'topomax':
         return (
-          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#11161E] dark:text-[#F0F4F8]" aria-hidden="true">
+          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" aria-hidden="true">
             <path d="M7 6h10l-3 12H10.5L12.6 9H7V6z" fill="#3B82F6" />
             <text
               x="53"
@@ -220,7 +220,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'musicapollo':
         return (
-          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#11161E] dark:text-[#F0F4F8]" aria-hidden="true">
+          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" aria-hidden="true">
             <rect x="6" y="10" width="2.2" height="5" rx="1" fill="#3B82F6" />
             <rect x="10.2" y="6.5" width="2.2" height="12" rx="1" fill="#3B82F6" />
             <rect x="14.4" y="8.5" width="2.2" height="8" rx="1" fill="#3B82F6" />
@@ -241,7 +241,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'sony':
         return (
-          <svg viewBox="0 0 80 24" className="w-14 h-5 text-[#11161E] dark:text-[#F0F4F8]" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 80 24" className="w-14 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" fill="currentColor" aria-hidden="true">
             <text
               x="40"
               y="16.5"
@@ -258,7 +258,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       case 'baseus':
         return (
-          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#11161E] dark:text-[#F0F4F8]" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 88 24" className="w-16 h-5 text-[#0A0D14] dark:text-[#F4F6FB]" fill="currentColor" aria-hidden="true">
             <text
               x="44"
               y="16.2"
@@ -314,7 +314,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       default:
         return (
-          <span className="font-mono text-xs font-semibold tracking-wider text-[#11161E] dark:text-[#F0F4F8] uppercase">
+          <span className="font-mono text-xs font-semibold tracking-wider text-[#0A0D14] dark:text-[#F4F6FB] uppercase">
             {brandName}
           </span>
         );
@@ -323,7 +323,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   return (
     <div
-      className={`w-full max-w-[84px] h-11 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] group-hover:bg-[#EEF3FC] dark:group-hover:bg-[#1B2B4A] border border-[#E4E8EE] dark:border-[#242E3E] group-hover:border-[#D4E2FC] dark:group-hover:border-[#2C457A] px-2 flex items-center justify-center transition-colors shrink-0 ${className}`}
+      className={`w-full max-w-[84px] h-11 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] group-hover:bg-[#EEF2FF] dark:group-hover:bg-[#1E1B4B] border border-[#E2E5EB] dark:border-[#1E2638] group-hover:border-[#D4E2FC] dark:group-hover:border-[#2C457A] px-2 flex items-center justify-center transition-colors shrink-0 ${className}`}
     >
       {renderSvg()}
     </div>

@@ -46,16 +46,16 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
   const { recentlyAdded, triggerAdded } = useTemporarilyAdded(1400);
 
   return (
-    <div className="ui-enter bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 space-y-3 relative card-lift">
+    <div className="ui-enter surface-card rounded-2xl p-4 space-y-3 relative card-lift">
       <button
         type="button"
         onClick={() => onRemove(product.id)}
         aria-label={`حذف ${product.nameFa}`}
-        className="btn-tap absolute top-2.5 left-2.5 w-9 h-9 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] hover:bg-[#FEF3F2] dark:hover:bg-[#3A1717] text-[#4A5464] dark:text-[#B4BECC] hover:text-[#B42318] dark:hover:text-[#FDA29B] flex items-center justify-center z-10"
+        className="btn-tap absolute top-2.5 left-2.5 w-9 h-9 rounded-lg bg-[#EBEDF1] dark:bg-[#151B28] hover:bg-[#FEF3F2] dark:hover:bg-[#3A1717] text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#B42318] dark:hover:text-[#FDA29B] flex items-center justify-center z-10"
       >
         <X className="w-4 h-4" strokeWidth={1.5} />
       </button>
-      <div className="h-36 sm:h-40 w-full max-w-[180px] mx-auto rounded-lg bg-white border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden p-2">
+      <div className="h-36 sm:h-40 w-full max-w-[180px] mx-auto rounded-lg bg-white border border-[#E2E5EB] dark:border-[#1E2638] overflow-hidden p-2">
         <SmartImage
           src={product.image}
           fallbackSrc={resolveFallbackProductImage(product.brand, product.category)}
@@ -70,16 +70,16 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
       <a
         href={href}
         onClick={(e) => onNavigate(e, `/product/${product.slug}`)}
-        className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] hover:text-[#1453D6] dark:hover:text-[#93B4F5] text-right line-clamp-2 leading-5 min-h-[40px] block"
+        className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] text-right line-clamp-2 leading-5 min-h-[40px] block"
       >
         {product.nameFa}
       </a>
       <div className="flex items-center justify-between text-[11px]">
-        <span className="inline-flex items-center gap-1 font-medium text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
-          <Star className="w-3.5 h-3.5 text-[#A84500] dark:text-[#FBBF24] fill-[#A84500] dark:fill-[#FBBF24]" strokeWidth={1.5} />
+        <span className="inline-flex items-center gap-1 font-medium text-[#0A0D14] dark:text-[#F4F6FB] tabular-nums">
+          <Star className="w-3.5 h-3.5 text-[#EA580C] dark:text-[#FBBF24] fill-[#EA580C] dark:fill-[#FBBF24]" strokeWidth={1.5} />
           {formatDigits(product.rating, numeralMode)}
         </span>
-        <span className="font-semibold text-[#1453D6] dark:text-[#93B4F5] tabular-nums">
+        <span className="font-semibold text-[#4F46E5] dark:text-[#A5B4FC] tabular-nums">
           {formatToman(product.price, numeralMode)} تومان
         </span>
       </div>
@@ -94,7 +94,7 @@ const CompareProductHeaderCard: React.FC<CompareProductHeaderCardProps> = ({
         className={`btn-tap w-full h-10 sm:h-9 rounded-lg disabled:opacity-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 ${
           recentlyAdded
             ? 'bg-[#ECFDF3] dark:bg-[#052E1C] border border-[#ABEFC6] dark:border-[#0B5E39] text-[#067647] dark:text-[#6CE9A6]'
-            : 'bg-[#F7F8FA] dark:bg-[#10151E] hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] border border-[#DCE1E8] dark:border-[#2A3548] text-[#11161E] dark:text-[#F0F4F8]'
+            : 'bg-[#F4F5F7] dark:bg-[#0D111A] hover:bg-[#E2E5EB] dark:hover:bg-[#151B28] border border-[#DCE1E8] dark:border-[#273147] text-[#0A0D14] dark:text-[#F4F6FB]'
         }`}
       >
         {recentlyAdded ? (
@@ -272,28 +272,29 @@ export const ComparePage: React.FC = () => {
           { label: 'مقایسه تخصصی محصولات' },
         ]}
       />
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
-            <Scale className="w-4 h-4" strokeWidth={1.5} />
+      <div className="bento-obsidian relative overflow-hidden rounded-[28px] border border-white/10 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 text-white shadow-[0_20px_50px_-22px_rgba(9,12,20,0.55)]">
+        <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/15 text-[#C7D2FE] text-xs font-bold">
+            <Scale className="w-4 h-4" strokeWidth={1.75} />
             <span>مقایسه تخصصی مشخصات فنی</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8] tabular-nums">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white tabular-nums">
             مقایسه کنار هم محصولات ({formatDigits(selectedProducts.length, numeralMode)} از {formatDigits(3, numeralMode)})
           </h1>
-          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC]">
+          <p className="text-xs sm:text-sm text-[#CBD5E1]">
             مشخصات نمایشگر، تراشه، دوربین، باتری، مشخصات ویژه و قیمت گوشی‌ها را به‌صورت دقیق مقایسه کنید.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="relative z-10 flex flex-wrap items-center gap-3">
           {selectedProducts.length >= 2 && (
-            <label className="inline-flex items-center gap-2 px-3.5 py-2.5 sm:py-2 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] cursor-pointer">
+            <label className="inline-flex items-center gap-2 px-4 py-2.5 sm:py-2 rounded-full bg-white/12 border border-white/15 text-xs font-semibold text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={onlyDifferences}
                 onChange={(e) => setOnlyDifferences(e.target.checked)}
-                className="w-4 h-4 accent-[#1453D6]"
+                className="w-4 h-4 accent-[#818CF8]"
               />
               <span>فقط نمایش تفاوت‌ها</span>
             </label>
@@ -302,9 +303,9 @@ export const ComparePage: React.FC = () => {
             <button
               type="button"
               onClick={clearCompare}
-              className="h-11 sm:h-10 px-4 rounded-lg bg-[#FEF3F2] dark:bg-[#3A1717] hover:bg-[#FEE4E2] dark:hover:bg-[#4D1E1E] text-[#B42318] dark:text-[#FDA29B] text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="h-11 sm:h-10 px-4 rounded-full bg-[#DC2626]/20 hover:bg-[#DC2626]/35 border border-[#F87171]/30 text-[#FECACA] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
-              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+              <Trash2 className="w-4 h-4" strokeWidth={1.65} />
               <span>پاک کردن لیست</span>
             </button>
           )}
@@ -313,9 +314,9 @@ export const ComparePage: React.FC = () => {
 
       {/* Add product selector if slots remain */}
       {selectedProducts.length < 3 && (
-        <div className="bg-[#F1F3F6] dark:bg-[#10151E] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] inline-flex items-center gap-1.5 tabular-nums">
-            <Plus className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
+        <div className="bg-[#EBEDF1] dark:bg-[#0D111A] rounded-xl border border-[#E2E5EB] dark:border-[#1E2638] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] inline-flex items-center gap-1.5 tabular-nums">
+            <Plus className="w-4 h-4 text-[#3E4756] dark:text-[#A8B2C5]" strokeWidth={1.5} />
             افزودن محصول برای مقایسه ({formatDigits(3 - selectedProducts.length, numeralMode)} جایگاه خالی)
           </span>
           <select
@@ -324,7 +325,7 @@ export const ComparePage: React.FC = () => {
             onChange={(e) => {
               if (e.target.value) toggleCompare(e.target.value);
             }}
-            className="h-11 sm:h-10 px-3 rounded-lg bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] sm:w-80 focus:outline-none focus:border-[#1453D6]"
+            className="h-11 sm:h-10 px-3 rounded-lg bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] sm:w-80 focus:outline-none focus:border-[#4F46E5]"
           >
             <option value="">انتخاب یک گوشی یا گجت</option>
             {availableToAdd.map((p) => (
@@ -345,12 +346,12 @@ export const ComparePage: React.FC = () => {
           actionHref="/catalog"
         />
       ) : (
-        <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden">
+        <div className="surface-card rounded-3xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-right border-collapse">
               <thead>
-                <tr className="border-b border-[#E4E8EE] dark:border-[#242E3E] bg-[#F7F8FA] dark:bg-[#10151E]">
-                  <th className="w-44 p-5 text-xs font-semibold text-[#4A5464] dark:text-[#B4BECC] align-top">
+                <tr className="border-b border-[#E2E5EB] dark:border-[#1E2638] bg-[#F4F5F7] dark:bg-[#0D111A]">
+                  <th className="w-44 p-5 text-xs font-semibold text-[#3E4756] dark:text-[#A8B2C5] align-top">
                     مشخصات فنی
                   </th>
                   {selectedProducts.map((product) => (
@@ -367,10 +368,10 @@ export const ComparePage: React.FC = () => {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E8EE] dark:divide-[#242E3E] text-xs" data-testid="compare-spec-rows">
+              <tbody className="divide-y divide-[#E2E5EB] dark:divide-[#1E2638] text-xs" data-testid="compare-spec-rows">
                 {visibleRows.map((row) => (
-                  <tr key={row.key} className="hover:bg-[#F7F8FA] dark:hover:bg-[#10151E]">
-                    <td className="p-4 font-medium text-[#4A5464] dark:text-[#B4BECC] bg-[#F7F8FA]/60 dark:bg-[#10151E]/60">
+                  <tr key={row.key} className="hover:bg-[#F4F5F7] dark:hover:bg-[#0D111A]">
+                    <td className="p-4 font-medium text-[#3E4756] dark:text-[#A8B2C5] bg-[#F4F5F7]/60 dark:bg-[#0D111A]/60">
                       {row.label}
                     </td>
                     {selectedProducts.map((p) => {
@@ -382,7 +383,7 @@ export const ComparePage: React.FC = () => {
                           className={`p-4 tabular-nums leading-6 transition-colors ${
                             isWinner
                               ? 'bg-[#ECFDF3]/70 dark:bg-[#052E1C]/60 text-[#067647] dark:text-[#6CE9A6] font-semibold'
-                              : 'font-medium text-[#11161E] dark:text-[#F0F4F8]'
+                              : 'font-medium text-[#0A0D14] dark:text-[#F4F6FB]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">

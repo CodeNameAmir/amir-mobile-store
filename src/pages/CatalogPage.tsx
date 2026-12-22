@@ -701,15 +701,15 @@ export const CatalogPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[#4A5464] dark:text-[#B4BECC]" strokeWidth={1.5} />
-          <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">فیلترهای تخصصی</h2>
+          <SlidersHorizontal className="w-4 h-4 text-[#3E4756] dark:text-[#A8B2C5]" strokeWidth={1.5} />
+          <h2 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">فیلترهای تخصصی</h2>
         </div>
         {hasActiveFilters && (
           <button
             type="button"
             data-testid="clear-all-filters-sidebar"
             onClick={resetFilters}
-            className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-md text-xs font-medium text-[#A84500] dark:text-[#FBBF24] hover:underline"
+            className="inline-flex items-center gap-1 min-h-[32px] px-2 rounded-md text-xs font-medium text-[#EA580C] dark:text-[#FBBF24] hover:underline"
           >
             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
             پاک کردن همه
@@ -718,8 +718,8 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {/* Nested Category Selector */}
-      <div className="space-y-2 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
-        <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">دسته‌بندی (تو در تو)</p>
+      <div className="space-y-2 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4">
+        <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">دسته‌بندی (تو در تو)</p>
         <div className="flex flex-col gap-1">
           <button
             type="button"
@@ -742,8 +742,8 @@ export const CatalogPage: React.FC = () => {
             }
             className={`px-3 py-2 sm:py-1.5 rounded-lg text-right text-xs font-medium transition-colors ${
               filters.category === 'all'
-                ? 'bg-[#1453D6] text-white'
-                : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                ? 'bg-[#4F46E5] text-white'
+                : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
             }`}
           >
             همه دسته‌بندی‌ها
@@ -775,8 +775,8 @@ export const CatalogPage: React.FC = () => {
                 style={{ paddingRight: `${12 + depth * 14}px` }}
                 className={`py-2 sm:py-1.5 pl-3 rounded-lg text-right text-xs font-medium transition-colors flex items-center gap-1.5 ${
                   active
-                    ? 'bg-[#1453D6] text-white'
-                    : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                    ? 'bg-[#4F46E5] text-white'
+                    : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                 }`}
               >
                 {depth > 0 && <span className="opacity-60">↳</span>}
@@ -788,51 +788,51 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {/* Availability & Express Toggles */}
-      <div className="space-y-2 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
+      <div className="space-y-2 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4">
         <label
           htmlFor="catalog-filter-instock"
           className="flex items-center justify-between gap-3 cursor-pointer min-h-[44px] sm:min-h-0 py-0.5"
         >
-          <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">فقط کالاهای موجود</span>
+          <span className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">فقط کالاهای موجود</span>
           <input
             id="catalog-filter-instock"
             type="checkbox"
             checked={filters.inStockOnly}
             onChange={(e) => setFilters((p) => ({ ...p, inStockOnly: e.target.checked }))}
-            className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
+            className="w-4 h-4 accent-[#4F46E5] rounded cursor-pointer"
           />
         </label>
         <label
           htmlFor="catalog-filter-discounted"
           className="flex items-center justify-between gap-3 cursor-pointer min-h-[44px] sm:min-h-0 py-0.5"
         >
-          <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">فقط کالاهای تخفیف‌دار</span>
+          <span className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">فقط کالاهای تخفیف‌دار</span>
           <input
             id="catalog-filter-discounted"
             type="checkbox"
             checked={filters.discountedOnly}
             onChange={(e) => setFilters((p) => ({ ...p, discountedOnly: e.target.checked }))}
-            className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
+            className="w-4 h-4 accent-[#4F46E5] rounded cursor-pointer"
           />
         </label>
         <label
           htmlFor="catalog-filter-express"
           className="flex items-center justify-between gap-3 cursor-pointer min-h-[44px] sm:min-h-0 py-0.5"
         >
-          <span className="text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]">ارسال اکسپرس ۳ ساعته</span>
+          <span className="text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]">ارسال اکسپرس ۳ ساعته</span>
           <input
             id="catalog-filter-express"
             type="checkbox"
             checked={filters.expressOnly}
             onChange={(e) => setFilters((p) => ({ ...p, expressOnly: e.target.checked }))}
-            className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
+            className="w-4 h-4 accent-[#4F46E5] rounded cursor-pointer"
           />
         </label>
       </div>
 
       {/* Brands */}
-      <div className="space-y-3 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
-        <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">برند سازنده</p>
+      <div className="space-y-3 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4">
+        <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">برند سازنده</p>
         <div className="relative">
           <input
             type="text"
@@ -840,9 +840,9 @@ export const CatalogPage: React.FC = () => {
             value={brandSearch}
             onChange={(e) => setBrandSearch(e.target.value)}
             placeholder="جستجوی برند (مثلاً Huawei)"
-            className="w-full h-10 sm:h-9 pr-8 pl-3 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:outline-none focus:border-[#1453D6]"
+            className="w-full h-10 sm:h-9 pr-8 pl-3 rounded-lg bg-[#EBEDF1] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:bg-white dark:focus:bg-[#0F131C] focus:outline-none focus:border-[#4F46E5]"
           />
-          <Search className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA] absolute right-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+          <Search className="w-3.5 h-3.5 text-[#5C6678] dark:text-[#828FA6] absolute right-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
         </div>
         <div className="space-y-1 max-h-48 overflow-y-auto pl-1">
           {visibleBrands.map((brand) => {
@@ -851,7 +851,7 @@ export const CatalogPage: React.FC = () => {
               <label
                 key={brand.id}
                 htmlFor={inputId}
-                className="flex items-center justify-between gap-2 cursor-pointer text-xs text-[#11161E] dark:text-[#F0F4F8] min-h-[40px] sm:min-h-0 py-0.5"
+                className="flex items-center justify-between gap-2 cursor-pointer text-xs text-[#0A0D14] dark:text-[#F4F6FB] min-h-[40px] sm:min-h-0 py-0.5"
               >
                 <span className="inline-flex items-center gap-2">
                   <input
@@ -859,7 +859,7 @@ export const CatalogPage: React.FC = () => {
                     type="checkbox"
                     checked={filters.brands.includes(brand.id)}
                     onChange={() => toggleBrand(brand.id)}
-                    className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
+                    className="w-4 h-4 accent-[#4F46E5] rounded cursor-pointer"
                   />
                   {brand.label}
                 </span>
@@ -870,14 +870,14 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {/* Dual Min / Max Price Range Filter */}
-      <div className="space-y-3 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
+      <div className="space-y-3 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">محدوده قیمت (تومان)</p>
+          <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">محدوده قیمت (تومان)</p>
           {isPriceFiltered && (
             <button
               type="button"
               onClick={() => setFilters((p) => ({ ...p, minPrice: 0, maxPrice: Infinity }))}
-              className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+              className="text-[11px] font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
             >
               بازنشانی
             </button>
@@ -901,7 +901,7 @@ export const CatalogPage: React.FC = () => {
 
         <div className="grid grid-cols-2 gap-2 pt-1">
           <div>
-            <label htmlFor="min-price-input" className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] block mb-1">
+            <label htmlFor="min-price-input" className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] block mb-1">
               از (تومان)
             </label>
             <input
@@ -911,11 +911,11 @@ export const CatalogPage: React.FC = () => {
               value={sliderMinPrice > 0 ? String(sliderMinPrice) : ''}
               placeholder="0"
               onChange={(e) => handlePriceInput('min', e.target.value)}
-              className="w-full h-9 sm:h-8 px-2 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-mono font-medium text-[#11161E] dark:text-[#F0F4F8] focus:bg-white dark:focus:bg-[#141A24] focus:border-[#1453D6] focus:outline-none"
+              className="w-full h-9 sm:h-8 px-2 rounded-lg bg-[#EBEDF1] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-[11px] font-mono font-medium text-[#0A0D14] dark:text-[#F4F6FB] focus:bg-white dark:focus:bg-[#0F131C] focus:border-[#4F46E5] focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="max-price-input" className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] block mb-1">
+            <label htmlFor="max-price-input" className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] block mb-1">
               تا (تومان)
             </label>
             <input
@@ -925,7 +925,7 @@ export const CatalogPage: React.FC = () => {
               value={isMaxPriceFiltered ? String(sliderMaxPrice) : ''}
               placeholder={String(catalogMaxPrice)}
               onChange={(e) => handlePriceInput('max', e.target.value)}
-              className="w-full h-9 sm:h-8 px-2 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] font-mono font-medium text-[#11161E] dark:text-[#F0F4F8] focus:bg-white dark:focus:bg-[#141A24] focus:border-[#1453D6] focus:outline-none"
+              className="w-full h-9 sm:h-8 px-2 rounded-lg bg-[#EBEDF1] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-[11px] font-mono font-medium text-[#0A0D14] dark:text-[#F4F6FB] focus:bg-white dark:focus:bg-[#0F131C] focus:border-[#4F46E5] focus:outline-none"
             />
           </div>
         </div>
@@ -933,8 +933,8 @@ export const CatalogPage: React.FC = () => {
 
       {/* Dynamic Storage Capacity */}
       {availableStorageChips.length > 0 && (
-        <div className="space-y-2.5 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4" data-testid="dynamic-storage-filters">
-          <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">ظرفیت حافظه داخلی</p>
+        <div className="space-y-2.5 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4" data-testid="dynamic-storage-filters">
+          <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">ظرفیت حافظه داخلی</p>
           <div className="flex flex-wrap gap-1.5">
             {availableStorageChips.map((cap) => {
               const selected = filters.storage === cap;
@@ -948,8 +948,8 @@ export const CatalogPage: React.FC = () => {
                   }
                   className={`px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     selected
-                      ? 'bg-[#1453D6] text-white'
-                      : 'bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#EAECEF] dark:hover:bg-[#253042] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                      ? 'bg-[#4F46E5] text-white'
+                      : 'bg-[#EBEDF1] dark:bg-[#151B28] text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                   }`}
                 >
                   {formatDigits(cap, numeralMode)}
@@ -962,8 +962,8 @@ export const CatalogPage: React.FC = () => {
 
       {/* Dynamic RAM Capacity */}
       {availableRamChips.length > 0 && (
-        <div className="space-y-2.5 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4" data-testid="dynamic-ram-filters">
-          <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">حافظه رم (RAM)</p>
+        <div className="space-y-2.5 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4" data-testid="dynamic-ram-filters">
+          <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">حافظه رم (RAM)</p>
           <div className="flex flex-wrap gap-1.5">
             {availableRamChips.map((ram) => {
               const selected = filters.ram === ram;
@@ -975,8 +975,8 @@ export const CatalogPage: React.FC = () => {
                   onClick={() => setFilters((p) => ({ ...p, ram: p.ram === ram ? null : ram }))}
                   className={`px-2.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     selected
-                      ? 'bg-[#1453D6] text-white'
-                      : 'bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#EAECEF] dark:hover:bg-[#253042] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                      ? 'bg-[#4F46E5] text-white'
+                      : 'bg-[#EBEDF1] dark:bg-[#151B28] text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                   }`}
                 >
                   {formatDigits(ram, numeralMode)}
@@ -989,14 +989,14 @@ export const CatalogPage: React.FC = () => {
 
       {/* Dynamic Available Color Swatches */}
       {(availableColors.length > 0 || productsLoading) && (
-        <div className="space-y-2.5 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4">
+        <div className="space-y-2.5 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">رنگ بدنه</p>
+            <p className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">رنگ بدنه</p>
             {availableColors.length > 12 && (
               <button
                 type="button"
                 onClick={() => setShowAllColors((prev) => !prev)}
-                className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                className="text-[11px] font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
               >
                 {showAllColors
                   ? 'نمایش کمتر'
@@ -1030,8 +1030,8 @@ export const CatalogPage: React.FC = () => {
                     }
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg border text-[11px] font-medium transition-colors ${
                       active
-                        ? 'border-[#1453D6] bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5]'
-                        : 'border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#C5CEDB] dark:hover:border-[#3A4A64]'
+                        ? 'border-[#4F46E5] bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC]'
+                        : 'border-[#E2E5EB] dark:border-[#1E2638] bg-white dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] hover:border-[#C5CEDB] dark:hover:border-[#3A4A64]'
                     }`}
                   >
                     <span
@@ -1049,12 +1049,12 @@ export const CatalogPage: React.FC = () => {
 
       {/* Dynamic Contextual Technical Attribute Filters */}
       {contextualAttributes.length > 0 && (
-        <div className="space-y-3 border-t border-[#E4E8EE] dark:border-[#242E3E] pt-4" data-testid="dynamic-attribute-filters">
+        <div className="space-y-3 border-t border-[#E2E5EB] dark:border-[#1E2638] pt-4" data-testid="dynamic-attribute-filters">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2">
-              <span className="text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8]">ویژگی‌های فنی</span>
+              <span className="text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">ویژگی‌های فنی</span>
               {activeAttributeEntries.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[10px] font-medium tabular-nums">
+                <span className="px-1.5 py-0.5 rounded bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-[10px] font-medium tabular-nums">
                   {formatDigits(activeAttributeEntries.length, numeralMode)} فعال
                 </span>
               )}
@@ -1064,7 +1064,7 @@ export const CatalogPage: React.FC = () => {
                 type="button"
                 aria-expanded={showAllTechSpecs}
                 onClick={() => setShowAllTechSpecs((prev) => !prev)}
-                className="text-[11px] font-medium text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                className="text-[11px] font-medium text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
               >
                 {showAllTechSpecs
                   ? 'نمایش کمتر'
@@ -1084,12 +1084,12 @@ export const CatalogPage: React.FC = () => {
                   <label
                     key={attr.id}
                     htmlFor={attrInputId}
-                    className="flex items-center justify-between gap-2 min-h-[44px] sm:min-h-0 py-2 sm:py-1.5 px-2.5 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] cursor-pointer text-[11px] font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                    className="flex items-center justify-between gap-2 min-h-[44px] sm:min-h-0 py-2 sm:py-1.5 px-2.5 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] cursor-pointer text-[11px] font-medium text-[#0A0D14] dark:text-[#F4F6FB]"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       <span>{attr.nameFa}</span>
                       {typeof boolCount === 'number' && boolCount > 0 && (
-                        <span className="text-[10px] text-[#576071] dark:text-[#8E99AA] tabular-nums">
+                        <span className="text-[10px] text-[#5C6678] dark:text-[#828FA6] tabular-nums">
                           ({formatDigits(boolCount, numeralMode)})
                         </span>
                       )}
@@ -1111,7 +1111,7 @@ export const CatalogPage: React.FC = () => {
                           return { ...prev, attributeFilters: nextAttrs };
                         });
                       }}
-                      className="w-4 h-4 accent-[#1453D6] rounded cursor-pointer"
+                      className="w-4 h-4 accent-[#4F46E5] rounded cursor-pointer"
                     />
                   </label>
                 );
@@ -1120,7 +1120,7 @@ export const CatalogPage: React.FC = () => {
               if (attr.options && attr.options.length > 0) {
                 return (
                   <div key={attr.id} className="space-y-1.5" data-testid={`attr-filter-${attr.code}`}>
-                    <p className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC]">{attr.nameFa}</p>
+                    <p className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5]">{attr.nameFa}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {attr.options.slice(0, 8).map((opt) => {
                         const isSelected = currentVal.trim().toLowerCase() === opt.value.trim().toLowerCase();
@@ -1144,8 +1144,8 @@ export const CatalogPage: React.FC = () => {
                             }}
                             className={`px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-medium transition-colors tabular-nums ${
                               isSelected
-                                ? 'bg-[#1453D6] text-white'
-                                : 'bg-[#F1F3F6] dark:bg-[#1C2432] text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#EAECEF] dark:hover:bg-[#253042] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                                ? 'bg-[#4F46E5] text-white'
+                                : 'bg-[#EBEDF1] dark:bg-[#151B28] text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#E2E5EB] dark:hover:bg-[#1E2638] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                             }`}
                           >
                             {formatDigits(opt.label, numeralMode)}
@@ -1162,7 +1162,7 @@ export const CatalogPage: React.FC = () => {
                   <label
                     htmlFor={`attr-input-${attr.code}`}
                     title={attr.unit ? `${attr.nameFa} (${attr.unit})` : attr.nameFa}
-                    className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC] block truncate"
+                    className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5] block truncate"
                   >
                     {attr.nameFa}
                   </label>
@@ -1184,7 +1184,7 @@ export const CatalogPage: React.FC = () => {
                       });
                     }}
                     placeholder={attr.unit ? `مثلاً ${attr.unit}` : 'مقدار...'}
-                    className="w-full h-9 sm:h-8 px-2 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-[11px] text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] focus:border-[#1453D6] focus:outline-none"
+                    className="w-full h-9 sm:h-8 px-2 rounded-lg bg-[#EBEDF1] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-[11px] text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:bg-white dark:focus:bg-[#0F131C] focus:border-[#4F46E5] focus:outline-none"
                   />
                 </div>
               );
@@ -1197,9 +1197,10 @@ export const CatalogPage: React.FC = () => {
 
   return (
     <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 md:py-8 space-y-4 sm:space-y-6">
-      {/* Breadcrumb + Header */}
-      <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="space-y-1.5">
+      {/* Bento Catalog Header */}
+      <div className="bento-obsidian relative overflow-hidden rounded-[28px] border border-white/10 p-5 sm:p-7 lg:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_20px_50px_-22px_rgba(9,12,20,0.55)] text-white">
+        <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 space-y-2.5">
           <Breadcrumb
             items={
               filters.category !== 'all'
@@ -1214,16 +1215,16 @@ export const CatalogPage: React.FC = () => {
                   ]
             }
           />
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">{categoryTitle}</h1>
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white">{categoryTitle}</h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="relative z-10 flex items-center gap-3">
           {gridLoading ? (
-            <SkeletonBox className="h-9 w-24 rounded-lg" />
+            <SkeletonBox className="h-9 w-24 rounded-full bg-white/15" />
           ) : (
             <span
               data-testid="catalog-total-count"
-              className="px-3.5 py-2 rounded-lg bg-[#F1F3F6] dark:bg-[#1C2432] text-[#11161E] dark:text-[#F0F4F8] text-xs font-medium tabular-nums"
+              className="px-4 py-2 rounded-full bg-white/12 backdrop-blur-md border border-white/15 text-white text-xs font-bold tabular-nums"
             >
               {formatDigits(totalMatchingCount, numeralMode)} کالا یافت شد
             </span>
@@ -1233,9 +1234,9 @@ export const CatalogPage: React.FC = () => {
             aria-expanded={mobileFiltersOpen}
             aria-controls="catalog-mobile-filter-drawer"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className="lg:hidden min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs font-medium transition-colors"
+            className="lg:hidden min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-white hover:bg-[#EEF2FF] text-[#0A0D14] text-xs font-extrabold transition-colors"
           >
-            <Filter className="w-4 h-4" strokeWidth={1.5} />
+            <Filter className="w-4 h-4" strokeWidth={1.85} />
             فیلترها
           </button>
         </div>
@@ -1250,19 +1251,19 @@ export const CatalogPage: React.FC = () => {
             return (
               <div
                 key={banner.id}
-                className="rounded-xl bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] p-4 flex items-center justify-between gap-4 overflow-hidden"
+                className="rounded-xl bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] p-4 flex items-center justify-between gap-4 overflow-hidden"
               >
                 <div className="space-y-1.5 min-w-0 flex-1">
                   {banner.badgeText && (
-                    <span className="inline-block px-2 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-[11px] font-medium">
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-[11px] font-medium">
                       {banner.badgeText}
                     </span>
                   )}
-                  <h2 className="text-sm sm:text-base font-semibold text-[#11161E] dark:text-[#F0F4F8] line-clamp-1">
+                  <h2 className="text-sm sm:text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB] line-clamp-1">
                     {banner.title}
                   </h2>
                   {banner.subtitle && (
-                    <p className="text-xs text-[#4A5464] dark:text-[#B4BECC] line-clamp-2">
+                    <p className="text-xs text-[#3E4756] dark:text-[#A8B2C5] line-clamp-2">
                       {banner.subtitle}
                     </p>
                   )}
@@ -1272,7 +1273,7 @@ export const CatalogPage: React.FC = () => {
                       target={isExt ? '_blank' : undefined}
                       rel={isExt ? 'noopener noreferrer' : undefined}
                       onClick={isExt ? undefined : (e) => handleLinkClick(e, safeLink)}
-                      className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#1453D6] dark:text-[#93B4F5] hover:underline"
+                      className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[#4F46E5] dark:text-[#A5B4FC] hover:underline"
                     >
                       <span>{banner.ctaLabel || 'مشاهده'}</span>
                       {isExt ? (
@@ -1284,7 +1285,7 @@ export const CatalogPage: React.FC = () => {
                   )}
                 </div>
                 {safeImg && (
-                  <div className="w-24 h-20 rounded-lg overflow-hidden bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] shrink-0">
+                  <div className="w-24 h-20 rounded-lg overflow-hidden bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] shrink-0">
                     <SmartImage
                       src={safeImg}
                       fallbackSrc={STORE_ASSETS.promoShowcase}
@@ -1306,7 +1307,7 @@ export const CatalogPage: React.FC = () => {
       {/* Main 2-column layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:block lg:col-span-3 min-w-0 bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-5 sticky top-32 lg:max-h-[calc(100vh-8.5rem)] lg:overflow-y-auto">
+        <aside className="hidden lg:block lg:col-span-3 min-w-0 bento-card p-5 sticky top-32 lg:max-h-[calc(100vh-8.5rem)] lg:overflow-y-auto">
           {filterSidebarContent}
         </aside>
 
@@ -1324,27 +1325,27 @@ export const CatalogPage: React.FC = () => {
               role="dialog"
               aria-modal="true"
               aria-label="فیلترهای تخصصی محصولات"
-              className="ui-drawer-rtl relative z-10 w-full max-w-sm bg-white dark:bg-[#141A24] h-full flex flex-col border-l border-[#E4E8EE] dark:border-[#242E3E]"
+              className="ui-drawer-rtl relative z-10 w-full max-w-sm bg-white dark:bg-[#0F131C] h-full flex flex-col border-l border-[#E2E5EB] dark:border-[#1E2638]"
             >
-              <div className="px-4 py-3 border-b border-[#E4E8EE] dark:border-[#242E3E] flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+              <div className="px-4 py-3 border-b border-[#E2E5EB] dark:border-[#1E2638] flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                   فیلترهای جستجو
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
-                  className="w-11 h-11 rounded-xl bg-[#F1F3F6] dark:bg-[#1C2432] text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-center"
+                  className="w-11 h-11 rounded-xl bg-[#EBEDF1] dark:bg-[#151B28] text-[#0A0D14] dark:text-[#F4F6FB] flex items-center justify-center"
                   aria-label="بستن فیلترها"
                 >
                   <X className="w-5 h-5" strokeWidth={1.5} />
                 </button>
               </div>
               <div className="flex-1 overflow-y-auto p-4">{filterSidebarContent}</div>
-              <div className="p-4 border-t border-[#E4E8EE] dark:border-[#242E3E] bg-white dark:bg-[#141A24]">
+              <div className="p-4 border-t border-[#E2E5EB] dark:border-[#1E2638] bg-white dark:bg-[#0F131C]">
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
-                  className="w-full h-11 rounded-xl bg-[#1453D6] hover:bg-[#0F44B5] text-white text-xs sm:text-sm font-semibold transition-colors tabular-nums"
+                  className="w-full h-11 rounded-full btn-primary text-white text-xs sm:text-sm font-semibold transition-colors tabular-nums"
                 >
                   مشاهده {formatDigits(totalMatchingCount, numeralMode)} کالا
                 </button>
@@ -1356,7 +1357,7 @@ export const CatalogPage: React.FC = () => {
         {/* Product Results Column */}
         <div className="lg:col-span-9 min-w-0 space-y-5">
           {/* Smart Search + Recent Searches + Sort Bar */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 space-y-3">
+          <div className="bento-card p-4 space-y-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <form onSubmit={handleCatalogSearchSubmit} className="relative flex-1 max-w-md">
                 <input
@@ -1369,13 +1370,13 @@ export const CatalogPage: React.FC = () => {
                     setFilters((p) => ({ ...p, searchQuery: e.target.value }));
                   }}
                   placeholder="جستجوی مدل یا برند در فهرست"
-                  className="w-full h-11 sm:h-10 pr-9 pl-3 rounded-lg bg-[#F1F3F6] dark:bg-[#10151E] text-xs text-[#11161E] dark:text-[#F0F4F8] placeholder:text-[#576071] dark:placeholder:text-[#8E99AA] focus:bg-white dark:focus:bg-[#141A24] border border-transparent focus:border-[#1453D6] focus:outline-none transition-colors"
+                  className="w-full h-11 sm:h-10 pr-9 pl-3 rounded-lg bg-[#EBEDF1] dark:bg-[#0D111A] text-xs text-[#0A0D14] dark:text-[#F4F6FB] placeholder:text-[#5C6678] dark:placeholder:text-[#828FA6] focus:bg-white dark:focus:bg-[#0F131C] border border-transparent focus:border-[#4F46E5] focus:outline-none transition-colors"
                 />
-                <Search className="w-4 h-4 text-[#576071] dark:text-[#8E99AA] absolute right-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+                <Search className="w-4 h-4 text-[#5C6678] dark:text-[#828FA6] absolute right-3 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               </form>
 
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-                <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] shrink-0">مرتب‌سازی</span>
+                <span className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5] shrink-0">مرتب‌سازی</span>
                 {SORT_OPTIONS.map((opt) => {
                   const active = filters.sortBy === opt.id;
                   return (
@@ -1386,12 +1387,12 @@ export const CatalogPage: React.FC = () => {
                       onClick={() => setFilters((p) => ({ ...p, sortBy: opt.id }))}
                       className={`relative min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'text-[#1453D6] dark:text-[#93B4F5]'
-                          : 'text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432] hover:text-[#11161E] dark:hover:text-[#F0F4F8]'
+                          ? 'text-[#4F46E5] dark:text-[#A5B4FC]'
+                          : 'text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28] hover:text-[#0A0D14] dark:hover:text-[#F4F6FB]'
                       }`}
                     >
                       {active && (
-                        <span className="absolute inset-0 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A]" />
+                        <span className="absolute inset-0 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B]" />
                       )}
                       <span className="relative z-10">{opt.label}</span>
                     </button>
@@ -1401,15 +1402,15 @@ export const CatalogPage: React.FC = () => {
             </div>
 
             {recentSearches.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4E8EE] dark:border-[#242E3E] text-[11px]">
-                <span className="font-medium text-[#4A5464] dark:text-[#B4BECC] inline-flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E5EB] dark:border-[#1E2638] text-[11px]">
+                <span className="font-medium text-[#3E4756] dark:text-[#A8B2C5] inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-[#5C6678] dark:text-[#828FA6]" strokeWidth={1.5} />
                   جستجوهای اخیر
                 </span>
                 {recentSearches.map((item) => (
                   <div
                     key={item}
-                    className="inline-flex items-center rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
+                    className="inline-flex items-center rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] overflow-hidden"
                   >
                     <button
                       type="button"
@@ -1417,7 +1418,7 @@ export const CatalogPage: React.FC = () => {
                         setLocalSearch(item);
                         setFilters((p) => ({ ...p, searchQuery: item }));
                       }}
-                      className="min-h-[44px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 hover:bg-[#EAECEF] dark:hover:bg-[#1C2432] font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                      className="min-h-[44px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 hover:bg-[#E2E5EB] dark:hover:bg-[#151B28] font-medium text-[#0A0D14] dark:text-[#F4F6FB]"
                     >
                       {item}
                     </button>
@@ -1425,7 +1426,7 @@ export const CatalogPage: React.FC = () => {
                       type="button"
                       aria-label={`حذف ${item} از تاریخچه`}
                       onClick={() => removeRecentSearch(item)}
-                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:pl-2 sm:pr-1.5 sm:py-1 inline-flex items-center justify-center text-[#576071] dark:text-[#8E99AA] hover:text-[#B42318] dark:hover:text-[#FDA29B]"
+                      className="min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 sm:pl-2 sm:pr-1.5 sm:py-1 inline-flex items-center justify-center text-[#5C6678] dark:text-[#828FA6] hover:text-[#B42318] dark:hover:text-[#FDA29B]"
                     >
                       <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" strokeWidth={1.5} />
                     </button>
@@ -1447,12 +1448,12 @@ export const CatalogPage: React.FC = () => {
               data-testid="catalog-active-filters"
               className="flex flex-wrap items-center gap-2 px-1"
             >
-              <span className="text-[11px] font-medium text-[#4A5464] dark:text-[#B4BECC]">فیلترهای فعال</span>
+              <span className="text-[11px] font-medium text-[#3E4756] dark:text-[#A8B2C5]">فیلترهای فعال</span>
               {filters.category !== 'all' && (
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, category: 'all' }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>{categoryTitle}</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1463,7 +1464,7 @@ export const CatalogPage: React.FC = () => {
                   key={brand}
                   type="button"
                   onClick={() => toggleBrand(brand)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>برند: {brand}</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1473,7 +1474,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, inStockOnly: false }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>فقط موجود</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1483,7 +1484,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, discountedOnly: false }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#FDF1E8] dark:bg-[#2C1E10] hover:bg-[#FAE3D1] dark:hover:bg-[#3A2715] text-[#A84500] dark:text-[#FBBF24] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#FFF7ED] dark:bg-[#2C1810] hover:bg-[#FAE3D1] dark:hover:bg-[#3A2715] text-[#EA580C] dark:text-[#FBBF24] text-xs font-medium transition-colors"
                 >
                   <span>دارای تخفیف</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1493,7 +1494,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, expressOnly: false }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>ارسال اکسپرس</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1503,7 +1504,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, minPrice: 0, maxPrice: Infinity }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium tabular-nums transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium tabular-nums transition-colors"
                 >
                   <span>
                     قیمت: {formatStorePrice(sliderMinPrice, storeSettings, numeralMode).value} تا{' '}
@@ -1516,7 +1517,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, storage: null }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>حافظه: {formatDigits(filters.storage, numeralMode)}</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1526,7 +1527,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, ram: null }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>رم: {formatDigits(filters.ram, numeralMode)}</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1536,7 +1537,7 @@ export const CatalogPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilters((p) => ({ ...p, colorId: null }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>
                     رنگ: {availableColors.find((c) => c.label === filters.colorId || c.id === filters.colorId)?.label ?? filters.colorId}
@@ -1551,7 +1552,7 @@ export const CatalogPage: React.FC = () => {
                     setLocalSearch('');
                     setFilters((p) => ({ ...p, searchQuery: '' }));
                   }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                 >
                   <span>عبارت: {filters.searchQuery}</span>
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -1576,7 +1577,7 @@ export const CatalogPage: React.FC = () => {
                         return { ...prev, attributeFilters: nextAttrs };
                       })
                     }
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF3FC] dark:bg-[#1B2B4A] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#EEF2FF] dark:bg-[#1E1B4B] hover:bg-[#DCE7FA] dark:hover:bg-[#23375E] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-medium transition-colors"
                   >
                     <span>
                       {label}: {formatDigits(displayVal, numeralMode)}
@@ -1589,7 +1590,7 @@ export const CatalogPage: React.FC = () => {
                 type="button"
                 data-testid="clear-all-filters-btn"
                 onClick={resetFilters}
-                className="text-[11px] font-medium text-[#A84500] dark:text-[#FBBF24] hover:underline mr-1"
+                className="text-[11px] font-medium text-[#EA580C] dark:text-[#FBBF24] hover:underline mr-1"
               >
                 حذف همه فیلترها
               </button>
@@ -1647,12 +1648,12 @@ export const CatalogPage: React.FC = () => {
                 <nav
                   aria-label="صفحه‌بندی محصولات"
                   data-testid="catalog-pagination"
-                  className="bg-white dark:bg-[#141A24] rounded-xl border border-[#E4E8EE] dark:border-[#242E3E] p-4 flex flex-col sm:flex-row items-center justify-between gap-4"
+                  className="surface-card rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4"
                 >
                   <div className="space-y-1 text-center sm:text-right">
                     <p
                       data-testid="catalog-pagination-summary"
-                      className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] tabular-nums"
+                      className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5] tabular-nums"
                     >
                       نمایش {formatDigits(displayItems.length, numeralMode)} از {formatDigits(totalMatchingCount, numeralMode)} کالا —{' '}
                       {activeEndPage > activeBasePage
@@ -1663,7 +1664,7 @@ export const CatalogPage: React.FC = () => {
                     {activePagesLoaded >= MAX_SCROLL_PAGES && activeEndPage < activeTotalPages && (
                       <p
                         data-testid="catalog-scroll-limit-note"
-                        className="text-[11px] text-[#576071] dark:text-[#8E99AA] tabular-nums"
+                        className="text-[11px] text-[#5C6678] dark:text-[#828FA6] tabular-nums"
                       >
                         {formatDigits(3, numeralMode)} صفحه اول با اسکرول بارگذاری شد؛ برای ادامه صفحه بعدی را انتخاب کنید
                       </p>
@@ -1680,7 +1681,7 @@ export const CatalogPage: React.FC = () => {
                             setBasePage(Math.max(1, activeBasePage - 1));
                             window.scrollTo({ top: 140, behavior: 'smooth' });
                           }}
-                          className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] disabled:opacity-40 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                          className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] disabled:opacity-40 text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]"
                         >
                           قبلی
                         </button>
@@ -1700,10 +1701,10 @@ export const CatalogPage: React.FC = () => {
                               }}
                               className={`w-11 h-11 sm:w-9 sm:h-9 rounded-lg text-xs font-semibold tabular-nums transition-colors ${
                                 isCurrentEnd
-                                  ? 'bg-[#1453D6] text-white'
+                                  ? 'bg-[#4F46E5] text-white'
                                   : isInLoadedRange
-                                  ? 'bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] border border-[#1453D6]/25'
-                                  : 'bg-[#F7F8FA] dark:bg-[#10151E] text-[#4A5464] dark:text-[#B4BECC] hover:bg-[#F1F3F6] dark:hover:bg-[#1C2432]'
+                                  ? 'bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] border border-[#4F46E5]/25'
+                                  : 'bg-[#F4F5F7] dark:bg-[#0D111A] text-[#3E4756] dark:text-[#A8B2C5] hover:bg-[#EBEDF1] dark:hover:bg-[#151B28]'
                               }`}
                             >
                               {formatDigits(pageNum, numeralMode)}
@@ -1717,7 +1718,7 @@ export const CatalogPage: React.FC = () => {
                             setBasePage(Math.min(activeTotalPages, activeEndPage + 1));
                             window.scrollTo({ top: 140, behavior: 'smooth' });
                           }}
-                          className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] disabled:opacity-40 text-xs font-medium text-[#11161E] dark:text-[#F0F4F8]"
+                          className="min-h-[44px] sm:min-h-0 sm:h-9 px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] disabled:opacity-40 text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB]"
                         >
                           بعدی
                         </button>
@@ -1738,19 +1739,19 @@ export const CatalogPage: React.FC = () => {
           )}
 
           {activeCategoryObj?.descriptionFa && !filters.searchQuery.trim() && (
-            <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-2.5">
-              <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <section className="bento-card p-6 space-y-2.5">
+              <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
                 راهنمای خرید {activeCategoryObj.label}
               </h2>
-              <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7 whitespace-pre-line">
+              <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7 whitespace-pre-line">
                 {activeCategoryObj.descriptionFa}
               </p>
             </section>
           )}
 
           {/* Category Buying Guide FAQ */}
-          <div className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 space-y-4">
-            <h2 className="text-base font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+          <div className="bento-card p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
               پرسش‌های متداول پیش از خرید از فروشگاه موبایل امیر
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -1768,7 +1769,7 @@ export const CatalogPage: React.FC = () => {
                 return (
                   <div
                     key={faq.q}
-                    className="rounded-xl bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] overflow-hidden"
+                    className="rounded-xl bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] overflow-hidden"
                   >
                     <button
                       type="button"
@@ -1778,11 +1779,11 @@ export const CatalogPage: React.FC = () => {
                           prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
                         )
                       }
-                      className="w-full p-4 text-xs font-semibold text-[#11161E] dark:text-[#F0F4F8] flex items-center justify-between gap-3 text-right hover:bg-[#F1F3F6]/70 dark:hover:bg-[#1C2432]/70 transition-colors"
+                      className="w-full p-4 text-xs font-semibold text-[#0A0D14] dark:text-[#F4F6FB] flex items-center justify-between gap-3 text-right hover:bg-[#EBEDF1]/70 dark:hover:bg-[#151B28]/70 transition-colors"
                     >
                       <span>{faq.q}</span>
                       <span
-                        className={`shrink-0 text-[#576071] dark:text-[#8E99AA] transition-transform duration-200 ${
+                        className={`shrink-0 text-[#5C6678] dark:text-[#828FA6] transition-transform duration-200 ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       >
@@ -1791,7 +1792,7 @@ export const CatalogPage: React.FC = () => {
                     </button>
                     {isOpen && (
                       <div className="ui-enter overflow-hidden">
-                        <p className="px-4 pb-4 text-xs text-[#4A5464] dark:text-[#B4BECC] leading-6">{faq.a}</p>
+                        <p className="px-4 pb-4 text-xs text-[#3E4756] dark:text-[#A8B2C5] leading-6">{faq.a}</p>
                       </div>
                     )}
                   </div>

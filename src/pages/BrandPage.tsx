@@ -186,23 +186,23 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
           ]}
         />
 
-        <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <section className="bento-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium">
-              <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF2FF] dark:bg-[#1E1B4B] text-[#4F46E5] dark:text-[#A5B4FC] text-xs font-bold">
+              <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
               <span>تضمین اصالت برندهای معتبر جهانی</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0A0D14] dark:text-[#F4F6FB]">
               برندهای رسمی فروشگاه موبایل امیر
             </h1>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7">
+            <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-7">
               مرور تخصصی گوشی‌های پرچمدار، تبلت، ساعت هوشمند و تجهیزات شارژ اصل بر اساس برند سازنده با رجیستری قانونی همتا و گارانتی ۱۸ ماهه.
             </p>
           </div>
           <a
             href={buildHref('/catalog')}
             onClick={(e) => handleLinkClick(e, '/catalog')}
-            className="text-xs sm:text-sm font-medium text-[#4A5464] dark:text-[#B4BECC] hover:text-[#1453D6] dark:hover:text-[#93B4F5] hover:underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors self-start md:self-center whitespace-nowrap py-1.5"
+            className="text-xs sm:text-sm font-medium text-[#3E4756] dark:text-[#A8B2C5] hover:text-[#4F46E5] dark:hover:text-[#A5B4FC] hover:underline underline-offset-4 inline-flex items-center gap-1.5 transition-colors self-start md:self-center whitespace-nowrap py-1.5"
           >
             <span>مشاهده همه کالاها</span>
             <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -219,7 +219,7 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
                 href={buildHref(`/brand/${encodeURIComponent(bSlug)}`)}
                 onClick={(e) => handleLinkClick(e, `/brand/${encodeURIComponent(bSlug)}`)}
                 data-testid={`brand-directory-card-${bSlug}`}
-                className="group card-lift bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] hover:border-[#1453D6] dark:hover:border-[#93B4F5] p-5 flex flex-col items-center text-center gap-3 transition-colors"
+                className="group card-lift bento-card hover:border-[#4F46E5]/50 dark:hover:border-[#818CF8]/50 p-5 flex flex-col items-center text-center gap-3 transition-all"
               >
                 <BrandLogo
                   brandName={brand.name}
@@ -227,13 +227,13 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
                   logoUrl={brand.logoUrl}
                 />
                 <div className="space-y-1 min-w-0 w-full">
-                  <h2 className="text-sm font-semibold text-[#11161E] dark:text-[#F0F4F8] group-hover:text-[#1453D6] dark:group-hover:text-[#93B4F5] truncate transition-colors">
+                  <h2 className="text-sm font-semibold text-[#0A0D14] dark:text-[#F4F6FB] group-hover:text-[#4F46E5] dark:group-hover:text-[#A5B4FC] truncate transition-colors">
                     {brand.labelFa || brand.name}
                   </h2>
-                  <p className="text-xs font-mono text-[#576071] dark:text-[#8E99AA] truncate">
+                  <p className="text-xs font-mono text-[#5C6678] dark:text-[#828FA6] truncate">
                     {brand.name}
                   </p>
-                  <p className="text-[11px] text-[#4A5464] dark:text-[#B4BECC] tabular-nums">
+                  <p className="text-[11px] text-[#3E4756] dark:text-[#A8B2C5] tabular-nums">
                     {count > 0 ? `${formatDigits(count, numeralMode)} محصول` : 'مشاهده کاتالوگ'}
                   </p>
                 </div>
@@ -280,24 +280,27 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
         ]}
       />
 
-      {/* Brand Hero */}
-      <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-          <BrandLogo
-            brandName={currentBrand.name}
-            labelFa={currentBrand.labelFa}
-            logoUrl={currentBrand.logoUrl}
-          />
+      {/* Bento Brand Hero */}
+      <section className="bento-obsidian relative overflow-hidden rounded-[28px] border border-white/10 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-white shadow-[0_20px_50px_-22px_rgba(9,12,20,0.55)]">
+        <div className="hero-grid-overlay absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+          <div className="p-2 rounded-2xl bg-white shadow-md w-fit">
+            <BrandLogo
+              brandName={currentBrand.name}
+              labelFa={currentBrand.labelFa}
+              logoUrl={currentBrand.logoUrl}
+            />
+          </div>
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white">
                 خرید محصولات {brandLabel} ({currentBrand.name})
               </h1>
-              <span className="px-2.5 py-0.5 rounded-md bg-[#EEF3FC] dark:bg-[#1B2B4A] text-[#1453D6] dark:text-[#93B4F5] text-xs font-medium tabular-nums">
+              <span className="px-3 py-1 rounded-full bg-white/12 border border-white/15 text-[#C7D2FE] text-xs font-bold tabular-nums">
                 {formatDigits(brandProducts.length, numeralMode)} کالا
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-7 max-w-3xl">
+            <p className="text-xs sm:text-sm text-[#CBD5E1] leading-7 max-w-3xl">
               {currentBrand.descriptionFa ||
                 `مشاهده و خرید جدیدترین محصولات اورجینال برند ${brandLabel} (${currentBrand.name}) با کد رجیستری رسمی همتا، ضمانت اصالت کالا و گارانتی ۱۸ ماهه معتبر.`}
             </p>
@@ -305,14 +308,14 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <label htmlFor="brand-sort-select" className="text-xs text-[#4A5464] dark:text-[#B4BECC]">
+          <label htmlFor="brand-sort-select" className="text-xs text-[#3E4756] dark:text-[#A8B2C5]">
             مرتب‌سازی:
           </label>
           <select
             id="brand-sort-select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="h-10 px-3 rounded-lg bg-[#F7F8FA] dark:bg-[#10151E] border border-[#E4E8EE] dark:border-[#242E3E] text-xs font-medium text-[#11161E] dark:text-[#F0F4F8] focus:outline-none focus:border-[#1453D6]"
+            className="h-10 px-3 rounded-lg bg-[#F4F5F7] dark:bg-[#0D111A] border border-[#E2E5EB] dark:border-[#1E2638] text-xs font-medium text-[#0A0D14] dark:text-[#F4F6FB] focus:outline-none focus:border-[#4F46E5]"
           >
             {BRAND_SORT_OPTIONS.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -326,8 +329,8 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
       {/* Category Filter Strip inside Brand */}
       {availableCategoriesForBrand.length > 1 && (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="فیلتر دسته‌بندی برند">
-          <span className="text-xs font-medium text-[#4A5464] dark:text-[#B4BECC] inline-flex items-center gap-1 ml-1">
-            <Layers className="w-4 h-4 text-[#576071] dark:text-[#8E99AA]" strokeWidth={1.5} />
+          <span className="text-xs font-medium text-[#3E4756] dark:text-[#A8B2C5] inline-flex items-center gap-1 ml-1">
+            <Layers className="w-4 h-4 text-[#5C6678] dark:text-[#828FA6]" strokeWidth={1.5} />
             دسته‌بندی:
           </span>
           <button
@@ -336,8 +339,8 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
             onClick={() => setSelectedCategory('all')}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               selectedCategory === 'all'
-                ? 'bg-[#1453D6] text-white'
-                : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#1453D6]'
+                ? 'bg-[#4F46E5] text-white'
+                : 'bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:border-[#4F46E5]'
             }`}
           >
             همه دسته‌ها
@@ -350,8 +353,8 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
               onClick={() => setSelectedCategory(cat.slug)}
               className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 selectedCategory === cat.slug
-                  ? 'bg-[#1453D6] text-white'
-                  : 'bg-white dark:bg-[#141A24] border border-[#E4E8EE] dark:border-[#242E3E] text-[#4A5464] dark:text-[#B4BECC] hover:border-[#1453D6]'
+                  ? 'bg-[#4F46E5] text-white'
+                  : 'bg-white dark:bg-[#0F131C] border border-[#E2E5EB] dark:border-[#1E2638] text-[#3E4756] dark:text-[#A8B2C5] hover:border-[#4F46E5]'
               }`}
             >
               {cat.label}
@@ -386,11 +389,11 @@ export const BrandPage: React.FC<BrandPageProps> = (props) => {
 
       {/* Brand SEO Content Block */}
       {currentBrand.seoContentFa && (
-        <section className="bg-white dark:bg-[#141A24] rounded-2xl border border-[#E4E8EE] dark:border-[#242E3E] p-6 sm:p-8 space-y-3">
-          <h2 className="text-base sm:text-lg font-semibold text-[#11161E] dark:text-[#F0F4F8]">
+        <section className="bento-card p-6 sm:p-8 space-y-3">
+          <h2 className="text-base sm:text-lg font-semibold text-[#0A0D14] dark:text-[#F4F6FB]">
             راهنمای خرید و معرفی برند {brandLabel}
           </h2>
-          <p className="text-xs sm:text-sm text-[#4A5464] dark:text-[#B4BECC] leading-8 whitespace-pre-line">
+          <p className="text-xs sm:text-sm text-[#3E4756] dark:text-[#A8B2C5] leading-8 whitespace-pre-line">
             {currentBrand.seoContentFa}
           </p>
         </section>
